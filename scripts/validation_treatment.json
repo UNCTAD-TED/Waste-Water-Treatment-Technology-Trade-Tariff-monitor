@@ -57,7 +57,7 @@
   }
  },
  "ldc": {
-  "pop": 1187767945,
+  "pop": 1187777591,
   "served": 24474132,
   "share": 2.1,
   "plants": [
@@ -76,8 +76,8 @@
    100
   ],
   "far": 90.8,
-  "farPop": 1077983313,
-  "economies": 43,
+  "farPop": 1077992959,
+  "economies": 44,
   "with_a_plant": 31
  },
  "economies_with_people": 233,

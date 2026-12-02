@@ -62,6 +62,7 @@ English UI. UNCTAD house style is the top design priority. Read `README.md` for 
 ```bash
 npm run lint                         # ESLint (no Prettier on purpose: the code is hand-formatted/dense, a reformat would touch ~30% of src)
 npm test                             # build + serve dist/ on a free port + qa/interact.mjs (~40 checks incl. pipeline-vs-JS totals)
+npm run audit                        # recomputes the headline figures from data/raw, independent of the pipeline (docs/FACT_REGISTER.md)
 node qa/shots.mjs [baseUrl] [name]   # screenshots to qa/shots/ for visual review (desktop 1440/1920, mobile 390)
 ```
 For manual runs, `npm run preview` serves `dist/` on :8080 (pass another base URL to the qa scripts if a stale preview holds 8080).

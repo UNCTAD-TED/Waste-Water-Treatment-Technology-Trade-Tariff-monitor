@@ -247,7 +247,7 @@ export const Story = {
                 <p class="st-event">UN 2026 Water Conference · SDG 6</p>
                 <p class="st-eyebrow">Trade in water and wastewater treatment equipment · ${f.year}</p>
                 <h1>Where water is least safe, the tools to make it safe face the <span class="c-hi">highest tariffs</span></h1>
-                <p class="st-lead">Pumps, filters, aerators and meters for treating water cross borders worth ${num(f.imp, 'bn0', money(f.imp))} a year.
+                <p class="st-lead">Pumps, filters, aerators, meters and controls for treating water (many also used in industry) cross borders worth ${num(f.imp, 'bn0', money(f.imp))} a year.
                     The economies that need them most apply the highest tariffs on them: a cost on the way to safe drinking water for all by 2030 (SDG 6.1).</p>
                 <div class="st-nums">
                     <button type="button" class="st-num" data-st-go="walls"><b class="c-need">${inTen}</b><span>of the people without safely managed drinking water live where these tariffs are above the world median</span>${backedBy('walls')}</button>

@@ -11,3 +11,11 @@ M49_CONTINENT = {
     'Oceania': 'ASM COK FSM GUM KIR MHL MNP NIU NRU PLW PYF TKL TON TUV WLF WSM CCK CXR HMD NFK PCN UMI',
 }
 FALLBACK_REGION = {iso: reg for reg, s in M49_CONTINENT.items() for iso in s.split()}
+
+# Development status of the same economies, by the UN statistical convention (UNSD M49 "developed regions": Europe, Northern America,
+# Australia and New Zealand, Japan); everything else is developing. UNCTAD's classification covers the other economies.
+M49_DEVELOPED = set('AND FRO GIB IMN LIE MCO SMR VAT BMU SPM CCK CXR HMD NFK'.split())
+
+# Least developed countries missing from UNCTAD's list and from Comtrade's LDC flag (Tuvalu does not report to Comtrade).
+# The UN list has 44 (OHRLLS; Bangladesh, Lao PDR and Nepal are due to leave it on 24 November 2026 and are still counted).
+LDC_EXTRA = {'TUV'}

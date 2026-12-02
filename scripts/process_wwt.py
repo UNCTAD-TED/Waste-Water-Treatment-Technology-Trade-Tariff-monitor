@@ -32,7 +32,7 @@ import sys
 import pandas as pd
 import pycountry
 import topojson_decode  # local helper (scripts/topojson_decode.py)
-from m49_regions import FALLBACK_REGION  # local helper (scripts/m49_regions.py)
+from m49_regions import FALLBACK_REGION, LDC_EXTRA, M49_DEVELOPED  # local helper (scripts/m49_regions.py)
 from shapely.geometry import Polygon, MultiPolygon, Point
 from shapely.ops import unary_union
 
@@ -115,7 +115,7 @@ def main():
     meta = load_json(os.path.join(RAW, 'meta.json'))
     region_names = {k: v['name'] for k, v in cls['regions'].items()}
     developed = set(cls['development']['1500']['countries'])
-    ldcs = set(cls['development']['1610']['countries'])
+    ldcs = set(cls['development']['1610']['countries']) | LDC_EXTRA
 
     # ── Trade ────────────────────────────────────────────────────────────────
     print('reading Comtrade ...')
@@ -240,7 +240,7 @@ def main():
         countries[iso] = {
             'm49': iso3_to_m49(iso), 'name': name, 'short': name,
             'coords': (meta.get(iso) or {}).get('coords'),
-            'region': top, 'dev': 'north' if iso in developed else 'south',
+            'region': top, 'dev': 'north' if iso in developed or (iso not in cls['countries'] and iso in M49_DEVELOPED) else 'south',
             'ldc': iso in ldcs or ldc_flag, 'sids': sids, 'eu': iso in eu_members,
         }
         if iso in pop:

@@ -229,7 +229,7 @@
     "above_median_tariff": 1355026110,
     "median_tariff_eu_once": 4.03,
     "high_need_high_tariff": 928180567,
-    "ldc": 600501318
+    "ldc": 600510125
   },
   "imports_per_person_2024": {
     "best_access": {
@@ -245,8 +245,8 @@
       "n": 40
     },
     "ldc": {
-      "median": 2.77,
-      "n": 43
+      "median": 2.796,
+      "n": 44
     },
     "growth_since_2010": {
       "world": 1.94,

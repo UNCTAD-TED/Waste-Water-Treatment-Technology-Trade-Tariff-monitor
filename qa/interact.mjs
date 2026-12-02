@@ -151,11 +151,20 @@ await page.click('#dim-group [data-dim="2d"]'); await page.waitForTimeout(1200);
 ok(await S(() => window.__STATE.view === '2d') && !page.url().includes('v='), 'Flat map: back to 2D, no view in the link');
 {
     // a view the reader has chosen survives the switch; Reset frames the scope again
-    await page.click('#view-zoom-in'); await page.click('#view-zoom-in'); await page.waitForTimeout(500);
-    const own = await S(() => window.Map3D.camera.zoom);
-    await page.click('#dim-group [data-dim="3d"]'); await page.waitForTimeout(1500);
-    const kept = await S(() => window.Map3D.camera.zoom);
-    await page.click('#view-reset'); await page.waitForTimeout(1500);
+    // (the camera animates; on slow software GL a fixed wait reads it mid-flight, so wait until the zoom stops changing)
+    const settled = async () => { let last = -1; for (let i = 0; i < 60; i++) { const z = await S(() => window.Map3D.camera.zoom); if (Math.abs(z - last) < 1e-9) return z; last = z; await page.waitForTimeout(300); } return last; };
+    // the switch to the flat map may still be moving the camera, and a zoom pressed meanwhile is overwritten: press again until the view has zoomed in
+    const start = await settled();
+    for (let attempt = 0; attempt < 4; attempt++) {
+        await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
+        let zoomed = false;
+        for (let i = 0; i < 10 && !zoomed; i++) { await page.waitForTimeout(300); zoomed = await S(() => window.Map3D.camera.zoom) > start * 1.3; }
+        if (zoomed) break;
+    }
+    const own = await settled();
+    await page.click('#dim-group [data-dim="3d"]'); await page.waitForTimeout(300);
+    const kept = await settled();
+    await page.click('#view-reset'); await page.waitForTimeout(300); await settled();
     const framed = await S(() => ({ zoom: window.Map3D.camera.zoom, moved: window.Map3D.moved }));
     ok(Math.abs(kept - own) < 1e-6 && framed.zoom < own && !framed.moved, `3D walls: a zoomed view is kept (${own.toFixed(2)}), Reset frames it again (${framed.zoom.toFixed(2)})`);
     await page.click('#dim-group [data-dim="2d"]'); await page.waitForTimeout(1200);
@@ -446,7 +455,7 @@ const refFigures = await storyFigures();
     ok(Math.round(st.f.impShare) === 7 && Math.round(st.f.dutyShare) === 13, `story: they buy ${st.f.impShare.toFixed(1)}% of the equipment and pay ${st.f.dutyShare.toFixed(1)}% of the duties`);
     ok(Math.abs(st.f.per.high.duty - validation.duty_2024_MFN.high_need_importers) < 1 && Math.abs(st.f.per.world.duty - validation.duty_2024_MFN.total) < 1,
         `story: duties per $100 imported = pipeline duties ÷ imports (world $${st.f.per.world.per100.toFixed(2)}, highest-need $${st.f.per.high.per100.toFixed(2)})`);
-    ok(/least developed countries, home to .* paid \$6\.75 on every \$100/.test(st.pays) && /\$1 of every \$16/.test(st.pays) && /6\.4 times the rate/.test(st.pays),
+    ok(/least developed countries, home to .* paid \$6\.74 on every \$100/.test(st.pays) && /\$1 of every \$16/.test(st.pays) && /6\.4 times the rate/.test(st.pays),
         `story: who pays: the least developed countries pay $${st.f.per.ldc.per100.toFixed(2)} on every $100 (1 in 16 dollars, 6.4× the best-access rate)`);
     ok(/pay twice their share of the duties: \$871 million a year/.test(st.pays) && /\$680 million less a year/.test(st.pays) && /Two large importers account for 70%/.test(st.pays),
         'story: who pays: twice their share, $871 million, $680 million at the best-access rate, the two largest payers disclosed as a share');

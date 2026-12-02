@@ -84,7 +84,7 @@ neighbour, e.g. Liechtenstein, Monaco, Puerto Rico) reports no imports of its ow
 A group's figure is the **median economy** (`Data.perPersonMedian`), not total ÷ population, so that the two largest importers among the
 highest-need economies do not set it; the EU's members in a group count as one (their imports ÷ their population).
 2024: best-access quarter $133 (18 economies, the EU's 17 members there as one), world $21.7 (197), the 40 highest-need economies $5.6,
-the 43 LDCs $2.8. The highest-need economies' imports grew 2.6× since 2010, but 80% of their 2024 imports go to two large
+the 44 LDCs $2.8. The highest-need economies' imports grew 2.6× since 2010, but 80% of their 2024 imports go to two large
 economies; the other 38 grew 1.6×, against 1.9× for the world. Some of these goods also serve industry, so the figures measure the
 equipment available, not water use alone. On the story's map: circles sized by imports per person (economies of 1 million people or
 more, capped at $300; `VIEW3D.perPerson*`). Checked in `validation.json` (`imports_per_person_2024`).
@@ -144,7 +144,12 @@ highest-need economies), so it is not modelled.
 
 - The tariff is a single snapshot (latest year). Only trade flows change during the year animation.
 - Simple averages give equal weight to each HS line, whatever its importance in WWT projects.
-- Dual-use HS codes overstate WWT-specific trade.
+- Dual-use HS codes overstate WWT-specific trade. In 2024 the monitoring & control group is 48.8% of the value of the 16 goods, and one code
+  alone (853710, boards and panels for electric control) is 30.9%; the tariff gap holds without them (7.25% against 3.14%, table in section 5).
+- Least developed countries: the UN list of 44 (OHRLLS). Bangladesh, Lao PDR and Nepal are due to leave it on 24 November 2026 and are still counted, as they were
+  in the data years. Tuvalu, which does not report to Comtrade, is added to the flags the pipeline reads (`LDC_EXTRA` in `scripts/m49_regions.py`).
+- Development status (developed / developing) is UNCTAD's classification; the 14 small economies it does not list (Liechtenstein, Monaco, Bermuda, Saint Pierre
+  and Miquelon and others) take the UN convention (Europe, Northern America, Australia and New Zealand are developed; `M49_DEVELOPED`).
 - Mirror values mix CIF (importer) and FOB (exporter) valuations; for economies that have not yet reported the latest year (most LDCs for 2024), duties computed on FOB values are slightly low.
 
 ## 8. Release and data package
