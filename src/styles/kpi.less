@@ -227,6 +227,12 @@
   }
   #desktop-location #scope-toggle[data-world] { font-size: 15px; }
   #desktop-location #scope-popover { left: 0; right: auto; width: min(322px, calc(100% + 28px)); }
+  // The inline year makes the trigger shrink to its label. Size the menu against the header.
+  #insight-panel.scope {
+    .panel-header { position: relative; }
+    #desktop-location .scope-control { position: static; }
+    #desktop-location #scope-popover { top: calc(100% - 4px); width: min(322px, 100%); }
+  }
   .map-area .view { padding-top: 88px; }
 }
 
