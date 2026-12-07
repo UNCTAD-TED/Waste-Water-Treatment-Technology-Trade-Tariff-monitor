@@ -31,6 +31,10 @@ const tab = async (t) => { await page.click(`#tab-group [data-tab="${t}"]`); awa
 // Default: the Tariffs lens on the flat map, the world profile on the right
 ok(await S(() => window.__STATE.lens === 'tariffs' && window.__STATE.tab === 'map' && window.__STATE.view === '2d' && window.Map3D.groundMode === 'tariff'),
     'default: Tariffs lens, Map view, 2D, ground coloured by tariff');
+ok(await page.locator('#map-container').getAttribute('data-projection') === 'natural-earth'
+    && await page.locator('.map3d-basemap use').count() === 3
+    && await page.locator('.map3d-basemap circle[data-iso="MUS"]').count() === 1,
+    'the Explorer uses the Natural Earth SVG basemap with wrapped copies and accessible island dots');
 ok(/median 4\.0%/.test(await page.textContent('#legend-content')) && Math.abs(await S(() => window.__TARIFF_SCALE.median) - validation.people_without_2024.median_tariff_eu_once) < 0.01,
     'tariff colour scale is centred on the median economy, the EU counted once (4.0%, = pipeline)');
 ok(!page.url().includes('v=') && !page.url().includes('l=') && !(await page.isVisible('#wall-scale'))

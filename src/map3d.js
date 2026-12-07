@@ -1,4 +1,4 @@
-// The explorer uses a north-up cylindrical world that wraps east–west.
+// The explorer uses a north-up Natural Earth world that repeats east–west.
 // The Story retains the Equal Earth ground and preprojected 3D tariff walls.
 //
 // Coordinate system: d3.geoEqualEarth with scale 1 / translate 0 gives "unit"
@@ -23,12 +23,13 @@ const unitProj = d3.geoEqualEarth().scale(1).translate([0, 0]).rotate([-CONFIG.g
 // Extent of the Equal Earth sphere in unit coordinates (+2 % margin)
 const UX = 2.7064 * 1.02, UY = 1.3174 * 1.02;
 const deg = Math.PI / 180;
-const FLAT_NORTH = -84 * deg;
-const FLAT_SOUTH = 78 * deg;
+const flatUnitProj = d3.geoNaturalEarth1().scale(1).translate([0, 0]).precision(0.0002);
+const [, [FLAT_HALF_W]] = d3.geoPath(flatUnitProj).bounds({ type: 'Sphere' });
+const FLAT_NORTH = flatUnitProj([0, 84])[1];
+const FLAT_SOUTH = flatUnitProj([0, -78])[1];
 const FLAT_Y = (FLAT_SOUTH + FLAT_NORTH) / 2;
 const FLAT_HALF_H = (FLAT_SOUTH - FLAT_NORTH) / 2;
-const WORLD = 2 * Math.PI * S;
-const flatUnitProj = d3.geoEquirectangular().scale(1).translate([0, 0]);
+const WORLD = 2 * FLAT_HALF_W * S;
 const wrapX = (x) => THREE.MathUtils.euclideanModulo(x + WORLD / 2, WORLD) - WORLD / 2;
 
 const hex = (c) => new THREE.Color(c);
@@ -240,7 +241,7 @@ export const Map3D = {
         const aspect = w / Math.max(h, 1);
         const elev = VIEW3D.elevationDeg * deg;
         const story = STATE.lens === 'story';
-        const needW = (this._flatProjection ? Math.PI * 0.95 : UX) * S;
+        const needW = (this._flatProjection ? FLAT_HALF_W : UX) * S;
         const needH = this._flatProjection ? FLAT_HALF_H * S
             : story ? (UY * S * Math.sin(elev) + VIEW3D.wallMaxHeight * Math.cos(elev)) * 1.04 : UY * S;
         let halfW = needW, halfH = needW / aspect;
@@ -450,8 +451,8 @@ export const Map3D = {
         };
         this._groundSets = {};
         this._flatOutlines = new Map();
-        this._flatRawProjection = d3.geoEquirectangular().scale(1).translate([0, 0]).rotate([CONFIG.geoLonOffset, 0])
-            .clipExtent([[-Math.PI, FLAT_NORTH], [Math.PI, FLAT_SOUTH]]);
+        this._flatRawProjection = d3.geoNaturalEarth1().scale(1).translate([0, 0]).rotate([CONFIG.geoLonOffset, 0])
+            .precision(0.0002).clipExtent([[-FLAT_HALF_W, FLAT_NORTH], [FLAT_HALF_W, FLAT_SOUTH]]);
         const polygonCodes = new Set(this.features.map(f => String(f.properties.code)));
         const smallIsos = new Set(STATE.topo.objects['economies-point'].geometries
             .map(g => String(g.properties.code)).filter(code => !polygonCodes.has(code))
@@ -464,14 +465,14 @@ export const Map3D = {
     },
 
     _makeSurface(flat) {
-        const halfW = flat ? Math.PI : UX, halfH = flat ? FLAT_HALF_H : UY;
+        const halfW = flat ? FLAT_HALF_W : UX, halfH = flat ? FLAT_HALF_H : UY;
         const width = Math.min(VIEW3D.textureWidth, this.renderer.capabilities.maxTextureSize);
         const height = Math.round(width * halfH / halfW);
         const projection = (w, h, real) => {
             if (!flat) return d3.geoEqualEarth().scale(w / (2 * UX)).translate([w / 2, h / 2])
                 .rotate(real ? [-CONFIG.geoLonOffset, 0] : [0, 0]);
-            const scale = w / (2 * Math.PI);
-            return d3.geoEquirectangular().scale(scale).translate([w / 2, -FLAT_NORTH * scale])
+            const scale = w / (2 * FLAT_HALF_W);
+            return d3.geoNaturalEarth1().scale(scale).translate([w / 2, -FLAT_NORTH * scale])
                 .rotate(real ? [0, 0] : [CONFIG.geoLonOffset, 0]).clipExtent([[0, 0], [w, h]]);
         };
 
@@ -525,7 +526,7 @@ export const Map3D = {
         this._drawPick();
         this._outline('focus', this.focusIso, 0x004990, 3);
         this._outline('hover', this.hoverIso, 0x004990, 2.2);
-        this.container.dataset.projection = flat ? 'cylindrical' : 'equal-earth';
+        this.container.dataset.projection = flat ? 'natural-earth' : 'equal-earth';
         return true;
     },
 
@@ -1215,6 +1216,7 @@ export const Map3D = {
     _hitTest(e) {
         const rect = this.container.getBoundingClientRect();
         this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        this.camera.updateMatrixWorld();
         this.raycaster.setFromCamera(this.pointer, this.camera);
         this.raycaster.camera = this.camera;
         const interactiveRoutes = STATE.lens === 'flows' || STATE.lens === 'story';
@@ -1298,6 +1300,7 @@ export const Map3D = {
         const p = this.scenePos(iso);
         if (!p) return null;
         if (this._flatProjection) p.x = this.controls.target.x + wrapX(p.x - this.controls.target.x);
+        this.camera.updateMatrixWorld();
         const v = p.project(this.camera);
         const { width, height } = this.container.getBoundingClientRect();
         return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height };

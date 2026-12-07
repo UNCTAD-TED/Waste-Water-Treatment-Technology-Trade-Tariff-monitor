@@ -130,7 +130,7 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Trade Flow | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
-The Explorer draws the shared UNCTAD/SHC map layers as SVG, with small-economy markers and horizontal world wrap.
+The Explorer draws the shared UNCTAD/SHC map layers as SVG using the Natural Earth projection, with small-economy markers and repeated world copies for horizontal panning.
 Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
