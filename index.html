@@ -57,17 +57,21 @@
     </header>
 
     <div id="explorer-controls" role="group" aria-label="Explorer controls">
-        <label class="equipment-control">
-            <span>Equipment</span>
-            <select id="product-select" class="tb-sel" aria-label="Equipment"></select>
-        </label>
+        <div class="equipment-control">
+            <label for="product-select">Equipment</label>
+            <select id="product-select" class="tb-sel"></select>
+        </div>
         <div class="search" id="search">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
             <input id="search-input" type="search" placeholder="Find economy" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
             <ul id="search-list" class="search-list hidden" role="listbox"></ul>
         </div>
         <div class="picker-wrapper" id="export-wrapper">
-            <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-expanded="false" title="Download the current view, or copy a link to it">Export<svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-controls="export-menu" aria-expanded="false" title="Download the current view, or copy a link to it">
+                <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+                Export
+                <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
             <div id="export-menu" class="hidden" role="menu">
                 <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
                 <button class="export-opt" data-export="flows" role="menuitem">
