@@ -38,13 +38,15 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
   background: linear-gradient(90deg, rgba(255,255,255,0.98) 0, rgba(255,255,255,0.95) calc(@st-left + ~"min(640px, 50vw)"), rgba(255,255,255,0) calc(@st-left + ~"min(640px, 50vw)" + 260px));
 }
 
-// Top: the blue band of UNCTAD, the organisation, the way out
+// Top: the partner marks and the way back to the explorer
 .st-top {
   position: absolute; left: 0; right: 0; top: 0; z-index: 3;
   display: flex; align-items: center; gap: 8px;
   padding: 12px 28px 10px @st-left;
-  border-top: 5px solid @unblue;
-  background: linear-gradient(rgba(255,255,255,0.96), rgba(255,255,255,0.85));
+  border-top: 3px solid @unblue;
+  background: fade(@masthead-bg, 96%);
+  .smep-logo { height: 46px; transform: translateY(-9px); }
+  .header-logo { height: 32px; }
   .st-sp { flex: 1; }
   .st-top-go {
     color: #fff;
@@ -53,7 +55,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
     &:hover { color: #fff; background: @unblue-text; border-color: transparent; }
   }
 }
-.st-progress { position: absolute; left: 0; right: 0; top: 65px; height: 2px; z-index: 4;
+.st-progress { position: absolute; left: 0; right: 0; top: 71px; height: 2px; z-index: 4;
   i { display: block; height: 100%; width: calc(var(--st-p, 0) * 100%); background: @unblue; } }
 
 // Chapter rail (right edge): short bars, the one that is on is long and blue
@@ -91,9 +93,9 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 .st-event { display: flex; align-items: center; gap: 10px; font-size: 13px !important; font-weight: 700; color: @unblue-dark !important; margin: 0 0 10px !important;
   &::before { content: ''; width: 22px; height: 3px; background: @unblue; flex: none; } }
 .st-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: @unblue-dark; margin: 0 0 14px; }
-.st-text h1 { font: 800 46px/1.06 @font-family; letter-spacing: -0.025em; color: #000; margin: 0 0 18px; }
-.st-text h2 { font: 800 31px/1.14 @font-family; letter-spacing: -0.02em; color: #000; margin: 0 0 14px; }
-.st-text p { font-size: 16px; line-height: 1.55; color: #3b3531; margin: 0 0 14px; }
+.st-text h1 { font: 800 49px/1.06 @font-heading; letter-spacing: -0.02em; color: @ungrey-dark; margin: 0 0 18px; }
+.st-text h2 { font: 700 34px/1.14 @font-heading; letter-spacing: -0.018em; color: @unblue-dark; margin: 0 0 14px; }
+.st-text p { font-size: 16px; line-height: 1.55; color: @ungrey-dark; margin: 0 0 14px; }
 .st-lead { font-size: 17.5px !important; max-width: 34em; }
 .st-text b { color: #000; }
 .st-count { font-size: 12px !important; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text !important; margin: 0 0 12px !important;
@@ -202,11 +204,13 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 // ── Phone: the map above, the words on a white sheet below ──
 @media (max-width: (@bp-md - 1px)) {
   .st-veil { background: linear-gradient(rgba(255,255,255,0) 40%, rgba(255,255,255,0.9) 55%) !important; }
-  .st-top { padding: 8px 12px 7px; border-top-width: 3px;
+  .st-top { padding: 8px 12px 7px; border-top-width: 2px;
+    .smep-logo { height: 38px; transform: translateY(-7px); }
+    .header-logo { height: 28px; }
     [data-st-method] { display: none; } }
-  .st-progress { top: 52px; }
+  .st-progress { top: 55px; }
   .st-bars { display: none; }
-  .st-disclaimer { left: 12px; right: 12px; bottom: auto; top: 58px; text-align: left; max-width: none; }
+  .st-disclaimer { left: 12px; right: 12px; bottom: auto; top: 61px; text-align: left; max-width: none; }
   // each chapter starts with the map in the top half (as the camera frames it), the words on a sheet below it
   .st-step { min-height: 100svh; align-items: flex-end; padding: 50svh 0 0; }
   .st-hero, .st-end { padding-top: 92px; }

@@ -108,7 +108,7 @@ export const Panel = {
         html += list('Largest duty payers', payers.map(([iso, t]) => [iso, t.duty]), (v, iso) => `${fmtUSD(v)} · $${(tot[iso].duty / tot[iso].value * 100).toFixed(2)} per $100`, CONFIG.arcRate.colors[3]);
         html += list('Highest MFN tariffs', tariffs.map(([iso, t]) => [iso, t.value]), (v) => fmtPct(v), CONFIG.tariff.colors[2]);
         html += list('Largest suppliers', exp, (v) => `${fmtUSD(v)} · ${(v / imp * 100).toFixed(0)}%`, CONFIG.arcRate.colors[1]);
-        html += `<div class="si-foot">Select an economy on the map, in a chart, in a list or with “Find an economy” for its profile.</div>`;
+        html += `<div class="si-foot">Select an economy on the map, in a chart, in a list or in the location dropdown to open its profile.</div>`;
         $('panel-body').innerHTML = html;
     },
 
@@ -226,26 +226,41 @@ export const Panel = {
         if (!series) {
             return `<div class="si-section"><div class="si-label">Imports &amp; exports ${years[0]}–${years[years.length - 1]}</div><div class="si-loading">Loading trend…</div></div>`;
         }
-        const W = 320, H = 70;
-        const max = d3.max(series, s => Math.max(s.imp, s.exp)) || 1;
-        const x = d3.scalePoint().domain(years).range([14, W - 14]);
-        const y = d3.scaleLinear().domain([0, max]).range([H, 4]);
-        const line = (k) => d3.line().x(s => x(s.y)).y(s => y(s[k]))(series);
+        const W = 320, H = 132, left = 47, right = W - 17, bottom = H - 24, top = 10;
+        const max = d3.max(series, s => Math.max(s.imp, s.exp)) || 0;
+        const x = d3.scalePoint().domain(years).range([left, right]);
+        const y = d3.scaleLinear().domain([0, max || 1]).range([bottom, top]).nice(2);
+        const line = (key) => d3.line().curve(d3.curveMonotoneX).x(s => x(s.y)).y(s => y(s[key]))(series);
+        const area = (key) => d3.area().curve(d3.curveMonotoneX).x(s => x(s.y)).y0(bottom).y1(s => y(s[key]))(series);
         const cur = series.find(s => s.y === STATE.year);
-        return `<div class="si-section">
+        const labels = years.filter((_, i) => i % 5 === 0 || i === years.length - 1);
+        return `<div class="si-section si-trend-section">
             <div class="si-label">Imports &amp; exports ${years[0]}–${years[years.length - 1]}</div>
-            <div class="si-chart-legend">
-                <div class="si-legend-item"><div class="si-legend-swatch" style="background:#d58d00;height:2px"></div><span>Imports</span></div>
-                <div class="si-legend-item"><div class="si-legend-swatch" style="background:#8c8279;height:2px"></div><span>Exports</span></div>
-                <span class="si-legend-max">max ${fmtUSD(max)}</span>
+            <div class="si-trend-legend">
+                <div class="trend-imports"><span>Imports</span>${cur ? `<strong>${fmtUSD(cur.imp)}</strong>` : ''}</div>
+                <div class="trend-exports"><span>Exports</span>${cur ? `<strong>${fmtUSD(cur.exp)}</strong>` : ''}</div>
+                ${cur ? `<span class="si-trend-year">${cur.y}</span>` : ''}
             </div>
-            <svg viewBox="0 0 ${W} ${H + 14}" width="100%" role="img" aria-label="Imports and exports trend">
-                <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#ded9d5"/>
-                <path d="${line('imp')}" fill="none" stroke="#d58d00" stroke-width="1.8"/>
-                <path d="${line('exp')}" fill="none" stroke="#8c8279" stroke-width="1.5"/>
-                ${cur ? `<line x1="${x(cur.y)}" x2="${x(cur.y)}" y1="0" y2="${H}" stroke="#aea29a" stroke-dasharray="2,2"/>
-                <circle cx="${x(cur.y)}" cy="${y(cur.imp)}" r="3" fill="#d58d00"/><circle cx="${x(cur.y)}" cy="${y(cur.exp)}" r="3" fill="#8c8279"/>` : ''}
-                ${years.filter((_, i) => i % 2 === 0).map(yr => `<text x="${x(yr)}" y="${H + 12}" text-anchor="middle" font-size="10" fill="#6e6259">${yr}</text>`).join('')}
+            <svg class="si-trend" viewBox="0 0 ${W} ${H}" width="100%" role="img"
+                aria-label="Annual imports and exports in US dollars from ${years[0]} to ${years[years.length - 1]}">
+                <defs>
+                    <linearGradient id="profile-trend-import-fill" class="trend-imports" x2="0" y2="1">
+                        <stop offset="0" stop-opacity=".20"/><stop offset="1" stop-opacity=".025"/>
+                    </linearGradient>
+                    <linearGradient id="profile-trend-export-fill" class="trend-exports" x2="0" y2="1">
+                        <stop offset="0" stop-opacity=".16"/><stop offset="1" stop-opacity=".025"/>
+                    </linearGradient>
+                </defs>
+                ${(max ? y.ticks(2) : [0]).map(value => `<line class="trend-axis" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/>
+                    <text x="${left - 7}" y="${y(value)}" text-anchor="end" dominant-baseline="central">${fmtUSD(value)}</text>`).join('')}
+                <path d="${area('imp')}" fill="url(#profile-trend-import-fill)"/>
+                <path d="${area('exp')}" fill="url(#profile-trend-export-fill)"/>
+                ${cur ? `<line class="trend-year-guide" x1="${x(cur.y)}" x2="${x(cur.y)}" y1="${top}" y2="${bottom}"/>` : ''}
+                <path class="trend-line trend-imports" d="${line('imp')}"/>
+                <path class="trend-line trend-exports" d="${line('exp')}"/>
+                ${cur ? `<circle class="trend-marker trend-imports" cx="${x(cur.y)}" cy="${y(cur.imp)}" r="4.5"/>
+                <path class="trend-marker trend-exports" transform="translate(${x(cur.y)} ${y(cur.exp)})" d="M0,-3.5 3.5,0 0,3.5 -3.5,0Z"/>` : ''}
+                ${labels.map(year => `<text x="${x(year)}" y="${H - 7}" text-anchor="middle"${year === cur?.y ? ' class="trend-current-year"' : ''}>${year}</text>`).join('')}
             </svg>
         </div>`;
     },

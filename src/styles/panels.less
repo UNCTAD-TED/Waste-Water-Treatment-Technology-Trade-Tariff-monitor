@@ -4,7 +4,7 @@
 #insight-panel {
   flex: 0 0 var(--pw);
   width: var(--pw);
-  background: #fff;
+  background: @unblue-bg-alt;
   border-left: 1px solid @ungrey-border;
   z-index: 30;
   display: flex;
@@ -21,9 +21,9 @@
     .panel-title-group { min-width: 0; flex: 1; }
     .panel-country-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
     #panel-country-name {
-      font: 800 21px/1.2 @font-family;
+      font: 700 25px/1.1 @font-heading;
       letter-spacing: -0.012em;
-      color: @ungrey-dark;
+      color: @unblue-dark;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -40,6 +40,12 @@
     padding: 6px 16px 24px;
     &::-webkit-scrollbar { width: 4px; }
     &::-webkit-scrollbar-track { background: transparent; }
+  }
+
+  .profile-summary {
+    h3 { font: 700 16px/1.15 @font-heading; }
+    &:has(.fact.duty) { border-top: 2px solid #c48237; }
+    &:has(.fact.need) { border-top: 2px solid #a174b5; }
   }
 
   @media (max-width: (@bp-md - 1px)) {

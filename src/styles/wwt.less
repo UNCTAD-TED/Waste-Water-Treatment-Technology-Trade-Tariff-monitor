@@ -1,4 +1,5 @@
 @import 'variables.less';
+@import 'smep-theme.less';
 
 // ── The stage: what is shown (left) and the view (right) on one bar; the map or a chart under it ─────────────
 // Words on a pale veil, no frames. The second row (options of the lens or of the view) appears only where it applies.
@@ -10,6 +11,12 @@
   .stage-l { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; pointer-events: none; }
   .stage-l > * { pointer-events: auto; }
   .stage-l > *, .stage-r { background: @veil; border-radius: @radius-ui; padding: 0 4px; }
+  .stage-r .tab-btn {
+    border-radius: 5px;
+    &:hover { background: @unblue-bg; }
+    &.active { color: #fff; background: @unblue-dark; }
+    &:focus-visible { outline-offset: 1px; }
+  }
   .tb-seg { flex-wrap: wrap; }
   .sub-fld { gap: 14px; .tb-cap { margin: 0 2px 0 6px; } .btn-toggle { font-size: 12.5px; padding: 4px 7px 6px; background-position: 7px 100%;
     &.active { background-size: calc(100% - 14px) 2px; } } }
@@ -37,8 +44,8 @@ body.tab-race .lens-fld, body.tab-compare .lens-fld, body.tab-products .lens-fld
 }
 body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
 .v-head { flex-shrink: 0; max-width: 860px; margin-bottom: 10px;
-  h2 { font: 800 22px/1.2 @font-family; letter-spacing: -0.015em; color: #000; margin: 0 0 6px; }
-  p { font-size: 13.5px; line-height: 1.5; color: #3b3531; margin: 0 0 4px; b { color: #000; } } }
+  h2 { font: 700 27px/1.1 @font-heading; letter-spacing: -0.015em; color: @unblue-dark; margin: 0 0 6px; }
+  p { font-size: 13.5px; line-height: 1.5; color: @ungrey-text; margin: 0 0 4px; b { color: @ungrey-dark; } } }
 .v-note { flex-shrink: 0; font-size: 11.5px; line-height: 1.45; color: @ungrey-text; margin: 8px 0 0; max-width: 860px; }
 .v-empty { font-size: 13px; color: @ungrey-text; }
 .v-key { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: @ungrey-text; margin-top: 6px;
@@ -48,7 +55,7 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
 // Over time: the race
 .race-wrap { flex: 1; min-height: 260px; position: relative; }
 #race-svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: @font-family;
-  .race-year { font-size: 120px; font-weight: 800; fill: rgba(0, 73, 144, 0.07); letter-spacing: -0.03em; pointer-events: none; }
+  .race-year { font: 800 120px @font-heading; fill: fade(@unblue-dark, 8%); letter-spacing: -0.03em; pointer-events: none; }
   .rb { cursor: pointer; }
   .rb-n { font-size: 13px; font-weight: 600; fill: @ungrey-dark; }
   .rb-v { font-size: 12.5px; font-weight: 700; fill: @ungrey-dark; font-variant-numeric: tabular-nums; }
@@ -100,6 +107,8 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
     background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid @ungrey-border;
     .stage-l > *, .stage-r { background: none; padding: 0; border-radius: 0; }
     .stage-r { border-bottom: 1px solid @rule-soft; }
+    .stage-r .tb-seg { padding-block: 4px; }
+    .stage-r .tab-btn { padding-block: 6px; }
     .tb-cap { display: none; }
     .stage-l, .tb-fld { width: 100%; }
     .tb-seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 6px; width: 100%; flex-shrink: 0;

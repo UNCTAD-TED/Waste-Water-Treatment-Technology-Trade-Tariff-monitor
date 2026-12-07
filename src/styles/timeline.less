@@ -25,10 +25,11 @@ button.icon {
 
 select.tl-sel {
   appearance: none; -webkit-appearance: none;
-  flex: none; min-height: 36px; margin: 0; padding: 6px 24px 6px 9px;
+  flex: none; min-height: 34px; margin: 0; padding: 6px 23px 6px 9px;
   border: 1px solid @ungrey-border; border-radius: 5px;
-  font: 700 15px/1.2 @font-family; color: @unblue-dark; cursor: pointer;
-  background: @unblue-bg-alt url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23005a85' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 8px center / 11px 11px;
+  font: 700 14px/1.2 @font-family; color: @unblue-dark; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  background: #fff @picker-chevron no-repeat right 8px center / 10px 7px;
   transition: border-color 0.15s;
   &:hover, &:open { border-color: @unblue; }
   &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }

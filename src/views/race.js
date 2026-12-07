@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '../motion.js';
 
 const $ = (id) => document.getElementById(id);
 const NAME = (iso) => STATE.countries[iso]?.short || Data.name(iso);
-const BAR = '#efc36f', LEAD = '#c97f00';
+const BAR = '#d6ad73', LEAD = '#a7671c';
 
 export const Race = {
     init({ onSelect }) {

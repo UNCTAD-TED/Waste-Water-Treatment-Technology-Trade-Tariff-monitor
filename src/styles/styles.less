@@ -1,5 +1,15 @@
 @import 'variables.less';
 
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../fonts/source-sans-3-latin-600-800.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@picker-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23344656' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
 // ── Global reset & base ────────────────────────────────────────
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -44,12 +54,12 @@ main {
   position: relative;
   flex: 1;
   overflow: hidden;
-  background: @unblue-bg-alt;
+  background: @stage-bg;
 }
 
 // ── Footer: release, dashboard information and notices ───────
 #map-footer {
-  background: @unblue-bg;
+  background: @masthead-bg;
   border-top: 1px solid @ungrey-border;
   padding: 5px 16px 7px;
   display: flex;
@@ -143,6 +153,7 @@ main {
 @import 'panel.less';
 @import 'mobile.less';
 @import 'reduced-motion.less';
+@import 'smep-theme.less';
 
 // Themed pickers in the explorer and timeline
 @supports (appearance: base-select) {
@@ -154,11 +165,11 @@ main {
 
     &::picker-icon {
       content: "";
-      width: 7px;
+      align-self: center;
+      flex: 0 0 10px;
+      width: 10px;
       height: 7px;
-      border: solid currentColor;
-      border-width: 0 1.5px 1.5px 0;
-      transform: translateY(-2px) rotate(45deg);
+      background: @picker-chevron center / 10px 7px no-repeat;
     }
     &::picker(select) {
       margin-block: 4px;
@@ -190,4 +201,5 @@ main {
       &::checkmark { color: @unblue-dark; }
     }
   }
+  #timeline #year-select { display: inline-flex; align-items: center; gap: 7px; }
 }

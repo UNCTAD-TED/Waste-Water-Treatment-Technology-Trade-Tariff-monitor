@@ -74,10 +74,42 @@
 .si-section { margin-bottom: 16px; }
 .si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 700; color: @ungrey-dark; }
 .si-loading { font-size: 12px; color: @ungrey-text; }
-.si-chart-legend { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; }
-.si-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: @ungrey-text; }
-.si-legend-swatch { width: 14px; }
-.si-legend-max { margin-left: auto; font-size: 11px; color: @ungrey-text; }
+.si-trend-section {
+  padding: 9px 9px 0;
+  border: 1px solid #e0e9f5;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fff 38%, #f3f7ff);
+  .si-label { border: 0; padding-bottom: 0; }
+  .trend-imports { color: #185eaa; }
+  .trend-exports { color: #6542a4; }
+}
+.si-trend-legend {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 13px; margin: 0 0 5px;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+  > div { display: flex; align-items: baseline; gap: 5px; }
+  div > span { color: @ungrey-text; }
+  div > span::before {
+    display: inline-block; width: 7px; height: 7px; margin-right: 5px;
+    border: 1.5px solid; border-radius: 50%; color: #185eaa; content: '';
+  }
+  .trend-exports > span::before { border-radius: 1px; color: #6542a4; transform: rotate(45deg); }
+  strong { font-size: 12px; }
+}
+.si-trend-year {
+  margin-left: auto; padding: 1px 5px; border-radius: 4px;
+  background: #eaf0fc; color: #334e76; font-weight: 700;
+}
+.si-trend {
+  display: block; overflow: visible;
+  .trend-axis { stroke: #dde6f2; }
+  .trend-year-guide { stroke: #9baec7; stroke-dasharray: 2 3; }
+  .trend-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .trend-line.trend-exports { stroke-dasharray: 4 2.5; }
+  .trend-marker { fill: #fff; stroke: currentColor; stroke-width: 1.8; }
+  stop { stop-color: currentColor; }
+  text { fill: #51627a; font-size: 10.5px; }
+  .trend-current-year { fill: #334e76; font-weight: 700; }
+}
 .si-foot { padding-top: 10px; margin-top: 8px; border-top: 1px solid @rule-soft; font-size: 11px; line-height: 1.45; color: @ungrey-text; }
 .si-note { margin-top: 4px; font-size: 11px; line-height: 1.4; color: @ungrey-text; }
 // A caveat in words (ochre text, never a coloured box): e.g. imports known only from the exporters' reports
