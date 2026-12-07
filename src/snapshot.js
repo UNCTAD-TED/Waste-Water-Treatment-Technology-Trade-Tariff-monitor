@@ -149,12 +149,12 @@ export function downloadMapPNG(opts = {}) {
     else if (STATE.lens === 'duties') label('Circles: size = duties paid, colour = duties on every $100');
     if (arcs) {
         if (line2) { y += 16; x = 20; }
-        label(STATE.flowMetric === 'duty' ? 'Arcs: width = duties paid' : 'Arcs: width = trade');
+        label('Arcs: width = trade');
         if (STATE.arcColor === 'rate') {
             txt('colour = duty rate 0%');
             const dom = Map3D.arcDomain, max = dom[dom.length - 1];
             const ag = ctx.createLinearGradient(x, 0, x + 60, 0);
-            CONFIG.arcRate.colors.forEach((col, i) => ag.addColorStop(dom[i] / max, col));
+            CONFIG.routeRateColors.forEach((col, i) => ag.addColorStop(dom[i] / max, col));
             ctx.fillStyle = ag; ctx.fillRect(x, y - 6, 60, 4); x += 64;
             txt(`${+max.toFixed(1)}%+`);
         }

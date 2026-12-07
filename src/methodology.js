@@ -17,7 +17,7 @@ export const METHODOLOGY_HTML = `
 <section class="method-section">
     <h3 class="method-section-title">What the explorer shows</h3>
     <p class="method-note">One variable, one hue, in every view: <strong>need</strong> (share of the population without safely managed drinking water) in UN purple,
-    the <strong>tariff</strong> in UN red above and UN blue below the median economy, <strong>duties and trade</strong> in UN yellow to brown. The map has four lenses,
+    the <strong>tariff</strong> in UN red above and UN blue below the median economy, and <strong>duty</strong> circles in yellow to brown. <strong>Trade routes</strong> use a separate blue scale. The map has four lenses,
     each answering one question with one encoding:</p>
     <dl class="method-dl">
         <dt>Tariffs</dt><dd>Each economy coloured by its simple-average MFN tariff on the selected goods.</dd>
@@ -113,7 +113,7 @@ export const METHODOLOGY_HTML = `
         <dt>Interpretation</dt>
         <dd>A static, first-order estimate of the extra cost on water treatment equipment. It does not account for exemptions for public utilities or donor projects, for smuggling, or for imports that the tariff prevents.</dd>
         <dt>Arc encoding</dt>
-        <dd>Every arc runs from supplier to importer. Its <strong>first half</strong> is the shipment at its export price, i.e. before any duty: it takes the 0% colour of the duty-rate scale (grey), width = trade value. At the <strong>midpoint of every arc</strong> (the same place on all arcs, so small economies are as readable as large ones) the importer's duty is added: the line turns to the duty-rate colour and widens by the rate. The widening is exaggerated ×4 so that rates of 1–12% remain visible. Hover an arc for the exact rate and duty, and for the products shipped on that corridor.</dd>
+        <dd>Every route runs from supplier to importer. Line width represents trade value and the shade of blue represents the estimated duty rate over the whole route. On highlighted routes, dashes move in the direction of trade. Hover a route for the exact rate, estimated duty and product mix.</dd>
         <dt>Why arcs into the same economy differ</dt>
         <dd>The importer sets a rate per HS code; each supplier ships a different mix of codes. The corridor's effective rate is the trade-weighted mix of the importer's rates, so, for example, a supplier shipping mostly water-purifying machinery (HS 842121) to Ethiopia faces 30%, while one shipping mostly control panels (HS 853710) faces 5%. With a single HS code selected, all arcs into one economy share its rate (except duty-free intra-EU trade). The arc tooltip lists the main products, their share and the importer's rate for each.</dd>
         <dt>Compare (need against tariff)</dt>
@@ -127,7 +127,7 @@ export const METHODOLOGY_HTML = `
         time: the data hold the latest year only, so duties for earlier years would be a counterfactual.</dd>
         <dt>Arc colour</dt>
         <dd>The duty rate on the corridor (duties ÷ trade value), on a scale anchored on the <strong>world average</strong> for the selected goods (e.g. $2.46 per $100 for all 16 goods, 2024):
-        pale yellow below the world average, UN yellow at it, orange above, brown at $15 per $100 or more. The North/South category of a corridor is given in its tooltip.</dd>
+        lighter blue for lower rates and deeper blue for higher rates. The North/South category of a corridor is given in its tooltip.</dd>
     </dl>
 </section>
 

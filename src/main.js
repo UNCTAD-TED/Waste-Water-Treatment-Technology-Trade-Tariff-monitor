@@ -444,18 +444,17 @@ const App = {
         const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Blue = below the median, red = above.`;
         const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
                 <span class="lg-scale-lbl lg-tariff-median">median ${fmtPct(ts.median)}</span>`;
-        const rate = this._arcRateLegendHTML();
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
         const L = STATE.lens;
         let html;
         if (L === 'tariffs') {
-            html = `<div class="legend-section" title="Simple-average MFN tariff of each economy on ${goods}, capped at ${t.cap}% in the colour. Dots mark economies too small to see.">
+            html = `<div class="legend-section" title="Simple-average MFN tariff on ${goods}, using the latest available tariff year for each economy. The colour caps at ${t.cap}%. Dots mark small economies.">
                 <div class="lg-row lg-tariff-row"><span class="lg-h">MFN tariff:</span>${tariffRow}${noData}</div></div>`;
         } else if (L === 'duties') {
             html = `<div class="legend-section" title="Estimated duties paid by each importer in ${STATE.year} (trade value × its MFN tariff on each product; intra-EU trade duty-free)">
                 <div class="lg-h">Circles: duties paid, ${STATE.year}</div>
                 <div class="lg-row"><span class="lg-grp" style="margin-left:0"><span class="legend-node lg-circle-key"></span>${lbl('size = estimated duties paid')}</span></div>
-                <div class="lg-row">${lbl('colour = duties on every $100 imported:')}</div><div class="lg-row">${rate}</div></div>`;
+                <div class="lg-row">${lbl('colour = duties on every $100 imported:')}</div><div class="lg-row">${this._arcRateLegendHTML()}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
             const focus = STATE.focusedIso;
@@ -466,8 +465,8 @@ const App = {
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
                 <div class="lg-h">${title}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M1 5 H17" stroke="${CONFIG.arcRate.colors[0]}" stroke-width="2.5"/><path d="M17 5 H33" stroke="${CONFIG.arcRate.colors[3]}" stroke-width="5.5"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
-                <div class="lg-row">${lbl('colour where the tariff is added: duty rate')}</div><div class="lg-row">${rate}</div>
+                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeRateColors[2]}" stroke-width="2.5" stroke-linecap="round"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
+                <div class="lg-row">${lbl('Blue shade: estimated duties per $100')}</div><div class="lg-row">${this._arcRateLegendHTML(CONFIG.routeRateColors)}</div>
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {
             html = need();
@@ -476,10 +475,10 @@ const App = {
     },
 
     // Colour key for duty rates (duties ÷ trade value)
-    _arcRateLegendHTML() {
-        const r = CONFIG.arcRate, dom = Map3D.arcDomain, mid = Map3D.arcMid;
+    _arcRateLegendHTML(colors = CONFIG.arcRate.colors) {
+        const dom = Map3D.arcDomain, mid = Map3D.arcMid;
         const max = dom[dom.length - 1];
-        const grad = `linear-gradient(90deg, ${r.colors.map((c, i) => `${c} ${dom[i] / max * 100}%`).join(', ')})`;
+        const grad = `linear-gradient(90deg, ${colors.map((c, i) => `${c} ${dom[i] / max * 100}%`).join(', ')})`;
         return `<span class="lg-scale-lbl">$0</span>
             <span class="lg-arcrate-wrap"><span class="lg-arcrate" style="background:${grad}"></span><span class="lg-arcmid-tick" style="left:${mid / max * 100}%"></span></span><span class="lg-scale-lbl">$${+max.toFixed(0)}+</span>
             <span class="lg-scale-lbl" title="The tick marks the world average (trade-weighted, all corridors with tariff data)">world $${mid.toFixed(2)}</span>`;

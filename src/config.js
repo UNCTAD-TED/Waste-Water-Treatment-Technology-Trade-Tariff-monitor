@@ -27,7 +27,7 @@ export const CONFIG = {
         'north-north': 'North → North',
     },
 
-    // One variable = one hue, in every view:  need = UN purple · tariff = UN red (blue where below the median) · duties/trade = UN yellow.
+    // Need = UN purple, tariff = UN red (blue below the median), duty circles = UN yellow.
     // Ground choropleth: % of population WITHOUT safely managed drinking water (sequential UN purple: no "water" or good/bad connotation, unlike blue).
     need: {
         domain: [0, 20, 40, 60, 80, 100],
@@ -39,14 +39,16 @@ export const CONFIG = {
         border: '#ffffff',   // UN cartographic standard: white borders
     },
 
-    // Duties (circles and arcs) in UN yellow, so they never share a hue with the purple need ground or the red tariff walls.
+    // Duties in UN yellow for circles and the duty readouts.
     // Colour = effective duty rate (duty ÷ trade value, %), anchored on the WORLD AVERAGE effective rate for the selected
     // goods / measure (computed at run time, e.g. 2.45 % for all goods, MFN, 2024). Stops sit at 0, ½ average, average,
-    // between average and cap, cap: grey (0 %, shipment before duty) → pale yellow → UN yellow (= average) → orange → brown.
+    // between average and cap, cap: grey → pale yellow → UN yellow → orange → brown.
     arcRate: {
         cap: 15,
         colors: ['#8c8279', '#e8d28f', '#fbaf17', '#e07b00', '#8a4300'],
     },
+    // Route lines use the same effective-duty stops with a separate blue palette.
+    routeRateColors: ['#82b7d7', '#75add2', '#67a1c9', '#548cba', '#4678a6'],
 
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
@@ -96,8 +98,8 @@ export const VIEW3D = {
     wallMinHeight: 0.35,      // a 0 % tariff still shows as a low outline
     wallOpacityBottom: 0.92,
     wallOpacityTop: 0.62,
-    arcMaxWidth: 7,           // px
-    arcMinWidth: 1.2,
+    arcMaxWidth: 4.2,         // px
+    arcMinWidth: 0.9,
     arcLift: 0.32,            // apex height as share of chord length
     textureWidth: 4096,
     maxArcs: 40,
@@ -110,8 +112,6 @@ export const VIEW3D = {
     perPersonMaxRadius: 6,    // the story's imports-per-person circles (one per economy: smaller, so Europe stays readable)
     perPersonCap: 300,        // USD per person at which those circles stop growing (re-export hubs reach $1,000+)
     perPersonMinPop: 1e6,     // no circle for economies of fewer people (tiny populations make per-person figures jumpy)
-    arcStepAt: 0.5,           // share of the arc where the duty is added (same place on every arc)
-    arcStepExaggeration: 4,   // extra width after the step = width × rate × this (tariffs of 1–12 % are invisible at 1×)
     labelTopTariff: 6,        // number of highest walls labelled by default
     transitionMs: 650,
     defaultZoom: 1,           // full-world explorer view and zoom floor

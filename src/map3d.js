@@ -889,6 +889,7 @@ export const Map3D = {
         this.arcMid = mid;
         this.arcDomain = [0, mid * 0.5, mid, mid + (cap - mid) * 0.4, cap];
         this.arcRateColor = d3.scaleLinear().domain(this.arcDomain).range(CONFIG.arcRate.colors).clamp(true);
+        this.routeRateColor = d3.scaleLinear().domain(this.arcDomain).range(CONFIG.routeRateColors).clamp(true);
     },
 
     // Effective duty rate on a corridor (%), null when the importer has no tariff data
@@ -900,7 +901,7 @@ export const Map3D = {
     arcColorOf(d) {
         if (STATE.arcColor === 'ns') return CONFIG.flowColors[d.flowCategory];
         const r = this.arcRate(d);
-        return r == null ? '#aea29a' : this.arcRateColor(r);
+        return r == null ? CONFIG.routeRateColors[0] : this.routeRateColor(r);
     },
 
     _pos(d, end) {
@@ -915,8 +916,8 @@ export const Map3D = {
         for (const a of list) for (const l of [...a.lines, ...a.casings]) { group.remove(l); l.geometry.dispose(); l.material.dispose(); }
     },
 
-    // A smooth curve from exporter to importer. The widths change only at the duty step.
-    _buildArc(d, w, order, group) {
+    // A smooth, constant-width route from exporter to importer.
+    _buildArc(d, w, order, group, quiet) {
         const A = this._pos(d, 'from'), B = this._pos(d, 'to');
         if (!A || !B) return null;
         const chord = A.distanceTo(B);
@@ -928,53 +929,32 @@ export const Map3D = {
         const curve = new THREE.QuadraticBezierCurve3(A, mid, B);
         const pts = curve.getPoints(64);
         const { width, height } = this.container.getBoundingClientRect();
-        // Price-step encoding: the first half is the shipment at its export price, i.e. at a 0 % duty — drawn in the
-        // 0 % colour of the same duty-rate scale (width = trade value);
-        // at the same point on every arc the duty is added — the line turns to the duty-rate colour and widens by the
-        // rate (exaggerated, see VIEW3D.arcStepExaggeration). N/S colour mode keeps a plain category-coloured arc.
-        const nsMode = STATE.arcColor === 'ns';
-        const rate = this.arcRate(d) ?? 0;
-        const goods = hex(nsMode ? CONFIG.flowColors[d.flowCategory] : this.arcRateColor(0));
-        const duty = hex(nsMode ? CONFIG.flowColors[d.flowCategory] : this.arcColorOf(d));
-        const wAfter = nsMode ? w : w * (1 + Math.min(1.5, rate / 100 * VIEW3D.arcStepExaggeration));
-        const step = Math.round((pts.length - 1) * VIEW3D.arcStepAt);
-        const blendEnd = step + 4;
-        const sections = nsMode ? [[pts, 0]] : [
-            [pts.slice(0, step + 1), 0],
-            [pts.slice(step, blendEnd + 1), 0.55],
-            [pts.slice(blendEnd), 1],
-        ];
-        const lines = [], casings = [];
-        for (const [seg, t] of sections) {
-            const sw = Math.max(1, w + (wAfter - w) * t);
-            const base = goods.clone().lerp(duty, t);
-            const geo = new LineGeometry();
-            geo.setPositions(seg.flatMap(p => [p.x, p.y, p.z]));
-            // opacity 1 (partial alpha makes Line2 joints look dashed); 'transparent' only puts arcs in the
-            // transparent pass so they draw after the ground in renderOrder, without writing depth.
-            const mat = new LineMaterial({ color: base.clone().lerp(WHITE, 0.06), linewidth: sw, depthWrite: false, transparent: true, opacity: 1 });
-            mat.userData = { base };
-            mat.resolution.set(width, height);
-            const line = new Line2(geo, mat);
-            line.renderOrder = order + 1;
-            line.userData.flow = d;
-            // White casing keeps red arcs readable over red walls / wine-coloured ground
-            const cmat = new LineMaterial({ color: 0xffffff, linewidth: sw + 1.6, depthWrite: false, transparent: true, opacity: 1 });
-            cmat.resolution.set(width, height);
-            const casing = new Line2(geo.clone(), cmat);
-            casing.renderOrder = order;
-            group.add(casing, line);
-            lines.push(line); casings.push(casing);
-        }
-        return { lines, casings, curve, flow: d, width: w };
+        const base = hex(this.arcColorOf(d));
+        const geo = new LineGeometry();
+        geo.setPositions(pts.flatMap(p => [p.x, p.y, p.z]));
+        // Tint opaque Line2 strokes rather than letting overlapping joins compound transparency.
+        const restTint = quiet ? 0.32 : 0.12;
+        const mat = new LineMaterial({ color: base.clone().lerp(WHITE, restTint), linewidth: w, depthWrite: false, transparent: true });
+        mat.userData = { base, restTint };
+        mat.resolution.set(width, height);
+        const line = new Line2(geo, mat);
+        line.renderOrder = order + 1;
+        line.userData.flow = d;
+        const cmat = new LineMaterial({ color: 0xffffff, linewidth: w + (quiet ? 0.5 : 0.9), depthWrite: false, transparent: true });
+        cmat.resolution.set(width, height);
+        const casing = new Line2(geo.clone(), cmat);
+        casing.renderOrder = order;
+        group.add(casing, line);
+        return { lines: [line], casings: [casing], curve, flow: d, width: w };
     },
 
     _drawArcs(flows, group, orderBase = 10) {
-        const mval = (d) => d.value;          // arc width = trade value (export price); the duty is the step
+        const mval = (d) => d.value;          // arc width = trade value (export price)
         const wScale = d3.scaleSqrt().domain([0, d3.max(flows, mval) || 1]).range([VIEW3D.arcMinWidth, VIEW3D.arcMaxWidth]);
+        const focused = group === this.arcGroup && STATE.focusedIso && STATE.lens !== 'story';
         // small first so big arcs sit on top
         return flows.slice().sort((a, b) => mval(a) - mval(b))
-            .map((d, i) => this._buildArc(d, wScale(mval(d)), orderBase + 2 * i, group))
+            .map((d, i) => this._buildArc(d, wScale(mval(d)), orderBase + 2 * i, group, focused && i < flows.length - 8))
             .filter(Boolean);
     },
 
@@ -1017,7 +997,7 @@ export const Map3D = {
         }
     },
 
-    // '+rate · +$duty' at the step point of the hovered arc
+    // Duty rate and amount at the midpoint of the hovered route.
     _stepLabel(d) {
         if (d === this._stepFlow) return;
         this._stepFlow = d;
@@ -1025,7 +1005,7 @@ export const Map3D = {
         if (!d || d.duty == null) return;
         const a = [...this.arcObjects, ...(this.hoverArcObjects || [])].find(o => o.flow === d);
         if (!a) return;
-        const p = a.curve.getPoint(VIEW3D.arcStepAt);
+        const p = a.curve.getPoint(0.5);
         const r = this.arcRate(d);
         this._addLabel('step', `+${r.toFixed(1)}% <span>+${fmtUSD(d.duty)}</span>`, p, 'lbl-step');
     },
@@ -1038,38 +1018,49 @@ export const Map3D = {
         this.hoverArcObjects = flows.length ? this._drawArcs(flows, this.hoverArcGroup, 600) : [];
     },
 
-    // A few highlights follow the existing route centre-lines. Animate them in SVG
-    // so the Three.js map stays idle while the camera is still.
+    // Dashed route accents convey direction without redrawing the map.
     _syncArcMotion() {
         let arcs = null;
-        if (STATE.tab === 'map' && !prefersReducedMotion()) {
-            const flows = STATE.lens === 'flows';
-            if (this.hoverArcObjects?.length && (flows || STATE.lens === 'duties')) arcs = this.hoverArcObjects;
-            else if (flows && STATE.focusedIso && this.arcObjects.length) arcs = this.arcObjects;
+        if (STATE.tab === 'map' && STATE.lens !== 'story') {
+            if (STATE.focusedIso && this.arcObjects.length) arcs = this.arcObjects;
+            else if (this.hoverArcObjects?.length && (STATE.lens === 'flows' || STATE.lens === 'duties')) arcs = this.hoverArcObjects;
         }
-        if (this._animatedArcs === arcs) return false;
+        const reduced = prefersReducedMotion();
+        if (this._animatedArcs === arcs && this._arcMotionReduced === reduced) return false;
         this._animatedArcs = arcs;
-        for (const route of this._flowPaths ?? []) route.animation.cancel();
+        this._arcMotionReduced = reduced;
+        for (const route of this._flowPaths ?? []) route.animation?.cancel();
         this.flowMotion.replaceChildren();
         const strongest = arcs?.slice(-6).reverse() ?? [];
+        const endpoints = new Map();
+        const accent = '#205980';
         this._flowPaths = strongest.map(({ curve, flow, width }, i) => {
             const path = document.createElementNS(SVG_NS, 'path');
             path.dataset.exporter = flow.exporter;
             path.dataset.importer = flow.importer;
-            path.setAttribute('pathLength', '100');
             path.setAttribute('fill', 'none');
-            path.setAttribute('stroke', '#fff');
-            path.setAttribute('stroke-width', String(Math.min(1.8, Math.max(0.85, width * 0.42))));
+            path.setAttribute('stroke', accent);
+            path.setAttribute('stroke-width', String(Math.min(2.4, Math.max(1.4, width * 0.55))));
             path.setAttribute('stroke-linecap', 'round');
-            path.setAttribute('stroke-dasharray', '4 96');
+            path.setAttribute('stroke-dasharray', '9 10');
             this.flowMotion.appendChild(path);
-            const animation = path.animate([
-                { strokeDashoffset: '0px', opacity: 0 },
-                { opacity: 0.8, offset: 0.12 },
-                { opacity: 0.8, offset: 0.82 },
-                { strokeDashoffset: '-100px', opacity: 0 },
-            ], { duration: 4300 + i * 230, delay: -i * 650, iterations: Infinity });
+            for (const [point, iso] of [[curve.v0, flow.exporter], [curve.v2, flow.importer]]) {
+                endpoints.set(point.toArray().join(','), { point, focused: iso === STATE.focusedIso });
+            }
+            const animation = reduced ? null : path.animate([
+                { strokeDashoffset: '0px' },
+                { strokeDashoffset: '-19px' },
+            ], { duration: 1450, delay: -i * 165, iterations: Infinity });
             return { curve, path, animation };
+        });
+        this._flowRings = [...endpoints.values()].map(({ point, focused }) => {
+            const circle = document.createElementNS(SVG_NS, 'circle');
+            circle.setAttribute('r', focused ? '5.5' : '3.8');
+            circle.setAttribute('fill', focused ? accent : '#fff');
+            circle.setAttribute('stroke', focused ? '#fff' : accent);
+            circle.setAttribute('stroke-width', '1.7');
+            this.flowMotion.appendChild(circle);
+            return { point, circle };
         });
         return true;
     },
@@ -1079,10 +1070,16 @@ export const Map3D = {
         const { width, height } = this.container.getBoundingClientRect();
         const project = (point) => {
             const v = point.clone().project(this.camera);
-            return `${((v.x + 1) * width / 2).toFixed(2)} ${((1 - v.y) * height / 2).toFixed(2)}`;
+            return [((v.x + 1) * width / 2).toFixed(2), ((1 - v.y) * height / 2).toFixed(2)];
         };
+        const coords = (point) => project(point).join(' ');
         for (const { curve, path } of this._flowPaths) {
-            path.setAttribute('d', `M${project(curve.v0)} Q${project(curve.v1)} ${project(curve.v2)}`);
+            path.setAttribute('d', `M${coords(curve.v0)} Q${coords(curve.v1)} ${coords(curve.v2)}`);
+        }
+        for (const { point, circle } of this._flowRings) {
+            const [x, y] = project(point);
+            circle.setAttribute('cx', x);
+            circle.setAttribute('cy', y);
         }
     },
 
@@ -1131,7 +1128,10 @@ export const Map3D = {
             this.invalidate();
             for (const a of this.arcObjects) {
                 const on = arcHit && a.flow === hit.flow;
-                for (const l of a.lines) l.material.color.copy(l.material.userData.base).lerp(WHITE, arcHit ? (on ? 0 : 0.7) : 0.08);
+                for (const { material } of a.lines) {
+                    const { base, restTint } = material.userData;
+                    material.color.copy(base).lerp(WHITE, arcHit ? (on ? 0 : 0.7) : restTint);
+                }
             }
             this.labelRenderer.domElement.style.cursor = hit ? 'pointer' : '';
             this.handlers.onHover?.(hit, e);

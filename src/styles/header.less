@@ -172,8 +172,12 @@
   }
   .header-brands .smep-logo { height: 58px; transform: translateY(-11px); }
   .header-brands .header-logo { height: 32px; }
+  .header-text {
+    border-inline-start: 1px solid @ungrey-border;
+    padding-inline-start: 16px;
+  }
   .header-text h3 {
-    font: 700 24px/1.04 @font-heading;
+    font: 650 24px/1.04 @font-heading;
     letter-spacing: -0.016em;
     color: @unblue-dark;
     > span { display: block; }
@@ -201,6 +205,10 @@
     .header-text {
       grid-column: 1 / -1;
       grid-row: 2;
+      border-inline-start: 0;
+      border-block-start: 1px solid @ungrey-border;
+      padding-inline-start: 0;
+      padding-block-start: 6px;
       h3 { font-size: 18px; }
       h3 .header-subtitle { font-size: 14px; margin-top: 3px; }
     }

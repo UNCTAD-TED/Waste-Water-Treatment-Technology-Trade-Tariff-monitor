@@ -166,13 +166,13 @@ economies, as the explorer does.
 ## Tuning the look
 
 Everything visual that is likely to need adjustment is in `src/config.js`. Colour system: **one variable = one hue** in every view — need = UN purple, tariff = UN red above / UN blue below the median economy,
-duties/trade = UN yellow (grey = zero / no data). Keep new encodings off those three hues.
+duty circles = UN yellow (grey = zero / no data). Trade routes use a separate blue ramp.
 The explorer uses a flat map. Its Tariffs lens colours each economy by MFN tariff. The story uses 3D walls in its tariff chapters.
 
 - `VIEW3D.elevationDeg` (default 52°), `topViewElevationDeg` (80°), `frames` (3D framing), `wallMaxHeight`, `defaultZoom` (flat map)
 - `CONFIG.tariff.colors / domain / cap` (wall colour ramp and height cap)
 - `CONFIG.need.colors / domain` (ground colour ramp)
-- `CONFIG.arcRate.colors` (circle and arc colour by effective duty rate)
+- `CONFIG.arcRate.colors` and `CONFIG.routeRateColors` (effective-duty scales for circles and routes, respectively)
 - `CONFIG.flowColors` (arc colours, same as the SHC monitor except N→N in UNCTAD grey)
 
 ## Important: UN map longitude offset
