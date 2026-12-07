@@ -18,7 +18,7 @@ console.log(await page.evaluate(async () => {
     let a = performance.now(); await D.loadYear(2012); out.loadYear = Math.round(performance.now() - a);
     S.year = 2012;
     t('buildFlows', () => D.buildFlows());
-    t('worldRate', () => Map3D.setArcMidpoint(D.worldEffectiveRate()));
+    t('worldRate', () => D.worldEffectiveRate());
     t('filterFlows', () => D.filterFlows());
     t('setFlows', () => Map3D.setFlows(S.filteredFlows, S.nodeStats, []));
     t('legend', () => App.renderLegend());
@@ -36,7 +36,7 @@ const fps = () => page.evaluate(() => new Promise(res => { let n = 0; const t = 
 console.log('fps before', await fps());
 for (const y of ['2012', '2013']) {
     const t0 = Date.now();
-    await page.selectOption('#year-select', y);
+    await page.evaluate(year => window.App.setYear(Number(year)), y);
     await page.waitForFunction(yr => location.hash.includes(`y=${yr}`), y, { timeout: 10000 });
     console.log(`year switch -> ${y}:`, Date.now() - t0, 'ms');
     if (y === '2012') console.log('fps after', await fps());

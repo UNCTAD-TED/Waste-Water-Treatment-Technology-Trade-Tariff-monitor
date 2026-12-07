@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, HS_SHORT } from './config.js';
 
 const getJSON = async (url) => {
     const r = await fetch(url);
@@ -78,12 +78,12 @@ export const Data = {
 
     productLabel(product = STATE.product) {
         const { hs, groups, desc } = STATE.products;
-        if (product === 'all') return 'All 16 water treatment goods';
+        if (product === 'all') return `All ${hs.length} water treatment goods`;
         if (SETS[product]) return `${SETS[product].label} (${SETS[product].codes.length} HS codes)`;
         const g = groups.find(x => x.id === product);
         if (g) return `${g.label} (${g.codes.length} HS codes)`;
         const i = hs.indexOf(product);
-        return i >= 0 ? `HS ${product} – ${desc[i]}` : product;
+        return i >= 0 ? `${HS_SHORT[product] || desc[i]} (HS ${product})` : product;
     },
 
     groupOf(code) {
@@ -263,10 +263,8 @@ export const Data = {
         STATE.scopeDuty = d3.sum(flows, d => d.duty ?? 0);
         STATE.scopeValueKnown = d3.sum(flows, d => (d.duty == null ? 0 : d.value));
 
-        // Which arcs to draw. A focus or a country pick always shows the corridors (threshold view), except over the
-        // 3D walls: arcs would cover the very thing that view shows (the corridors are in the Trade flows lens).
-        const walls = STATE.lens === 'tariffs' && STATE.view === '3d';
-        const view = walls ? 'importers' : (focus || picked) ? 'all' : STATE.flowView;
+        // A focus or a country pick shows the corridors using the automatic threshold.
+        const view = (focus || picked) ? 'all' : STATE.flowView;
         STATE.arcView = view;
         STATE.effectiveThreshold = 0;
         let shown = [];
@@ -447,10 +445,10 @@ export const Data = {
     },
 
     // Duties paid by importers in the global highest-need quarter, within the current scope
-    dutyHighNeed() {
+    dutyHighNeed(flows = STATE.scopeFlows || []) {
         const q3 = this.highNeedThreshold();
         let high = 0;
-        for (const d of STATE.scopeFlows || []) if ((this.needOf(d.importer) ?? -1) >= q3) high += d.duty ?? 0;
+        for (const d of flows) if ((this.needOf(d.importer) ?? -1) >= q3) high += d.duty ?? 0;
         return high;
     },
 

@@ -1,5 +1,15 @@
 @import 'variables.less';
 
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../fonts/source-sans-3-latin-600-800.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@picker-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23344656' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
 // ── Global reset & base ────────────────────────────────────────
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -44,27 +54,57 @@ main {
   position: relative;
   flex: 1;
   overflow: hidden;
-  background: @unblue-bg-alt;
+  background: @stage-bg;
 }
 
-// ── Footer: source and the UN map disclaimer, two lines ───────
+// ── Footer: release, dashboard information and notices ───────
 #map-footer {
-  background: @unblue-bg;
+  background: @masthead-bg;
   border-top: 1px solid @ungrey-border;
-  padding: 4px 16px 6px;
+  padding: 5px 16px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
   flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: @ungrey-text;
 
-  p {
-    font-size: 10px;
-    line-height: 1.45;
-    color: @ungrey-text;
-    margin: 0;
-    strong { color: @ungrey-dark; font-weight: 700; }
+  p { margin: 0; }
+  .footer-top, .footer-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  .footer-link { border: 0; background: none; padding: 0; margin-left: 4px; font: 600 10px/1.45 @font-family; color: @unblue-dark; cursor: pointer;
-    &:hover { color: @unblue-text; text-decoration: underline; } }
+  .footer-top p, .footer-nav { white-space: nowrap; }
+  .footer-notice {
+    align-self: center;
+    margin-inline-start: auto;
+    text-align: right;
+  }
+  .footer-nav > span { color: @ungrey; }
+  .footer-link {
+    border: 0;
+    background: none;
+    padding: 2px 0;
+    font: inherit;
+    font-weight: 600;
+    color: @unblue-dark;
+    cursor: pointer;
+    &:hover { color: @unblue-text; text-decoration: underline; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  }
 
-  @media (max-width: (@bp-md - 1px)) { display: none; }
+  @media (max-width: (@bp-md - 1px)) {
+    padding: 4px 10px 6px;
+    font-size: 10px;
+    column-gap: 8px;
+    .footer-top, .footer-nav { gap: 4px; }
+    .footer-notice { margin-inline-start: 0; text-align: left; }
+    .footer-link { padding: 4px 0; }
+    .footer-detail { display: none; }
+  }
 }
 
 // ── Loader overlay ────────────────────────────────────────────
@@ -113,3 +153,52 @@ main {
 @import 'panel.less';
 @import 'mobile.less';
 @import 'reduced-motion.less';
+@import 'smep-theme.less';
+
+// Themed pickers in the explorer and timeline
+@supports (appearance: base-select) {
+  #product-select, #timeline #year-select {
+    &, &::picker(select) { appearance: base-select; }
+    background-image: none;
+    padding-inline-end: 9px;
+    gap: 10px;
+
+    &::picker-icon {
+      content: "";
+      align-self: center;
+      flex: 0 0 10px;
+      width: 10px;
+      height: 7px;
+      background: @picker-chevron center / 10px 7px no-repeat;
+    }
+    &::picker(select) {
+      margin-block: 4px;
+      max-width: calc(100vw - 20px);
+      max-height: min(420px, 60dvh);
+      padding: 6px;
+      border: 1px solid @ungrey-border;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: @pop;
+      color: @ungrey-dark;
+      font-family: @font-family;
+    }
+
+    optgroup {
+      color: @unblue-dark;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    option {
+      padding: 8px;
+      border-radius: 4px;
+      color: @ungrey-dark;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: normal;
+      &:hover, &:focus-visible { background: @unblue-bg; }
+      &:checked { color: @unblue-dark; background: @unblue-bg-alt; font-weight: 600; }
+      &::checkmark { color: @unblue-dark; }
+    }
+  }
+}

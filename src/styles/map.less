@@ -2,7 +2,7 @@
 
 // ── The map and what is laid on it ───────────────────────────────────────────
 // Words and keys sit on a pale veil that keeps them readable over land: no frames, no shadows.
-:root { --pw: clamp(300px, 23vw, 370px); }
+:root { --pw: 30%; }
 
 #mapwrap { position: absolute; inset: 0; }
 #map-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
@@ -28,11 +28,29 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   color: @ungrey-text;
 
   .legend-section + .legend-section { margin-top: 6px; }
-  .lg-h { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; font-size: 11.5px; font-weight: 700; color: @ungrey-dark; line-height: 1.35; }
+  .lg-h { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; font-size: 11.5px; font-weight: 600; color: @ungrey-dark; line-height: 1.35; }
   .lg-when { font-weight: 500; color: @ungrey-text; }
   .lg-hint { font-size: 11.5px; color: @ungrey-text; }
   .lg-stat { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
   .lg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; margin-top: 3px; min-height: 14px; }
+  .lg-tariff-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: 0;
+    .lg-h { flex: none; }
+    .lg-tariff-wrap { flex: 0 1 56px; min-width: 36px; max-width: 56px; }
+    .lg-grp { margin-left: 3px; }
+    .lg-nodata { margin-left: 0; }
+  }
+  @media (max-width: (@bp-md - 1px)) {
+    &:has(.lg-tariff-row):not(.min) { padding-right: 36px; }
+    .lg-tariff-row {
+      gap: 3px;
+      .lg-tariff-wrap { min-width: 32px; max-width: 42px; }
+      .lg-grp { gap: 4px; margin-left: 2px; }
+      .lg-swatch { width: 12px; }
+    }
+  }
   .lg-x {
     position: absolute; right: 3px; top: 3px; width: 22px; height: 20px; padding: 0;
     border: 0; background: none; color: @ungrey-text; cursor: pointer; font: 400 15px/1 @font-family;
@@ -48,7 +66,7 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
     display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px;
     margin-top: 6px; padding-top: 5px; border-top: 1px solid @rule-soft;
     .stat-label { font-size: 11px; color: @ungrey-text; }
-    .stat-val { font-size: 11.5px; font-weight: 700; color: @ungrey-dark; }
+    .stat-val { font-size: 11.5px; font-weight: 600; color: @ungrey-dark; }
     .stat-secondary { font-size: 11.5px; color: @ungrey-text; }
     #stat-coverage { font-size: 11px; color: @ungrey-text; &::before { content: '· '; } }
   }
@@ -57,20 +75,16 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
 .lg-scale-lbl { font-size: 11px; color: @ungrey-text; white-space: nowrap; }
 .lg-ramp { display: inline-flex; }
 .lg-swatch { display: inline-block; width: 16px; height: 10px; flex-shrink: 0; }
-.lg-nodata { margin-left: 8px; box-shadow: inset 0 0 0 1px #d6cfc9;
-  background: repeating-linear-gradient(135deg, #f7f5f3 0 2px, #cbc3bd 2px 3px); }
-.lg-tariff-wrap { position: relative; display: inline-block; width: 64px; height: 10px; flex-shrink: 0; }
-.lg-wall { display: block; width: 100%; height: 10px; }
+.lg-nodata { margin-left: 8px; box-shadow: inset 0 0 0 1px #c6bfba;
+  background: repeating-linear-gradient(135deg, #f0eeeb 0 2px, #a9a4a0 2px 3px); }
+.lg-tariff-wrap { display: inline-flex; gap: 2px; width: 64px; height: 10px; flex-shrink: 0; }
+.lg-tariff-zero { flex: 0 0 9px; }
+.lg-wall { display: block; flex: 1; height: 10px; }
 .lg-chip { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 1px; flex-shrink: 0; box-shadow: 0 0 0 0.5px rgba(35,31,32,0.25); }
 .lg-h .lg-chip:last-of-type { margin-right: 3px; }
-.lg-arcrate-wrap { position: relative; display: inline-block; width: 60px; height: 9px; flex-shrink: 0; }
-.lg-arcrate { position: absolute; top: 2px; left: 0; display: block; width: 60px; height: 5px; border-radius: 2px; }
-.lg-arcmid-tick { position: absolute; top: -1px; width: 1.5px; height: 12px; background: @ungrey-dark; transform: translateX(-50%); }
 .lg-taper { flex-shrink: 0; }
 // a key and its words never part when a row wraps
 .lg-grp { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; margin-left: 6px; }
-.legend-node { display: inline-block; border-radius: 50%; flex-shrink: 0; }
-.lg-circle-key { width: 11px; height: 11px; background: #d9cfc9; border: 1.5px solid #fff; box-shadow: 0 0 0 1px @ungrey-border; }
 .legend-flows { display: flex; gap: 10px; align-items: center; }
 .legend-flow-item { display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.2s; &.off { opacity: 0.3; } }
 .legend-flow-dot { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
@@ -82,7 +96,7 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
 // 3D wall ruler (tick heights follow zoom and tilt, map3d.js _updateRuler)
 #wall-scale {
   background: rgba(255, 255, 255, 0.9); border-radius: @radius-ui; padding: 5px 8px 2px;
-  .ws-title { font-size: 11px; font-weight: 700; color: @ungrey-dark; }
+  .ws-title { font-size: 11px; font-weight: 600; color: @ungrey-dark; }
   svg text { font-size: 10px; fill: @ungrey-text; font-family: @font-family; }
 }
 
@@ -100,13 +114,17 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
     &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
     &[aria-pressed="true"] { background: @unblue-dark; color: #fff; }
   }
-  #view-flat { font-size: 10.5px; font-weight: 700; }
 }
 #view-hint {
-  position: absolute; right: 52px; bottom: 12px; z-index: 11; pointer-events: none;
-  font-size: 11px; color: @ungrey-text; background: @veil; padding: 2px 6px; border-radius: @radius-ui;
+  position: absolute; right: 52px; bottom: 12px; z-index: 11;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 24px; min-width: 24px; border: 0; cursor: pointer;
+  font-size: 11px; color: @ungrey-dark; background: #fff; opacity: 0.6; padding: 2px 6px; border-radius: @radius-ui;
+  svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  &[aria-expanded='true'] svg { transform: rotate(180deg); }
+  &:hover, &:focus-visible { opacity: 1; }
 }
-body.view-2d #view-flat, body.view-2d #wall-scale, body.view-2d .hint-3d { display: none !important; }
+body.view-2d #wall-scale { display: none !important; }
 
 // ── Tooltip: a sheet that floats (hairline + soft lift), the economy's name in navy ──
 #tooltip {
@@ -115,7 +133,7 @@ body.view-2d #view-flat, body.view-2d #wall-scale, body.view-2d .hint-3d { displ
   padding: 10px 12px; min-width: 230px; max-width: 360px;
   color: @ungrey-dark; font-size: 12.5px; line-height: 1.4;
 
-  .tt-title { font-weight: 700; font-size: 13.5px; color: @unblue-dark; margin-bottom: 1px; }
+  .tt-title { font-weight: 600; font-size: 13.5px; color: @unblue-dark; margin-bottom: 1px; }
   .tt-sub { font-size: 11px; color: @ungrey-text; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
   .tt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .tt-row { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; padding: 2px 0; border-top: 1px solid @rule-soft;
@@ -124,24 +142,11 @@ body.view-2d #view-flat, body.view-2d #wall-scale, body.view-2d .hint-3d { displ
   .tt-need { color: @ink-need !important; }
   .tt-tariff { color: @ink-hi !important; }
   .tt-foot { margin-top: 6px; font-size: 11px; color: @ungrey-text; }
-
-  // Arc tooltip: product mix
-  .tt-mix { margin-top: 8px; padding-top: 6px; border-top: 1px solid @ungrey-border;
-    .tt-mix-head { font-size: 11px; font-weight: 700; color: @ungrey-dark; margin-bottom: 3px;
-      span { font-weight: 400; color: @ungrey-text; margin-left: 4px; } }
-    table { width: 100%; border-collapse: collapse; }
-    td { font-size: 11px; padding: 2px 0; vertical-align: middle; }
-    td.ar { text-align: right; white-space: nowrap; padding-left: 8px; font-variant-numeric: tabular-nums; }
-    .mix-name { color: @ungrey-dark; }
-    .mix-hs { font-size: 10px; color: @ungrey-text; }
-    .mix-bar { display: inline-block; height: 6px; background: #b9aea6; margin-right: 4px; border-radius: 1px; vertical-align: middle; }
-    .mix-rate { font-weight: 700; }
-    .tt-mix-note { font-size: 11px; color: @ungrey-text; margin-top: 2px; line-height: 1.3; }
-  }
 }
 
 // ── Labels laid on the map (CSS2D) ──
 .map3d-canvas { position: absolute; inset: 0; display: block; }
+.map3d-basemap { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map3d-labels { position: absolute !important; inset: 0; touch-action: none; }
 .map3d-label {
   font-family: @font-family; font-size: 11px; font-weight: 600; color: @ungrey-dark;
@@ -152,18 +157,15 @@ body.view-2d #view-flat, body.view-2d #wall-scale, body.view-2d .hint-3d { displ
 // Highest tariffs: the name, and the figure in the tariff ink, on a white halo (no box)
 .lbl-wall {
   font-size: 11.5px; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 6px #fff;
-  b { color: @ink-hi; font-weight: 800; margin-left: 3px; }
+  b { color: @ink-hi; font-weight: 600; margin-left: 3px; }
   .lw-name { font-weight: 600; }
 }
-.lbl-guide { font-size: 10px; color: @unblue-dark; font-weight: 700; }
+.lbl-guide { font-size: 10px; color: @unblue-dark; font-weight: 600; }
 .lbl-ruler {
   font-family: @font-family; font-size: 10px; color: @ungrey-text; white-space: nowrap; pointer-events: none;
   transform: translateX(50%); text-shadow: 0 0 3px #fff, 0 0 3px #fff;
 }
-.lbl-ruler-title { font-weight: 700; font-size: 10px; color: @ink-hi; }
-.lbl-step { font-size: 11.5px; font-weight: 800; color: @ink-duty; transform: translateY(-14px);
-  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff;
-  span { font-weight: 600; color: @ungrey-text; margin-left: 3px; } }
+.lbl-ruler-title { font-weight: 600; font-size: 10px; color: @ink-hi; }
 
 #webgl-error {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;

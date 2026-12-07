@@ -1,7 +1,7 @@
 // WHEN: the time line at the bottom. An area of the trade in scope per year (data/trend.json: per-economy totals, all partners)
 // with the chosen year marked. Click or drag to choose a year; the year select next to it is the same control for the keyboard.
 import * as d3 from 'd3';
-import { CONFIG, STATE, fmtUSD } from './config.js';
+import { CONFIG, STATE, fmtUSD, tradeYoY } from './config.js';
 import { Data } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -85,19 +85,27 @@ export const Timeline = {
         const right = W < 560 ? 12 : M.right;
         const x = this.x = d3.scalePoint().domain(years).range([M.left, W - right]);
         const max = s ? d3.max(s.values, d => d.v) || 1 : 1;
-        const y = d3.scaleLinear().domain([0, max]).nice(2).range([H - M.bottom, M.top]);
+        const padded = max * 1.15;
+        const interval = d3.tickStep(0, padded, 5);
+        const ceiling = Math.ceil(padded / interval) * interval;
+        const y = d3.scaleLinear().domain([0, ceiling]).range([H - M.bottom, M.top]);
         const cur = s?.values.find(d => d.y === STATE.year);
-        const fmtAxis = (v) => (v === 0 ? '0' : fmtUSD(v).replace(/\.00(?=[BMK])/, '').replace(/(\.\d)0(?=[BMK])/, '$1'));
+        const fmtAxis = (v) => {
+            const [unit, suffix] = v >= 1e9 ? [1e9, 'B'] : v >= 1e6 ? [1e6, 'M'] : v >= 1e3 ? [1e3, 'K'] : [1, ''];
+            return `$${Math.round(v / unit)}${suffix}`;
+        };
         this.svg.attr('aria-label', s ? `${s.label}, ${years[0]}–${years[years.length - 1]}. ${STATE.year}: ${fmtUSD(cur?.v || 0)}` : 'Loading the time line');
 
         const area = d3.area().x(d => x(d.y)).y0(y(0)).y1(d => y(d.v)).curve(d3.curveMonotoneX);
         const line = d3.line().x(d => x(d.y)).y(d => y(d.v)).curve(d3.curveMonotoneX);
-        const yTicks = y.ticks(2);
-        const step = W < 700 ? 4 : W < 1000 ? 2 : 1;
+        const yTicks = [ceiling * 0.2, ceiling * 0.5, ceiling];
+        const yearGap = x.step();
+        const compactYears = yearGap < 28;
+        const yearFont = Math.max(6, Math.min(10, Math.floor(yearGap * 0.65)));
         this.svg.html(`
-            <g class="ax">${yTicks.map(t => `<line x1="${M.left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}" class="${t ? 'grid' : 'base'}"/>
+            <g class="ax">${yTicks.map(t => `<line x1="${M.left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}" class="grid"/>
                 <text x="${M.left - 6}" y="${y(t) + 3.5}" text-anchor="end">${fmtAxis(t)}</text>`).join('')}
-                ${years.filter((yr, i) => (years.length - 1 - i) % step === 0).map(yr => `<text x="${x(yr)}" y="${H - 3}" text-anchor="middle">${yr}</text>`).join('')}
+                ${years.map(yr => `<text x="${x(yr)}" y="${H - 3}" text-anchor="middle" style="font-size:${yearFont}px">${compactYears ? `’${String(yr).slice(-2)}` : yr}</text>`).join('')}
             </g>
             ${s ? `<path class="tl-area" d="${area(s.values)}"/><path class="tl-line" d="${line(s.values)}"/>` : ''}
             <text class="tl-cap" x="${M.left}" y="10">${s ? s.label : 'Loading the trade of every year…'}</text>
@@ -106,25 +114,24 @@ export const Timeline = {
                 ${cur ? `<circle cx="${x(STATE.year)}" cy="${y(cur.v)}" r="4"/>` : ''}
             </g>
             <g class="tl-hov" style="display:none"><line y1="${M.top - 4}" y2="${H - M.bottom}"/><circle r="3"/></g>
-            ${s && right > 12 ? `<g class="tl-now" transform="translate(${W - right + 14},${M.top + 4})">
-                <text class="tl-now-y" y="6">${STATE.year}</text>
-                <text class="tl-now-v" y="24">${fmtUSD(cur?.v || 0)}</text>
-                <text class="tl-now-l" y="38">${this._change(s.values, cur)}</text>
+            ${s && right > 12 ? `<g class="tl-now" transform="translate(${W - right + 14},${H / 2})">
+                <text class="tl-now-v" y="-2">${fmtUSD(cur?.v || 0)}</text>
+                <text class="tl-now-l" y="14">${this._change(s.values, cur)}</text>
             </g>` : ''}`);
         this._s = s; this._y = y;
     },
 
-    // Change against the previous year, in words
+    // Change against the previous calendar year
     _change(values, cur) {
         const i = values.indexOf(cur);
-        if (i <= 0 || !values[i - 1].v) return `first year shown`;
-        const pct = (cur.v / values[i - 1].v - 1) * 100;
-        return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}% on ${values[i - 1].y}`;
+        if (i <= 0) return 'First year shown';
+        const change = tradeYoY(cur.v, values[i - 1].v);
+        return change ? `(<tspan class="tl-change ${change.direction}">${change.label}</tspan>) YoY` : '';
     },
 
     _hover(year) {
         const g = this.svg.select('.tl-hov');
-        if (year == null || !this._s || year === STATE.year) { g.style('display', 'none'); this.svg.select('.tl-now').classed('peek', false); this._peek(null); return; }
+        if (year == null || !this._s || year === STATE.year) { g.style('display', 'none'); this._peek(null); return; }
         const d = this._s.values.find(v => v.y === year);
         g.style('display', null);
         g.select('line').attr('x1', this.x(year)).attr('x2', this.x(year));
@@ -137,9 +144,9 @@ export const Timeline = {
         const now = this.svg.select('.tl-now');
         if (now.empty() || !this._s) return;
         const cur = d || this._s.values.find(v => v.y === STATE.year);
-        now.classed('peek', !!d);
-        now.select('.tl-now-y').text(cur.y);
         now.select('.tl-now-v').text(fmtUSD(cur.v));
-        now.select('.tl-now-l').text(d ? 'click to choose this year' : this._change(this._s.values, cur));
+        const caption = now.select('.tl-now-l');
+        if (d) caption.text(`${d.y} · click to select`);
+        else caption.html(this._change(this._s.values, cur));
     },
 };

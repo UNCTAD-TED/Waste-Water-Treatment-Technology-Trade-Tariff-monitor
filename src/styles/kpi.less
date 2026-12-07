@@ -1,83 +1,236 @@
 @import 'variables.less';
 
-// ── KPI strip: WHAT is shown (goods, scope, year) first, then the figures, the tariff measure on the right ──
-// Figures are large numerals with their words under them, set apart by space and a hairline between groups.
-#kpi-bar {
+#explorer-controls {
+  position: relative;
+  z-index: 31;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 20px;
   background: #fff;
   border-bottom: 1px solid @ungrey-border;
-  padding: 6px 16px;
-  flex-shrink: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 52px;
 }
 
-.kpi-ctx {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  flex-shrink: 0;
-  min-width: 0;
-  .kpi-goods {
-    font-size: 14px;
-    font-weight: 700;
-    color: @ungrey-dark;
-    padding: 2px 18px 3px 0;
-    max-width: 280px;
-    text-overflow: ellipsis;
-    background-position: right 0 center;
+#explorer-controls, .desktop-picker {
+  .equipment-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: @ungrey-text;
+    font-size: 11px;
+    font-weight: 600;
+    .tb-sel {
+      min-width: 0;
+      min-height: 36px;
+      max-width: min(45vw, 340px);
+      text-overflow: ellipsis;
+    }
   }
-  .kpi-ctx-sub { font-size: 11px; color: @ungrey-text; white-space: nowrap; }
-  #kpi-scope { color: @ungrey-dark; font-weight: 600; }
+  .scope-control { position: relative; min-width: 0; width: 220px; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #scope-toggle {
+    width: 100%;
+    min-height: 36px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid @ungrey-border;
+    border-radius: 5px;
+    background: @unblue-bg-alt;
+    &:hover, &[aria-expanded="true"] { border-color: @unblue; text-decoration: none; }
+    &[aria-expanded="true"] .tb-chev { transform: rotate(180deg); }
+  }
+  .scope-selection { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  #scope-globe, #scope-flag { flex: none; width: 1em; height: 1em; }
+  #scope-flag { width: 1.1em; object-fit: contain; }
+  #scope-value { overflow: hidden; text-overflow: ellipsis; }
+  #scope-popover {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    z-index: 70;
+    width: min(322px, calc(100vw - 20px));
+    background: #fff;
+    border: 1px solid @ungrey-border;
+    border-radius: 8px;
+    box-shadow: @pop;
+  }
+  .scope-search {
+    position: relative;
+    padding: 8px;
+    border-bottom: 1px solid @rule-soft;
+    svg {
+      position: absolute;
+      top: 50%;
+      left: 18px;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      color: @ungrey-text;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      pointer-events: none;
+    }
+    input {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 8px 7px 32px;
+      border: 1px solid @ungrey-border;
+      border-radius: 5px;
+      background: #fff;
+      color: @ungrey-dark;
+      font: 400 13px/1.2 @font-family;
+      &:focus-visible { outline: 2px solid @unblue; outline-offset: -1px; }
+    }
+  }
+  .search-list {
+    position: static;
+    width: auto;
+    max-height: min(370px, 49dvh);
+    padding: 0 6px 6px;
+    isolation: isolate;
+    border-radius: 0 0 8px 8px;
+    box-shadow: none;
+    .scope-group {
+      display: block;
+      padding: 0;
+      cursor: default;
+      background: none;
+      > div {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 7px 8px;
+        border-radius: 4px;
+        background: @unblue-bg-alt;
+        color: @unblue-dark;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      ul { margin: 0; padding: 0; list-style: none; }
+      & + .scope-group { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
+    }
+    [role="option"] {
+      padding: 7px 8px;
+      border-radius: 4px;
+      scroll-margin-top: 32px;
+      small { flex: none; }
+      .scope-option-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .scope-option-icon {
+        position: relative; display: grid; place-items: center; flex: 0 0 18px; height: 16px;
+        svg { width: 15px; height: 15px; color: @ungrey-text; }
+        img { position: absolute; width: 18px; max-height: 14px; object-fit: contain; background: #fff; }
+      }
+      &[aria-current="true"] {
+        color: @unblue-dark;
+        font-weight: 600;
+        > span::after { content: "✓"; margin-inline-start: 7px; }
+      }
+    }
+  }
 }
 
-.kpi-inner {
-  display: flex;
-  align-items: center;
-  gap: 4px 22px;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+#explorer-controls {
+  @media (max-width: (@bp-md - 1px)) {
+    gap: 6px;
+    padding: 6px 10px;
+    .equipment-control {
+      flex: none;
+      .tb-sel { width: clamp(146px, 49vw, 216px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
+    }
+    .scope-control {
+      flex: 1 1 150px;
+      max-width: 200px;
+      #scope-toggle { font-size: 12px; padding-inline: 8px; }
+      .scope-search input { font-size: 16px; }
+    }
+  }
 }
 
-.kpi-item {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  white-space: nowrap;
-  flex-shrink: 0;
+#product-select {
+  background-color: #fff;
+  border: 1px solid @ungrey-border;
+  border-radius: 6px;
+  color: @unblue-dark;
+  font-weight: 500;
+  min-height: 36px;
+  max-inline-size: min(40ch, 48vw);
+  padding-inline-start: 11px;
 }
-.kpi-value {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: @ungrey-dark;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.3s ease;
-  .kpi-sep { font-style: normal; font-weight: 400; color: @ungrey; margin: 0 0.3em; }
-}
-.kpi-lead .kpi-value { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
-.kpi-label { font-size: 11px; color: @ungrey-text; font-weight: 500; }
 
-// Data inks: tariff red above / blue below the median economy, duties in the darkest step of the yellow duty ramp
+@supports (appearance: base-select) {
+  #product-select, #m-product-select {
+    &::picker(select) { min-width: min(320px, calc(100vw - 20px)); }
+    optgroup > legend {
+      width: 100%;
+      margin-top: 5px;
+      padding: 10px 8px 5px;
+      border-top: 1px solid @rule-soft;
+      color: @unblue-dark;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .equipment-option-detail { font-size: inherit; font-weight: 700; }
+  }
+  #product-select {
+    button, selectedcontent { min-inline-size: 0; }
+    selectedcontent { display: block; max-inline-size: 35ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    option, option:checked { font-weight: 500; }
+  }
+}
+
+.desktop-picker:empty { display: none; }
+@media (min-width: @bp-md) {
+  #explorer-controls { display: none; }
+  .stage-top #tab-group { min-height: 36px; }
+  .stage-top #desktop-equipment {
+    padding: 0;
+    background: none;
+    .tb-sel { min-height: 36px; }
+  }
+  #insight-panel .panel-header:has(#desktop-location .scope-control) {
+    padding-top: 6px;
+  }
+  #insight-panel .panel-country-name-row {
+    min-height: 36px;
+  }
+  #insight-panel #panel-country-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #desktop-location .scope-control { width: 100%; }
+  #desktop-location #scope-toggle {
+    justify-content: flex-start;
+    min-height: 36px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 8px;
+    border: 1px solid @ungrey-border;
+    background: transparent;
+    font-size: 16px;
+    white-space: normal;
+    text-align: left;
+    svg { flex: none; }
+  }
+  #desktop-location #scope-toggle[data-world] { font-size: 16px; }
+  #desktop-location #scope-popover { left: 0; right: auto; width: min(322px, calc(100% + 28px)); }
+  .map-area .view { padding-top: 88px; }
+}
+
+// Data inks shared by the story and map legends.
 .c-hi { color: @ink-hi; }
 .c-lo { color: @ink-lo; }
 .c-duty { color: @ink-duty; }
-
-.kpi-divider { width: 1px; height: 28px; background: @ungrey-border; flex-shrink: 0; }
-
-#duty-fld { flex-shrink: 0; }
-
-// Laptops: the words under the figures take two lines rather than pushing the last figures out of sight
-@media (max-width: 1400px) {
-  #kpi-bar { gap: 14px; }
-  .kpi-inner { gap: 4px 16px; }
-  .kpi-ctx .kpi-goods { max-width: 220px; }
-  .kpi-label { white-space: normal; max-width: 132px; line-height: 1.25; }
-  .kpi-lead .kpi-label { max-width: 150px; }
-}

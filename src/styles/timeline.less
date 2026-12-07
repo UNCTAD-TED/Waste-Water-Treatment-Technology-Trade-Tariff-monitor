@@ -1,6 +1,6 @@
 @import 'variables.less';
 
-// ── WHEN: play, the year, and the trade in scope over the years (src/timeline.js) ──
+// ── Playback, the selected year, and trade over time (src/timeline.js) ──
 #timeline {
   flex-shrink: 0;
   background: #fff;
@@ -12,44 +12,48 @@
   height: var(--tlh, 80px);
 }
 
-// The one solid round button of the page: play (UNCTAD's buttons are solid)
-button.icon {
+// Timeline playback
+#anim-btn {
   width: 32px; height: 32px; border-radius: 50%; border: 0; flex-shrink: 0;
-  background: @unblue-dark; color: #fff; cursor: pointer;
+  background: #123b34; color: #9ed5be; cursor: pointer;
   font-size: 11px; line-height: 1; padding: 0 0 0 2px;
   transition: background 0.15s;
-  &:hover { background: @unblue-text; }
-  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  &:hover { background: lighten(#123b34, 6%); }
+  &:focus-visible { outline: 2px solid @trade-line; outline-offset: 2px; }
   &.playing { padding: 0; font-size: 12px; }
 }
 
-.cap { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text; }
-
-.tl-year { display: flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; width: 70px; }
 select.tl-sel {
   appearance: none; -webkit-appearance: none;
-  border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0 14px 0 0; margin: 0;
-  font: 700 22px/1.15 @font-family; letter-spacing: -0.01em; color: @ungrey-dark; cursor: pointer;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6259' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 0 center / 10px 10px;
-  transition: border-color 0.15s, color 0.15s;
-  &:hover { border-bottom-color: @unblue-dark; color: @unblue-dark; }
+  display: inline-flex; align-items: center;
+  flex: none; min-height: 34px; margin: 0; padding: 6px 23px 6px 9px;
+  border: 1px solid @ungrey-border; border-radius: 5px;
+  font: 500 13px/1.2 @font-family; color: @unblue-dark; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  background: #fff @picker-chevron no-repeat right 8px center / 10px 7px;
+  transition: border-color 0.15s;
+  &:hover, &:open { border-color: @unblue; }
   &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+}
+
+@media (min-width: @bp-md), (hover: hover) and (pointer: fine) {
+  #timeline select.tl-sel { display: none; }
 }
 
 .tl { flex: 1; min-width: 0; height: 100%; }
 .tl svg { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 .tl .ax text { font-size: 10px; fill: @ungrey-text; font-family: @font-family; }
-.tl .ax line.grid { stroke: @rule-soft; }
-.tl .ax line.base { stroke: @ungrey-border; }
-.tl .tl-area { fill: @trade-fill; }
+.tl .ax line.grid { stroke: @grey-rule; }
+.tl .tl-area { fill: @trade-fill; fill-opacity: 0.9; }
 .tl .tl-line { fill: none; stroke: @trade-line; stroke-width: 1.5; }
 .tl .tl-cap { font-size: 10.5px; font-weight: 500; fill: @ungrey-text; font-family: @font-family; }
 .tl .tl-cur line { stroke: @ungrey-dark; stroke-width: 1.2; }
 .tl .tl-cur circle { fill: #fff; stroke: @ungrey-dark; stroke-width: 1.6; }
-.tl .tl-hov line { stroke: @ungrey; stroke-width: 1; stroke-dasharray: 2 2; }
+.tl .tl-hov line { stroke: @ungrey; stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.8; }
 .tl .tl-hov circle { fill: @ungrey-dark; }
 .tl .tl-now text { font-family: @font-family; }
-.tl .tl-now-y { font-size: 11px; font-weight: 600; fill: @ungrey-text; }
-.tl .tl-now-v { font-size: 16px; font-weight: 800; fill: @ungrey-dark; letter-spacing: -0.01em; }
+.tl .tl-now-v { font-size: 15px; font-weight: 500; fill: @ungrey-dark; letter-spacing: -0.01em; }
 .tl .tl-now-l { font-size: 10.5px; fill: @ungrey-text; }
-.tl .tl-now.peek .tl-now-y, .tl .tl-now.peek .tl-now-l { fill: @unblue-text; }
+.tl .tl-change { font-weight: 600; }
+.tl .tl-change.up { fill: #237143; }
+.tl .tl-change.down { fill: #af2741; }

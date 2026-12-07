@@ -12,7 +12,7 @@ const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.goto(BASE, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__wwtReady === true, null, { timeout: 60000 });
-// a preview has nothing to click: no buttons, no chapter links, no progress bars; the header keeps the UNCTAD name
+// Hide interactive elements and keep the SMEP masthead on the preview.
 await page.addStyleTag({ content: '.st-cta, .st-share, .st-bars, .st-top .btn-line, .st-num-go { display: none !important; } .st-hero .st-text { transform: none !important; opacity: 1 !important; }' });
 await page.waitForFunction(() => /7 in 10/.test(document.querySelector('.st-hero')?.textContent || ''), null, { timeout: 15000 });
 await page.waitForTimeout(3500);          // the figures count up, the map settles

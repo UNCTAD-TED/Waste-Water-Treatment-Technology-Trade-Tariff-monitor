@@ -1,19 +1,20 @@
 // PNG export of the map: WebGL canvas + labels, a title, the legend and the sources.
 // The explorer exports its whole map with the view's figures; a story chapter exports the part of the map beside its
 // text (cropLeft / cropBottom) with its headline and its "why it matters" line.
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, fmtUSD } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffMapColor } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
+import { MAP_SEA } from './flat-basemap.js';
 
 const FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
 const SOURCES = 'Sources: UNCTAD calculations based on UN Comtrade (importer-reported, exporter mirror fallback), WITS/TRAINS (MFN simple-average tariffs, '
     + 'latest year), WHO/UNICEF JMP 2024 and UN World Population Prospects 2024. Duties = trade value × the importer\'s MFN tariff per HS code '
     + '(intra-EU trade duty-free): an upper bound, as tariff preferences and duty exemptions are not counted.';
 const DISCLAIMER = 'The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations.';
-// UNCTAD's logo (as on unctad.org), drawn top right; loaded once, same origin, so the canvas stays exportable
+// Load the SMEP logo from the same origin so the canvas stays exportable.
 const LOGO = new Image();
-LOGO.src = 'assets/unctad-logo-en.png';
-const LOGO_H = 30;
+LOGO.src = 'assets/smep-logo.png';
+const LOGO_H = 46;
 
 // Words broken into lines that fit `w` pixels in the current font
 function wrap(ctx, text, w) {
@@ -27,7 +28,46 @@ function wrap(ctx, text, w) {
     return lines;
 }
 
-export function downloadMapPNG(opts = {}) {
+async function svgImage(svg, width, height, pixelsWide, pixelsHigh) {
+    const copy = svg.cloneNode(true);
+    if (!copy.hasAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    copy.removeAttribute('style');
+    copy.setAttribute('width', pixelsWide);
+    copy.setAttribute('height', pixelsHigh);
+    const xml = new XMLSerializer().serializeToString(copy);
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+    try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+async function explorerFrame(gl, width, height) {
+    Map3D.frameBasemap();
+    Map3D._syncArcMotion();
+    Map3D._projectArcMotion();
+    const frame = document.createElement('canvas');
+    frame.width = gl.width; frame.height = gl.height;
+    const ctx = frame.getContext('2d');
+    ctx.drawImage(gl, 0, 0);
+    const rasterize = (svg) => svgImage(svg, width, height, frame.width, frame.height);
+    const [land, arcs] = await Promise.all([
+        rasterize(Map3D.flatBasemap.svg.node()),
+        Map3D.flowMotion.childElementCount ? rasterize(Map3D.flowMotion) : null,
+    ]);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.drawImage(land, 0, 0);
+    ctx.fillStyle = MAP_SEA; ctx.fillRect(0, 0, frame.width, frame.height);
+    ctx.globalCompositeOperation = 'source-over';
+    if (arcs) ctx.drawImage(arcs, 0, 0);
+    return frame;
+}
+
+export async function downloadMapPNG(opts = {}) {
     const gl = Map3D.renderer.domElement;
     Map3D.renderer.render(Map3D.scene, Map3D.camera);        // fresh frame in the drawing buffer
     const fullW = Map3D.container.clientWidth, fullH = Map3D.container.clientHeight;
@@ -54,19 +94,20 @@ export function downloadMapPNG(opts = {}) {
     const m = document.createElement('canvas').getContext('2d');
     const logoW = LOGO.complete && LOGO.naturalWidth ? Math.round(LOGO_H * LOGO.naturalWidth / LOGO.naturalHeight) : 0;
     m.font = `700 22px ${FONT}`;
-    const title = wrap(m, opts.title || 'Wastewater Treatment Technology: Trade & Tariff Monitor', cw - 40 - (logoW ? logoW + 24 : 0));
+    const textWidth = cw - 40 - (logoW ? logoW + 24 : 0);
+    const title = wrap(m, opts.title || 'Wastewater Treatment Technology: Trade & Tariff Monitor', textWidth);
     m.font = `600 13px ${FONT}`;
     const q = Data.needTariffQuartiles();
-    const sub = opts.title
-        ? wrap(m, opts.subtitle || '', cw - 40)
-        : [`${STATE.year} · ${Data.productLabel()} · ${STATE.region === 'Global' ? 'World' : STATE.region}`
-            + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '')];
+    const subtitle = opts.title ? opts.subtitle || ''
+        : `${STATE.year} · ${Data.productLabel()} · ${STATE.region === 'Global' ? 'World' : STATE.region}`
+            + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '');
+    const sub = wrap(m, subtitle, textWidth);
     m.font = `400 9.5px ${FONT}`;
-    const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `UN Trade and Development (UNCTAD) · unctad.org · version ${CONFIG.release}`];
-    const HEAD = 22 + title.length * 27 + sub.length * 17 + (opts.title ? 10 : 26);
+    const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `SMEP Programme · smepprogramme.org · version ${CONFIG.release}`];
+    const HEAD = 32 + title.length * 27 + sub.length * 17;
     // the arcs' key only when arcs are drawn, the per-person circles' key only when they are; either takes a second
     // legend line when the first is full
-    const arcs = (STATE.filteredFlows?.length || 0) > 0;
+    const arcs = Map3D.arcObjects.length > 0;
     const perPerson = STATE.lens === 'story' && Map3D.nodeGroup?.visible && STATE.storyNodes === 'perPerson';
     const line2 = (arcs || perPerson) && cw < 1180;
     const FOOT = 40 + foot.length * 13 + (line2 ? 16 : 0);
@@ -78,7 +119,7 @@ export function downloadMapPNG(opts = {}) {
 
     // Background + header
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch + HEAD + FOOT);
-    ctx.fillStyle = '#009edb'; ctx.fillRect(0, 0, cw, 4); ctx.fillRect(0, ch + HEAD + FOOT - 4, cw, 4);
+    ctx.fillStyle = '#233847'; ctx.fillRect(0, 0, cw, 4); ctx.fillRect(0, ch + HEAD + FOOT - 4, cw, 4);
     if (logoW) ctx.drawImage(LOGO, cw - 20 - logoW, 14, logoW, LOGO_H);
     let y = 34;
     ctx.fillStyle = '#000'; ctx.font = `700 22px ${FONT}`;
@@ -86,13 +127,10 @@ export function downloadMapPNG(opts = {}) {
     ctx.fillStyle = opts.title ? '#004990' : 'rgba(0,0,0,0.6)'; ctx.font = `${opts.title ? 600 : 400} 13px ${FONT}`;
     y -= 6;
     for (const l of sub) { ctx.fillText(l, 20, y); y += 17; }
-    if (!opts.title) {
-        ctx.fillStyle = '#8a4300'; ctx.font = `600 12.5px ${FONT}`;
-        ctx.fillText(`Estimated import duties at MFN rates: ${fmtUSD(STATE.scopeDuty || 0)} · of which by the highest-need importers: ${fmtUSD(Data.dutyHighNeed())}`, 20, y);
-    }
 
-    // Map (the cropped part of the WebGL canvas)
-    ctx.drawImage(gl, left * k, top * k, cw * k, ch * k, 0, HEAD, cw, ch);
+    // Compose the crisp Explorer basemap with the route and selection layers.
+    const map = STATE.lens === 'story' ? gl : await explorerFrame(gl, fullW, fullH);
+    ctx.drawImage(map, left * k, top * k, cw * k, ch * k, 0, HEAD, cw, ch);
 
     // Labels (as currently shown on screen, inside the crop)
     const box = Map3D.container.getBoundingClientRect();
@@ -130,7 +168,9 @@ export function downloadMapPNG(opts = {}) {
     const txt = (t) => { ctx.font = `400 10px ${FONT}`; ctx.fillStyle = '#6e6259'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 6; };
     // The key says what is drawn: the ground (need, tariff or plain), the walls, the circles' colour
     const tariffKey = (t) => {
-        label(t); txt('0%');
+        label(t);
+        if (STATE.lens === 'tariffs') { sw(tariffMapColor(0), 9); x += 3; }
+        txt('0%');
         const g = ctx.createLinearGradient(x, 0, x + 70, 0);
         CONFIG.tariff.colors.forEach((col, i) => g.addColorStop(TARIFF_SCALE.domain[i] / CONFIG.tariff.cap, col));
         sw(g, 70); x += 4; txt(`${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`); x += 14;
@@ -146,18 +186,9 @@ export function downloadMapPNG(opts = {}) {
         label('Circles: imports per person'); sw(CONFIG.arcRate.colors[2], 9); x += 4;
         txt(`size, capped at $${VIEW3D.perPersonCap}; economies of ${VIEW3D.perPersonMinPop / 1e6} million people or more`);
     } else if (STATE.lens === 'story' && Map3D.nodeGroup?.visible) tariffKey('Circles: size = duties, colour = MFN tariff');
-    else if (STATE.lens === 'duties') label('Circles: size = duties paid, colour = duties on every $100');
     if (arcs) {
         if (line2) { y += 16; x = 20; }
-        label(STATE.flowMetric === 'duty' ? 'Arcs: width = duties paid' : 'Arcs: width = trade');
-        if (STATE.arcColor === 'rate') {
-            txt('colour = duty rate 0%');
-            const dom = Map3D.arcDomain, max = dom[dom.length - 1];
-            const ag = ctx.createLinearGradient(x, 0, x + 60, 0);
-            CONFIG.arcRate.colors.forEach((col, i) => ag.addColorStop(dom[i] / max, col));
-            ctx.fillStyle = ag; ctx.fillRect(x, y - 6, 60, 4); x += 64;
-            txt(`${+max.toFixed(1)}%+`);
-        }
+        label('Arcs: width = trade');
     }
     y += 20;
     ctx.font = `400 9.5px ${FONT}`; ctx.fillStyle = '#6e6259';

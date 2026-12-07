@@ -1,60 +1,294 @@
 @import 'variables.less';
 
 // ── Country panel contents (src/panel.js) ────────────────────────────────────
-// Emphasis by colour and weight, not boxes: figures in a two-column ledger ruled by hairlines, lists that read as bar charts
-// (a pale bar behind the name), rarely needed detail behind a chevron. Data inks follow the map: need purple, tariff red/blue
-// around the median economy, duties the darkest step of the yellow duty ramp.
-
-// What the economy is: words separated by dots. The groups UNCTAD follows are navy.
-.tags { display: flex; flex-wrap: wrap; row-gap: 1px; }
-.tag { font-size: 12px; font-weight: 600; color: @unblue-dark; white-space: nowrap;
-  &.grey { color: @ungrey-text; }
-  & + &::before { content: '·'; margin: 0 6px; color: @ungrey; font-weight: 400; } }
+// Key figures, country section shortcuts and ranked rows.
+@profile-import: #20477c;
+@profile-export: #08718c;
 
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 4px 0 10px; }
 .fact {
   border-top: 1px solid @ungrey-border; padding: 6px 0 8px; min-width: 0;
-  .v { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; color: @ungrey-dark; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .v { font-size: 17px; font-weight: 500; line-height: 1.2; color: @ungrey-dark; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .l { font-size: 11.5px; color: @ungrey-text; line-height: 1.3; margin-top: 2px; }
   .s { font-size: 11px; color: @ungrey; line-height: 1.3; margin-top: 1px; }
-  .na { font-size: 13px; font-weight: 600; color: @ungrey-text; letter-spacing: 0; }
+  .na { font-size: 12px; font-weight: 500; color: @ungrey-text; letter-spacing: 0; }
   &.need .v { color: @ink-need; }
   &.hi .v { color: @ink-hi; }
   &.lo .v { color: @ink-lo; }
   &.duty .v { color: @ink-duty; }
+  &.imports .v { color: @profile-import; }
 }
 
-.si-narrative-box { margin: 2px 0 16px; font-size: 13px; line-height: 1.55; color: @ungrey-dark; b { font-weight: 700; } }
+.profile-summary {
+  margin-bottom: 12px;
+  padding: 11px 12px 10px;
+  border: 1px solid @ungrey-border;
+  border-radius: 8px;
+  background: #fff;
+
+  h3 { margin: 0 0 7px; color: @unblue-dark; font-size: 13px; line-height: 1.25; }
+  .facts { gap: 0 12px; margin: 0; }
+  .fact { border-top-color: @rule-soft; }
+  .fact .s { color: @ungrey-text; }
+  .fact-wide {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    .v { font-size: 19px; }
+    .s { margin-top: 4px; }
+  }
+}
+
+.profile-tariff-figure {
+  background: #fff8f8;
+  border-color: #e9c9ce;
+}
+.profile-trade-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.profile-trade-card {
+  margin: 0;
+  &.profile-card-wide { grid-column: 1 / -1; }
+  &.imports .profile-figure-value { color: @profile-import; }
+  &.exports .profile-figure-value { color: @profile-export; }
+  &.duty .profile-figure-value { color: @ink-duty; }
+  &.need .profile-figure-value { color: @ink-need; }
+}
+.profile-metric-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1px 6px;
+  &:has(.profile-yoy) .profile-figure-value { font-size: 18px; }
+  .profile-trade-note { margin: 0; white-space: nowrap; }
+}
+.profile-tariff-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  span { color: @ungrey-text; font-size: 11px; }
+}
+.profile-figure-value {
+  color: @ink-hi;
+  font: 500 19px/1.15 @font-family;
+  font-variant-numeric: tabular-nums;
+}
+.profile-figure-rank, .profile-trade-note {
+  display: block;
+  margin: 4px 0 0;
+  color: @ungrey-text;
+  font-size: 11px;
+  line-height: 1.35;
+  strong { color: @unblue-dark; font-weight: 500; }
+  .profile-yoy.up { color: #237143; }
+  .profile-yoy.down { color: #af2741; }
+}
+
+.profile-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  scroll-margin-top: 8px;
+}
+.profile-shortcut {
+  --shortcut-accent: @profile-import;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 6px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid @ungrey-border;
+  border-radius: 8px;
+  background: #fff;
+  color: @unblue-dark;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[data-profile-section='comparison'], &[data-profile-section='technology'] { --shortcut-accent: @ink-hi; }
+  &[data-profile-section='hs'] { --shortcut-accent: @profile-export; }
+  &[data-profile-section='duties'] { --shortcut-accent: @ink-duty; }
+  &[data-profile-section='water'] { --shortcut-accent: @ink-need; }
+  &:hover, &[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--shortcut-accent) 45%, #fff);
+    background: color-mix(in srgb, var(--shortcut-accent) 6%, #fff);
+  }
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  &[aria-expanded='true'] .profile-shortcut-chevron { transform: rotate(225deg); }
+}
+.profile-shortcut-label { display: block; font-size: 12px; font-weight: 500; line-height: 1.2; }
+.profile-shortcut-icon {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--shortcut-accent) 9%, #fff);
+  color: var(--shortcut-accent);
+}
+.profile-shortcut-chevron {
+  width: 5px;
+  height: 5px;
+  border: solid #526d85;
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+  transition: transform .15s;
+}
+.profile-detail {
+  padding-top: 12px;
+  > :last-child { margin-bottom: 0; }
+}
+.profile-need-rank {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-top: 7px;
+  color: @ungrey-dark;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.si-duty-suppliers {
+  max-height: 178px;
+  margin-top: 4px;
+  overflow: auto;
+  border-block: 1px solid @rule-soft;
+  scrollbar-width: thin;
+
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  table { width: 100%; border-spacing: 0; font-size: 11px; line-height: 1.3; }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: @unblue-bg-alt;
+    color: @ungrey-text;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  th, td {
+    padding: 6px 4px;
+    border-bottom: 1px solid @rule-soft;
+    text-align: right;
+    vertical-align: top;
+  }
+  th:first-child { text-align: left; }
+  th:not(:first-child), td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tbody .btn-line { padding: 0; font-size: inherit; text-align: left; white-space: normal; }
+  tbody tr:last-child > * { border-bottom: 0; }
+}
+
+.profile-comparison {
+  display: grid;
+  gap: 4px;
+  padding: 7px 9px;
+  margin-top: 3px;
+  border-radius: 5px;
+  background: @unblue-bg-alt;
+  color: @ungrey-text;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.profile-comparison-label { color: @ungrey-dark; font-weight: 600; }
+.profile-comparison-featured {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 10px;
+  padding: 12px;
+  gap: 12px;
+  border: 1px solid #bfd6ea;
+  border-radius: 8px;
+  background: #eef5fc;
+  box-shadow: 0 0 9px fade(#5082a7, 12%);
+  &:has(.profile-compare-ratio) { grid-template-columns: auto minmax(0, 1fr); }
+  .profile-comparison-label { margin: 0 0 3px; font-size: 13px; font-weight: 600; }
+  .profile-comparison-note { padding-bottom: 6px; border-bottom: 1px solid #d2e2ef; }
+}
+.profile-compare-ratio {
+  display: flex; flex-direction: column; align-self: center;
+  gap: 3px; padding-inline-end: 10px; border-inline-end: 1px solid #d2e2ef;
+  color: @unblue-dark;
+  strong { font: 600 clamp(22px, 2.1vw, 31px)/1 @font-family; white-space: nowrap; }
+}
+.profile-compare-row { margin-top: 6px; }
+.profile-compare-meter {
+  display: flex; align-items: center; gap: 6px;
+  span { width: calc((100% - 5ch) * var(--bar-share)); height: 5px; border-radius: 2px; background: #d69839; }
+  strong { flex: none; font-weight: 600; color: @unblue-dark; }
+}
+.high-access .profile-compare-meter span {
+  background: #78aec7;
+}
+.profile-comparison-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  strong { margin-right: 3px; color: @unblue-dark; font-size: 15px; font-variant-numeric: tabular-nums; }
+}
+.profile-comparison-note { font-size: 10.5px; }
+
 .si-flag {
-  display: inline-flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: @ungrey-dark;
-  &::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: @un-tariff-red; }
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: @ungrey-dark;
+  &::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: @ink-hi; }
   &.si-flag-soft::before { background: @ink-need; }
 }
-@un-tariff-red: #eb1f48;
 
 .si-section { margin-bottom: 16px; }
-.si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 700; color: @ungrey-dark; }
+.si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 600; color: @ungrey-dark; }
 .si-loading { font-size: 12px; color: @ungrey-text; }
-.si-chart-legend { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; }
-.si-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: @ungrey-text; }
-.si-legend-swatch { width: 14px; }
-.si-legend-max { margin-left: auto; font-size: 11px; color: @ungrey-text; }
+.si-trend-section {
+  padding: 9px 9px 0;
+  border: 1px solid #e0e9f5;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fff 38%, #f3f7ff);
+  .si-label { border: 0; padding-bottom: 0; }
+  .trend-imports { color: @profile-import; }
+  .trend-exports { color: @profile-export; }
+}
+.si-trend-legend {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 13px; margin: 0 0 5px;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+  > div { display: flex; align-items: baseline; gap: 5px; }
+  div > span { color: @ungrey-text; }
+  div > span::before {
+    display: inline-block; width: 7px; height: 7px; margin-right: 5px;
+    border: 1.5px solid; border-radius: 50%; color: @profile-import; content: '';
+  }
+  .trend-exports > span::before { border-radius: 1px; color: @profile-export; transform: rotate(45deg); }
+  strong { font-size: 12px; }
+}
+.si-trend-year {
+  margin-left: auto; padding: 1px 5px; border-radius: 4px;
+  background: #eaf0fc; color: #334e76; font-weight: 600;
+}
+.si-trend {
+  display: block; overflow: visible;
+  .trend-axis { stroke: #dde6f2; }
+  .trend-year-guide { stroke: #9baec7; stroke-dasharray: 2 3; }
+  .trend-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .trend-line.trend-exports { stroke-dasharray: 4 2.5; }
+  .trend-marker { fill: #fff; stroke: currentColor; stroke-width: 1.8; }
+  stop { stop-color: currentColor; }
+  text { fill: #51627a; font-size: 10.5px; }
+  .trend-current-year { fill: #334e76; font-weight: 600; }
+}
 .si-foot { padding-top: 10px; margin-top: 8px; border-top: 1px solid @rule-soft; font-size: 11px; line-height: 1.45; color: @ungrey-text; }
 .si-note { margin-top: 4px; font-size: 11px; line-height: 1.4; color: @ungrey-text; }
 // A caveat in words (ochre text, never a coloured box): e.g. imports known only from the exporters' reports
 .si-caveat { margin-top: 6px; font-size: 11.5px; line-height: 1.45; color: @caveat; font-weight: 600; }
 
-// Tariffs by technology: MFN (red) and applied (pale red) bars per technology group
-.gb-legend { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: @ungrey-text; }
-.gb-key { display: inline-block; width: 10px; height: 6px; border-radius: 1px;
-  &.mfn { background: @un-tariff-red; } &.ahs { background: #f6a4b5; margin-left: 6px; } }
+// MFN comparison and technology bars use the same ramp as the map.
 .gb-row {
   display: grid; grid-template-columns: minmax(0, 132px) 1fr; gap: 8px; align-items: center; padding: 3px 0;
-  &.active .gb-name { color: @unblue-dark; font-weight: 700; }
+  &.active .gb-name { color: @unblue-dark; font-weight: 600; }
   .gb-name { font-size: 12.5px; color: @ungrey-dark; line-height: 1.2; }
   .gb-bars { display: flex; flex-direction: column; gap: 2px; }
   .gb-line { display: flex; align-items: center; gap: 5px; height: 11px; }
-  .gb-bar { height: 6px; border-radius: 1px; min-width: 1px; &.mfn { background: @un-tariff-red; } &.ahs { background: #f6a4b5; } &.lo { background: #2f86c4; } }
+  .gb-bar { height: 6px; border-radius: 1px; min-width: 1px; box-shadow: inset 0 0 0 1px fade(@ink-hi, 20%); }
   .gb-val { font-size: 11px; color: @ungrey-text; font-variant-numeric: tabular-nums; }
   .gb-na { font-size: 11px; color: @ungrey; }
 }
@@ -74,29 +308,17 @@
   &:focus-visible { box-shadow: inset 0 0 0 2px @unblue; }
 }
 .si-partners { display: flex; flex-direction: column; }
-// Keys under a list: a small square of the colour before its words
-.mk-l { display: flex; flex-wrap: wrap; gap: 1px 12px; font-size: 11px; color: @ungrey-text; margin: 4px 0 0 24px;
-  span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: color-mix(in srgb, var(--c) 45%, #fff); } }
-
-// Rarely needed detail: a chevron, the title in navy, a hint of what is inside
-details.sec { border-top: 1px solid @ungrey-border; border-bottom: 1px solid @ungrey-border; margin: 4px 0 12px; }
-details.sec > summary {
-  list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 8px 2px 8px 16px; position: relative;
-  &::-webkit-details-marker { display: none; }
-  &::before { content: ''; position: absolute; left: 3px; top: 13px; width: 5px; height: 5px; border-right: 1.6px solid @unblue-dark; border-bottom: 1.6px solid @unblue-dark; transform: rotate(-45deg); transition: transform 0.15s; }
-  &:hover .st { color: @unblue-text; }
-  &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
-}
-details.sec[open] > summary::before { transform: rotate(45deg); top: 11px; }
-details.sec .st { font-size: 12.5px; font-weight: 700; color: @unblue-dark; white-space: nowrap; transition: color 0.15s; }
-details.sec .sh { font-size: 11px; color: @ungrey-text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; text-align: right; }
-details.sec[open] .sh { visibility: hidden; }
 
 // Detail by HS code: a table as in a printed report, no frame
-.hs-table-wrap { max-height: 300px; overflow: auto; padding-bottom: 6px; }
+.hs-table-wrap {
+  max-height: 300px;
+  overflow: auto;
+  padding-bottom: 6px;
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+}
 .hs-table {
   width: 100%; border-collapse: collapse; font-size: 11.5px;
-  th { position: sticky; top: 0; background: #fff; box-shadow: inset 0 -1px 0 @ungrey-dark; font-size: 11px; font-weight: 700; color: @ungrey-dark; padding: 5px 4px; text-align: left; }
+  th { position: sticky; top: 0; background: #fff; box-shadow: inset 0 -1px 0 @ungrey-dark; font-size: 11px; font-weight: 600; color: @ungrey-dark; padding: 5px 4px; text-align: left; }
   td { padding: 4px; border-bottom: 1px solid @rule-soft; vertical-align: top; }
   .ar { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .hs-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: @ungrey-text; font-size: 11px; line-height: 1.25; max-width: 118px; }   // full text in the cell tooltip

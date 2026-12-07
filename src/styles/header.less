@@ -1,7 +1,101 @@
 @import 'variables.less';
 
-// ── UNCTAD header: title on the pale UNCTAD blue, the page's only thick line (5px UN blue) under it ──
-// Right side: WHERE (region, exporters, importers) as fields, then the page actions as plain words.
+.header-brands {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+
+  a, picture { display: flex; }
+  a:hover { opacity: 0.8; }
+  a:focus-visible { outline: 2px solid @unblue; outline-offset: 3px; }
+  img { display: block; width: auto; }
+
+  .header-logo { height: 34px; }
+  .smep-logo { height: 38px; }
+  .logo-link {
+    padding-left: 12px;
+    border-left: 1px solid @grey-rule;
+  }
+
+  @media (max-width: (@bp-md - 1px)) {
+    gap: 8px;
+    .header-logo, .smep-logo { height: 30px; }
+    .logo-link { padding-left: 8px; }
+  }
+}
+
+.header-actions .btn-line, .masthead-actions .btn-line, .st-top .btn-line {
+  min-height: 34px;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+
+  &:hover, &[aria-expanded="true"] {
+    background: @unblue-bg-alt;
+    border-color: @ungrey-border;
+    text-decoration: none;
+  }
+}
+
+.header-actions, #explorer-controls {
+  .tb-sel, .search input {
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 1px solid @ungrey-border;
+    border-radius: 5px;
+    background-color: #fff;
+    &:hover { border-color: @unblue; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  }
+  .tb-sel { padding-right: 24px; background-position: right 8px center; }
+}
+
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  #story-btn, #export-btn {
+    min-width: 96px;
+    gap: 7px;
+    background: #fff;
+    border-color: #b7d3e5;
+    color: #12577e;
+    &:hover, &[aria-expanded="true"] {
+      background: #e5f4fc;
+      border-color: #6ca7cb;
+    }
+  }
+  #story-btn {
+    background: #9ed5be;
+    border-color: #86bca6;
+    color: #123b34;
+    &:hover { background: #b1dfcd; border-color: #66a58c; }
+    &:focus-visible { outline-color: #256550; }
+  }
+
+  .masthead-icon {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: (@bp-md - 1px)) {
+    gap: 6px;
+    #story-btn, #export-btn { min-width: 0; }
+    .btn-line { padding-inline: 8px; font-size: 12px; }
+  }
+}
+
 #main-header {
   background: @unblue-bg;
   border-bottom: 5px solid @unblue;
@@ -14,20 +108,15 @@
   .header-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 16px;
     padding: 9px 0 8px;
   }
-
-  // UNCTAD's logo (unctad.org), then a hairline, then the title. The logo links to unctad.org (new tab).
-  .logo-link { display: flex; flex-shrink: 0; &:hover { opacity: 0.8; } &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; } }
-  picture { display: flex; flex-shrink: 0; }
-  .header-logo { height: 36px; width: auto; flex-shrink: 0; padding-right: 14px; margin-right: 4px; border-right: 1px solid @rule-soft; }
 
   .header-text {
     min-width: 0;
     flex: 1;
     h3 {
-      font: 800 20px/1.2 @font-family;
+      font: 600 19px/1.2 @font-family;
       letter-spacing: -0.012em;
       color: #000;
       margin: 0;
@@ -45,39 +134,108 @@
   .header-actions {
     display: none;
     align-items: center;
-    gap: 18px;
+    gap: 6px;
     flex-shrink: 0;
     @media (min-width: @bp-md) { display: flex; }
-    > .btn-line { color: @ungrey-dark; &:hover, &[aria-expanded="true"] { color: @unblue-text; } }
-    #export-btn { color: @ungrey-dark; &:hover, &[aria-expanded="true"] { color: @unblue-text; } }
+    > .tb-fld, > .search { margin-right: 4px; }
   }
 
   // Laptops: the captions go, the fields stay
   @media (max-width: 1360px) {
     .header-text h3 { font-size: 18px; }
-    .header-actions { gap: 14px; > .tb-fld > .tb-cap { display: none; } }
+    .header-actions > .tb-fld > .tb-cap { display: none; }
     .search input { width: 160px; }
   }
-  @media (max-width: 1640px) { .header-sources { display: none; } }
+
+  @media (min-width: @bp-md) and (max-width: 1150px) {
+    .header-title { flex-wrap: wrap; row-gap: 8px; }
+    .header-actions { flex-basis: 100%; justify-content: flex-end; }
+  }
+
+  @media (max-width: (@bp-md - 1px)) {
+    .header-inner { padding: 0 12px; }
+    .header-title { gap: 10px; }
+    .header-text h3 { font-size: 15.5px; }
+    .header-text h4 { display: none; }
+  }
+}
+
+#main-header.explorer-header {
+  background: #fff;
+  border-bottom: 2px solid #256550;
+  .header-inner { padding-inline: 20px; }
+  .header-title {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 0;
+  }
+  .header-brands .smep-logo { height: 64px; transform: translateY(-12px); }
+  .header-brands .header-logo { height: 32px; }
+  .header-text {
+    border-inline-start: 1px solid @ungrey-border;
+    padding-inline-start: 16px;
+  }
+  .header-text h3 {
+    font: 650 23px/1.08 @font-heading;
+    letter-spacing: -0.016em;
+    color: @unblue-dark;
+    > span { display: block; }
+    .header-subtitle {
+      margin-top: 5px;
+      font: 600 15px/1.1 @font-heading;
+      letter-spacing: 0;
+      color: #256550;
+    }
+    .header-period {
+      margin-inline-start: 3px;
+      color: @ungrey-text;
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: (@bp-md - 1px)) {
+    .header-inner { padding-inline: 14px; }
+    .header-title {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px 8px;
+      padding: 9px 0;
+    }
+    .header-brands .smep-logo { height: 50px; transform: translateY(-10px); }
+    .header-brands .header-logo { height: 28px; }
+    .header-text {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      border-inline-start: 0;
+      border-block-start: 1px solid @ungrey-border;
+      padding-inline-start: 0;
+      padding-block-start: 6px;
+      h3 { font-size: 18px; }
+      h3 .header-subtitle { font-size: 14px; margin-top: 3px; }
+    }
+  }
 }
 
 // ── Export menu (CSV, PNG, link) ──
 #export-wrapper { position: relative; }
 #export-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; width: 268px; background: #fff;
-  border-radius: @radius-ui; box-shadow: @pop; z-index: 70; padding: 4px 0 6px; font-family: @font-family;
+  position: absolute; top: calc(100% + 6px); right: 0; width: min(284px, calc(100vw - 28px)); background: #fff;
+  max-height: 60dvh; overflow-y: auto;
+  border: 1px solid @ungrey-border; border-radius: 8px; box-shadow: @pop; z-index: 70;
+  padding: 6px; font-family: @font-family;
 }
 .export-menu-hdr {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 12px 4px;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 8px 5px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @unblue-dark;
 }
 .export-scope { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: @unblue-dark; text-align: right; }
 .export-opt {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; cursor: pointer;
-  padding: 7px 12px; border: 0; border-radius: 0; background: transparent; font-family: @font-family; transition: background 0.12s;
+  padding: 8px; border: 0; border-radius: 4px; background: transparent; font-family: @font-family; transition: background 0.12s;
   box-sizing: border-box; text-decoration: none;      // the data package is a link (<a download>), drawn like the buttons
-  &:hover, &:focus-visible { background: @unblue-bg; outline: none; .export-opt-title { color: @unblue-dark; } }
+  &:hover, &:focus-visible { background: @unblue-bg; .export-opt-title { color: @unblue-dark; } }
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
 }
+#export-menu .export-opt + .export-menu-hdr { border-top: 1px solid @rule-soft; margin-top: 4px; }
 .export-opt-title { font-size: 12.5px; font-weight: 600; color: @ungrey-dark; transition: color 0.12s; }
 .export-opt-sub { font-size: 11px; color: @ungrey-text; }
 .export-menu-foot { font-size: 11px; color: @ungrey-text; padding: 6px 12px 0; margin-top: 4px; border-top: 1px solid @rule-soft; line-height: 1.35; }

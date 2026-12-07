@@ -1,8 +1,7 @@
 // Compare: need against tariff, one bubble per economy (economies with both figures). Across: share of the population without
 // safely managed drinking water; up: MFN tariff; area: duties paid (or imports) this year; colour (STATE.colorBy): the map's
 // tariff scale, the region or the level of development. The high need · high tariff corner is outlined. Need and tariff are
-// single-year figures, so the years only change the sizes. The same chart is drawn twice: the Compare view, and compact in
-// the side bar beside the 3D walls (cmpSide.js).
+// single-year figures, so the years only change the sizes.
 import * as d3 from 'd3';
 import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from '../config.js';
 import { Data } from '../data.js';
@@ -14,29 +13,29 @@ const short = (v) => `$${d3.format('.2~s')(v).replace('G', 'B')}`;      // the s
 const YMAX = 25;
 
 // An economy's group when the bubbles are coloured by region or development level; `none` when the data name none
-export const groupOf = (iso, by) => {
+const groupOf = (iso, by) => {
     const c = STATE.countries[iso], g = CONFIG.groups[by];
     const id = by === 'region' ? c?.region : c?.ldc ? 'ldc' : c?.dev;
     return g.items.find(x => x.id === id) || g.none;
 };
 const colorOf = (p) => (STATE.colorBy === 'tariff' ? tariffColor(p.tariff) : groupOf(p.iso, STATE.colorBy).color);
 
-// The key to the bubbles' colour (only the groups that have a bubble); compact leaves out what the control above it says
-export const colorKey = (pts, compact = false) => {
+// The key to the bubbles' colour (only the groups that have a bubble)
+const colorKey = (pts) => {
     if (STATE.colorBy === 'tariff') {
         const ts = TARIFF_SCALE, cap = CONFIG.tariff.cap;
         const grad = CONFIG.tariff.colors.map((c, i) => `${c} ${ts.domain[i] / cap * 100}%`).join(', ');
-        return `${compact ? '' : '<span>Colour: MFN tariff</span>'}<span>0%<i class="cmp-ramp" style="background:linear-gradient(90deg, ${grad})"></i>${cap}%+</span><span>median ${fmtPct(ts.median)}</span>`;
+        return `<span>Colour: MFN tariff</span><span>0%<i class="cmp-ramp" style="background:linear-gradient(90deg, ${grad})"></i>${cap}%+</span><span>median ${fmtPct(ts.median)}</span>`;
     }
     const g = CONFIG.groups[STATE.colorBy];
     const present = new Set(pts.map(p => groupOf(p.iso, STATE.colorBy)));
     return [...g.items, g.none].filter(x => present.has(x)).map(x => `<span><i class="cmp-sw" style="background:${x.color}"></i>${x.label}</span>`).join('');
 };
 
-// The chart in `wrap` (its svg and tooltip given); compact = the side bar: tighter margins, shorter words, no size key
-export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelect, onHover = () => {} }) => {
+// The chart in `wrap` (its svg and tooltip given)
+const bubbleChart = ({ wrap, svg: node, tip }, { onSelect }) => {
     const svg = d3.select(node);
-    let at = null;            // the last drawing: its points and scales (for the hover and the highlight)
+    let at = null;            // the last drawing: its points and scales (for hover)
 
     const ring = (p) => {
         svg.selectAll('circle.cmp-b').classed('hover', q => !!p && q.iso === p.iso);
@@ -46,7 +45,6 @@ export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelec
 
     const hover = (p) => {
         ring(p);
-        onHover(p?.iso ?? null);
         if (!p) { tip.hidden = true; return; }
         const tot = Data.importerTotals()[p.iso];
         const group = STATE.colorBy === 'tariff' ? '' : `<span>${groupOf(p.iso, STATE.colorBy).label}</span>`;
@@ -67,7 +65,6 @@ export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelec
     };
 
     return {
-        // Draws the bubbles; returns what the words around the chart need
         render(animate = true) {
             const b = Data.burden(), tot = Data.importerTotals();
             const size = (iso) => (STATE.bubble === 'imports' ? tot[iso]?.value : tot[iso]?.duty) || 0;
@@ -75,32 +72,31 @@ export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelec
             const nHH = pts.filter(p => p.hh).length;
             const sizeWord = STATE.bubble === 'imports' ? 'imports' : 'estimated duties paid';
 
-            const W = Math.max(compact ? 220 : 320, wrap.clientWidth), H = Math.max(compact ? 180 : 260, wrap.clientHeight);
-            const rMax = compact ? Math.max(10, Math.min(24, Math.min(W, H) / 13)) : Math.max(14, Math.min(44, Math.min(W, H) / 11));
-            const keyW = compact || W < 620 ? 0 : Math.round(2 * rMax + 96);         // the size key has its own margin on the right
-            const m = compact ? { t: 24, r: 12, b: 34, l: 34 } : { t: 34, r: 24 + keyW, b: 40, l: 46 };
-            // compact: a little room left of 0 %, so the many bubbles there do not cover the tariff axis
-            const x = d3.scaleLinear().domain([compact ? -6 : 0, 100]).range([m.l, W - m.r]);
+            const W = Math.max(320, wrap.clientWidth), H = Math.max(260, wrap.clientHeight);
+            const rMax = Math.max(14, Math.min(44, Math.min(W, H) / 11));
+            const keyW = W < 620 ? 0 : Math.round(2 * rMax + 96);         // the size key has its own margin on the right
+            const m = { t: 34, r: 24 + keyW, b: 40, l: 46 };
+            const x = d3.scaleLinear().domain([0, 100]).range([m.l, W - m.r]);
             const y = d3.scaleLinear().domain([-1, YMAX]).range([H - m.b, m.t]);
-            const r = d3.scaleSqrt().domain([0, d3.max(pts, p => p.s) || 1]).range([compact ? 2.2 : 2.5, rMax]);
+            const r = d3.scaleSqrt().domain([0, d3.max(pts, p => p.s) || 1]).range([2.5, rMax]);
             const yOf = (p) => y(Math.min(p.tariff, YMAX));
             const ms = !animate || prefersReducedMotion() ? 0 : 700;
-            at = { pts, x, y: yOf, r, W };
+            at = { x, y: yOf, r, W };
             svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H)
                 .attr('aria-label', `Bubble chart of ${pts.length} economies: need against MFN tariff, sized by ${sizeWord}${STATE.colorBy === 'tariff' ? '' : `, coloured by ${CONFIG.groups[STATE.colorBy].label.toLowerCase()}`}. ${nHH} in the high need and high tariff corner.`);
 
             // frame: grid, axes, the corner, the medians
             const grid = svg.selectAll('g.cmp-grid').data([0]).join('g').attr('class', 'cmp-grid');
             grid.html(`${[0, 5, 10, 15, 20, 25].map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
-                ${[0, 25, 50, 75, 100].map(v => `<text x="${x(v)}" y="${H - m.b + (compact ? 15 : 18)}" text-anchor="middle">${v}%</text>`).join('')}
-                <text class="ax-t" x="${W - m.r}" y="${H - (compact ? 3 : 4)}" text-anchor="end">${compact ? 'Without safely managed drinking water →' : 'Population without safely managed drinking water →'}</text>
-                <text class="ax-t" x="${compact ? 0 : m.l - 40}" y="${m.t - (compact ? 11 : 18)}">↑ MFN tariff</text>
+                ${[0, 25, 50, 75, 100].map(v => `<text x="${x(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}%</text>`).join('')}
+                <text class="ax-t" x="${W - m.r}" y="${H - 4}" text-anchor="end">Population without safely managed drinking water →</text>
+                <text class="ax-t" x="${m.l - 40}" y="${m.t - 18}">↑ MFN tariff</text>
                 <line class="cmp-med" x1="${m.l}" x2="${W - m.r}" y1="${y(b.tariffHigh)}" y2="${y(b.tariffHigh)}"/>
-                ${compact ? '' : `<text class="cmp-med-l" x="${W - m.r - 4}" y="${y(b.tariffHigh) + 14}" text-anchor="end">median tariff ${fmtPct(b.tariffHigh)}</text>
-                <text class="cmp-med-l" x="${x(b.needHigh) + 5}" y="${H - m.b - 6}">${b.needHigh.toFixed(0)}% without</text>`}
+                <text class="cmp-med-l" x="${W - m.r - 4}" y="${y(b.tariffHigh) + 14}" text-anchor="end">median tariff ${fmtPct(b.tariffHigh)}</text>
+                <text class="cmp-med-l" x="${x(b.needHigh) + 5}" y="${H - m.b - 6}">${b.needHigh.toFixed(0)}% without</text>
                 <line class="cmp-med" x1="${x(b.needHigh)}" x2="${x(b.needHigh)}" y1="${m.t}" y2="${H - m.b}"/>
                 <rect class="cmp-q" x="${x(b.needHigh)}" y="${y(YMAX)}" width="${x(100) - x(b.needHigh)}" height="${y(b.tariffHigh) - y(YMAX)}"/>
-                <text class="cmp-q-l" x="${W - m.r - 6}" y="${y(YMAX) + 15}" text-anchor="end">${compact ? 'Both high' : 'High need · high tariff'}: ${nHH}</text>`);
+                <text class="cmp-q-l" x="${W - m.r - 6}" y="${y(YMAX) + 15}" text-anchor="end">High need · high tariff: ${nHH}</text>`);
 
             // bubbles, largest first so small ones stay on top
             const order = pts.slice().sort((a, c) => c.s - a.s);
@@ -134,13 +130,13 @@ export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelec
             };
             const focus = pts.find(p => p.iso === STATE.focusedIso);
             if (focus) place(focus, true);
-            order.filter(p => p.inScope).slice(0, compact ? 4 : 14).forEach(p => { if (p !== focus) place(p, false); });
+            order.filter(p => p.inScope).slice(0, 14).forEach(p => { if (p !== focus) place(p, false); });
             svg.selectAll('g.cmp-labels').data([0]).join('g').attr('class', 'cmp-labels')
                 .selectAll('text').data(labels, l => l.p.iso).join('text')
                 .attr('class', l => (l.p.iso === STATE.focusedIso ? 'focus' : ''))
                 .attr('x', l => l.x).attr('y', l => l.y).text(l => l.t);
 
-            // the ring round the economy pointed at (here or on the map)
+            // the ring round the economy pointed at
             svg.selectAll('circle.cmp-ring').data([0]).join('circle').attr('class', 'cmp-ring').style('display', 'none').raise();
 
             // size key (bottom right)
@@ -151,12 +147,6 @@ export const bubbleChart = ({ wrap, svg: node, tip }, { compact = false, onSelec
                 .html(`${keyVals.map(v => `<circle cx="${kx}" cy="${ky - r(v)}" r="${r(v)}"/><text x="${kx + rMax + 6}" y="${ky - 2 * r(v) + 4}">${short(v)}</text>
                     <line x1="${kx}" x2="${kx + rMax + 3}" y1="${ky - 2 * r(v)}" y2="${ky - 2 * r(v)}"/>`).join('')}
                     <text class="cmp-key-t" x="${kx - rMax}" y="${ky - 2 * rMax - 10}">${STATE.bubble === 'imports' ? 'Imports' : 'Duties paid'}, ${STATE.year}</text>`);
-            return { b, pts, nHH, sizeWord };
-        },
-
-        // Ring an economy pointed at on the map (null = none)
-        highlight(iso) {
-            if (at) ring(at.pts.find(p => p.iso === iso) || null);
         },
     };
 };

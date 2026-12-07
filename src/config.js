@@ -13,40 +13,23 @@ export const CONFIG = {
     release: '1.0 (November 2026)',
     download: 'data/download/wwt-dashboard-data.zip',
 
-    // UNCTAD flow-category colours (same semantics as the SHC monitor).
-    flowColors: {
-        'north-south': '#009EDB',  // UNCTAD Blue
-        'south-north': '#72BF44',  // UNCTAD Green
-        'south-south': '#FBAF17',  // UNCTAD Yellow
-        'north-north': '#AEA29A',  // UNCTAD Grey
-    },
-    flowLabels: {
-        'north-south': 'North → South',
-        'south-north': 'South → North',
-        'south-south': 'South → South',
-        'north-north': 'North → North',
-    },
-
-    // One variable = one hue, in every view:  need = UN purple · tariff = UN red (blue where below the median) · duties/trade = UN yellow.
-    // Ground choropleth: % of population WITHOUT safely managed drinking water (sequential UN purple: no "water" or good/bad connotation, unlike blue).
+    // Safe Water uses a cream-to-brick scale for the share without safely managed drinking water.
     need: {
         domain: [0, 20, 40, 60, 80, 100],
-        colors: ['#f4f0f6', '#e2d3e7', '#c7a9d0', '#a978b6', '#8a4f9e', '#5e2b75'],
-        noData: '#f7f5f3',   // base of the 'no data' hatch (see noDataHatch) — must never look like a low value
-        noDataLine: '#cbc3bd',
+        colors: ['#fff2d3', '#fbd47e', '#f5ab48', '#e77a32', '#c94b29', '#932e23'],
+        noData: '#f0eeeb',   // separate neutral hatch for missing estimates
+        noDataLine: '#a9a4a0',
         neutral: '#dcd6d0',  // areas whose final status has not been agreed (no colour-code in the UN map data): no economy's colour
-        plain: '#e9e5e1',    // land when the lens draws its data as circles or arcs
+        plain: '#ccc6bf',    // neutral land, matching the SHC trade basemap
         border: '#ffffff',   // UN cartographic standard: white borders
     },
 
-    // Duties (circles and arcs) in UN yellow, so they never share a hue with the purple need ground or the red tariff walls.
-    // Colour = effective duty rate (duty ÷ trade value, %), anchored on the WORLD AVERAGE effective rate for the selected
-    // goods / measure (computed at run time, e.g. 2.45 % for all goods, MFN, 2024). Stops sit at 0, ½ average, average,
-    // between average and cap, cap: grey (0 %, shipment before duty) → pale yellow → UN yellow (= average) → orange → brown.
+    // Accents for duty readouts and trade measures in the Story and profiles.
     arcRate: {
-        cap: 15,
         colors: ['#8c8279', '#e8d28f', '#fbaf17', '#e07b00', '#8a4300'],
     },
+    routeColor: '#67a1c9',
+    routeAccent: '#205980',
 
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
@@ -67,13 +50,12 @@ export const CONFIG = {
         },
     },
 
-    // Tariffs: wall height (3D) is the absolute simple-average tariff (%), capped. Colour (walls, 2D circles, scatter dots) is
-    // diverging around the MEDIAN economy for the selected goods / measure (see TARIFF_SCALE below): UN blue = below the
-    // median, neutral grey = at it, UN red = above, dark red = the cap.
+    // MFN tariffs: light peach to crimson, with the median economy as the second stop.
+    // In 3D, wall height still shows the capped simple-average tariff (%).
     tariff: {
         cap: 20,                                   // % at which the wall stops growing
         guides: [5, 10, 20],                       // reference levels drawn on the ruler / focus rings
-        colors: ['#2f86c4', '#e9e5e2', '#eb1f48', '#9b1830'],   // below median · median · above · cap
+        colors: ['#f6d1c7', '#f69d87', '#e84130', '#8e1326'],   // zero · median · above median · cap
     },
 
 };
@@ -96,8 +78,8 @@ export const VIEW3D = {
     wallMinHeight: 0.35,      // a 0 % tariff still shows as a low outline
     wallOpacityBottom: 0.92,
     wallOpacityTop: 0.62,
-    arcMaxWidth: 7,           // px
-    arcMinWidth: 1.2,
+    arcMaxWidth: 4.2,         // px
+    arcMinWidth: 0.9,
     arcLift: 0.32,            // apex height as share of chord length
     textureWidth: 4096,
     maxArcs: 40,
@@ -106,15 +88,13 @@ export const VIEW3D = {
     hoverArcs: 8,             // supplier arcs drawn when hovering an economy
     circleMaxRadius: 9,       // scene units (world ≈ 550 wide) for the largest duty payer
     circleMinRadius2d: 1.6,   // 2D view: smallest circle, so small heavily taxed economies stay visible
-    circleUniformRadius: 2.2, // 'Tariffs' lens dots: one size (the colour is the data)
     perPersonMaxRadius: 6,    // the story's imports-per-person circles (one per economy: smaller, so Europe stays readable)
     perPersonCap: 300,        // USD per person at which those circles stop growing (re-export hubs reach $1,000+)
     perPersonMinPop: 1e6,     // no circle for economies of fewer people (tiny populations make per-person figures jumpy)
-    arcStepAt: 0.5,           // share of the arc where the duty is added (same place on every arc)
-    arcStepExaggeration: 4,   // extra width after the step = width × rate × this (tariffs of 1–12 % are invisible at 1×)
     labelTopTariff: 6,        // number of highest walls labelled by default
     transitionMs: 650,
-    defaultZoom: 1.1,
+    defaultZoom: 1,           // full-world explorer view and zoom floor
+    nodeScaleZoom: 1.1,       // zoom above which map nodes begin to shrink
 };
 
 // Short product names for tooltips (HS 2022 descriptions are too long to scan)
@@ -137,6 +117,14 @@ export const fmtUSD = (v) => {
     if (a >= 1e3) return s + '$' + sig3(a / 1e3) + 'K';
     return s + '$' + d3.format(',.0f')(a);
 };
+
+export function tradeYoY(current, previous) {
+    if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+    const pct = Math.round((current / previous - 1) * 1000) / 10;
+    const direction = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+    const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+    return { label: `${sign}${Math.abs(pct).toFixed(1)}%`, direction };
+}
 export const fmtPct = (v, digits = 1) => (v == null || isNaN(v)) ? '—' : d3.format(`.${digits}f`)(v) + '%';
 
 export const STATE = {
@@ -150,13 +138,12 @@ export const STATE = {
     thresholdMode: 'auto',
     importerNeed: 'all',     // 'all' | 'high' (highest-need importers) | 'ldc' (least developed countries, story only)
     flowMetric: 'duty',      // arcs: 'duty' (estimated duties paid) | 'value' (trade value)
-    arcColor: 'rate',        // arc colour: 'rate' (effective duty rate) | 'ns' (North/South category)
     flowView: 'importers',   // arcs shown: 'importers' (none; importer circles) | 'top' | 'region' | 'all'
     view: '2d',              // '2d' (flat, top-down; importer circles coloured by tariff; the default) | '3d' (tariff walls, tilted)
     focusedIso: null,
     // explorer: the view (tab), the map lens and their options
     tab: 'map',              // 'map' | 'race' | 'compare' | 'products' | 'table'
-    lens: 'tariffs',         // 'tariffs' | 'duties' | 'flows' | 'water' ('story' while the story draws the map)
+    lens: 'tariffs',         // 'tariffs' | 'flows' | 'water' ('story' while the story draws the map)
     storyNodes: 'duty',      // the story's circles: 'duty' (duties paid, coloured by tariff) | 'perPerson' (imports per person)
     flowInto: 'high',        // Trade flows: into the highest-need economies or all
     flowShow: 'corridors',   // Trade flows: the largest corridors or by importing region
@@ -192,3 +179,4 @@ export const TARIFF_SCALE = {
 };
 TARIFF_SCALE.set(3.5);
 export const tariffColor = (v) => TARIFF_SCALE._scale(v);
+export const tariffMapColor = (v) => v === 0 ? '#c3ddcf' : tariffColor(v);

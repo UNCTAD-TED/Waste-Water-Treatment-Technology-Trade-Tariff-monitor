@@ -1,4 +1,4 @@
-# UNCTAD Wastewater Treatment Technology: Trade & Tariff Monitor
+# SMEP Wastewater Treatment Technology: Trade & Tariff Monitor
 
 A 2.5D dashboard showing that economies with the least access to safely managed drinking water apply the highest tariffs on water and
 wastewater treatment (WWT) equipment, together with bilateral trade in that equipment.
@@ -59,9 +59,9 @@ npm run data:treatment   # python scripts/process_treatment.py -> public/data/tr
 | `src/config.js` | Colours, `VIEW3D` tunables (camera angle, wall height, arc widths…), state |
 | `src/data.js` | Loading, product aggregation, flow filtering (SHC auto threshold), need/tariff quartiles |
 | `src/map3d.js` | Three.js scene: ground texture, tariff walls (shader), arcs, nodes, labels, picking |
-| `src/main.js` | UI wiring: lenses and views, legend (on the map), KPI strip, tooltip, animation, phone tab bar |
+| `src/main.js` | UI wiring: lenses and views, map legend, explorer controls, tooltip, animation, phone tab bar |
 | `src/panel.js` | Profile (right): the world / region in scope, or the selected economy |
-| `src/views/` | Over time (`race.js`), Compare (`compare.js`; also drawn beside the 3D walls by `cmpSide.js`) |
+| `src/views/` | Over time (`race.js`), Compare (`compare.js`) |
 | `src/search.js` | "Find an economy" |
 | `src/timeline.js` | Time line (bottom): trade in scope per year from `data/trend.json`; click or drag to choose the year |
 | `src/story.js` | The story (first screen): chapters, their figures and map scenes (`Map3D.frameLonLat`, `setEmphasis`, `setNodesVisible`) |
@@ -116,28 +116,24 @@ Each chapter can be passed on: "Copy link to this chapter" (`#story=N` opens the
 (the chapter's map with its headline, why it matters and the sources). MFN and HS are explained where they first appear (dotted underline).
 "Explore the data" opens the explorer; the explorer's **Story** button opens the story again.
 
-**Explorer.** Header (title; region, "Find an economy"; Story, Methodology, Export) · KPI strip (goods, the figures) ·
-stage (the map or a chart) | profile (right: the world or region in scope, or the selected economy) · time line (play, year) ·
-two-line footer (source and the UN map disclaimer).
+**Explorer.** Header with the title, Story and Export, followed by Equipment and the shared region and economy selector.
+The desktop layout gives 70% to the stage and 30% to the profile. A selected economy’s overview shows trade for the selected year
+and its global MFN tariff rank. Shortcuts open the trade trend, tariffs by technology, HS-level trade, estimated duties by supplier,
+or tariffs and water access.
+The timeline controls the trade year. The footer opens Source & Methodology.
 
 The stage bar holds the **views** (right: Map · Over time · Compare) and, on the map, the **lens** (left):
 
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
-| Tariffs (default) | Where are tariffs high? | flat map: ground = MFN tariff; 3D walls: walls as high as the tariff on the need ground | Flat map / 3D walls on the stage bar; Top in the map tools (3D) |
-| Duties paid | Who pays, how much? | circles: size = duties, colour = duties per $100 imported | point at an economy: its suppliers |
-| Trade flows | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region; with an economy: its suppliers / markets |
-| Safe water | Where is safe water lacking? | ground = share without safely managed drinking water | – |
+| Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
+| Trade Flow | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region |
+| Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
-**3D walls** are framed for the stage (`VIEW3D.frames`: one stretch of the map for the world, each region and a portrait
-screen), kept clear of the legend where the window allows; the walls rise when switched on. With a region chosen only its walls
-stand, and a selected economy draws no arcs over them. A view the reader has panned or zoomed survives the switch; Reset frames
-the scope again.
+The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
+Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
 
-**Beside the 3D walls** (not on a phone) the Compare bubbles sit in a bar on the left (`src/views/cmpSide.js`), linked both
-ways: pointing at a bubble lights its walls, pointing at an economy rings its bubble, a click selects it. The bar folds to a
-tab and the map takes the width; it starts folded in a window under 1180 × 700 px and remembers the viewer's choice.
-**Bubble colour** (here and in Compare; `cb` in the link): the map's tariff colours, region, or development level
+**Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
 (developed, developing, least developed; `CONFIG.groups`). Every economy has a region: UNCTAD's classification leaves out
 64 small states and territories, which take their UN M49 continent (`scripts/m49_regions.py`); an economy without one would be grey.
 
@@ -156,13 +152,13 @@ the wastewater treatment plants on record (HydroWASTE: dots, size = people serve
 and the largest cities (GHS-UCDB; an ochre ring = no plant on record within reach). A click on a city (or zooming in near one) shows
 it in 1 km cells (`public/data/treatment/city/`, loaded on demand) over the economy's coarser cells, which fade. The legend's
 switch (or the profile's distance row; `&m=reach`) colours the columns instead by the share of their people with no plant on record
-within 10 km (grey → the Monitor's purple of need; height stays the density), computed on the 1 km GHS-POP cells by the extract
+within 10 km (grey to purple; height stays the density), computed on the 1 km GHS-POP cells by the extract
 scripts. The profile (left)
 gives the share of people served by a recorded plant, the levels of treatment as bars whose ticks filter the dots, the share of
 people with no plant on record within 10 km (near is not connected; missing records make it larger), then by region /
 the economies with most people not served / the largest cities, and for an economy its safe-water share and MFN tariff with a link
 to the Monitor. The strip (bottom) puts every economy on one line by that share, red where the MFN tariff is above the median
-economy (the Monitor's red), grey where it is not (no blue: on this page blue is people), and opens an economy on a click. The map
+economy and grey otherwise, and opens an economy on a click. The map
 is framed in the space the panel, tools, legend and strip leave free. Pointing at an economy's land, columns or plants (or its dot
 in the strip, or its row in a region's list) tints it navy and outlines it; a click opens it. Motion is short and only shows where the
 reader goes and what changed: into an economy the camera flies to it on the world's map (the rest pales) and its own map fades in;
@@ -173,15 +169,15 @@ economies, as the explorer does.
 
 ## Tuning the look
 
-Everything visual that is likely to need adjustment is in `src/config.js`. Colour system: **one variable = one hue** in every view — need = UN purple, tariff = UN red above / UN blue below the median economy,
-duties/trade = UN yellow (grey = zero / no data). Keep new encodings off those three hues.
-The 2D view (the default) keeps the ground as need only and puts the tariff on the importer circles (colour); 3D puts it on walls. The link records only the non-default view (`v=3d`).
+The map colours are defined in `src/config.js`. Water need uses cream to deep brick. Tariffs use peach to crimson with a median tick.
+Routes use blue with width proportional to trade value.
+The explorer uses a flat world map. Scrolling zooms around the pointer and the minimum zoom is 1×. Drag to pan within the world
+when zoomed in. The Tariffs lens colours each economy by MFN tariff. The Story retains its 3D walls in the tariff chapters.
 
 - `VIEW3D.elevationDeg` (default 52°), `topViewElevationDeg` (80°), `frames` (3D framing), `wallMaxHeight`, `defaultZoom` (flat map)
 - `CONFIG.tariff.colors / domain / cap` (wall colour ramp and height cap)
 - `CONFIG.need.colors / domain` (ground colour ramp)
-- `CONFIG.arcRate.colors` (circle and arc colour by effective duty rate)
-- `CONFIG.flowColors` (arc colours, same as the SHC monitor except N→N in UNCTAD grey)
+- `CONFIG.routeColor` (trade routes) and `CONFIG.arcRate.colors` (duty figures and Story accents)
 
 ## Important: UN map longitude offset
 
