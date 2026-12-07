@@ -25,7 +25,7 @@
   }
 }
 
-.header-actions .btn-line, .st-top .btn-line, #story-btn {
+.header-actions .btn-line, .kpi-actions .btn-line, .st-top .btn-line, #story-btn {
   min-height: 34px;
   justify-content: center;
   padding: 6px 10px;
@@ -39,6 +39,19 @@
     border-color: @ungrey-border;
     text-decoration: none;
   }
+}
+
+.header-actions, .kpi-actions {
+  .tb-sel, .search input {
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 1px solid @ungrey-border;
+    border-radius: 5px;
+    background-color: #fff;
+    &:hover { border-color: @unblue; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  }
+  .tb-sel { padding-right: 24px; background-position: right 8px center; }
 }
 
 #story-btn {
@@ -91,21 +104,6 @@
     flex-shrink: 0;
     @media (min-width: @bp-md) { display: flex; }
     > .tb-fld, > .search { margin-right: 4px; }
-    .tb-sel, .search input {
-      min-height: 34px;
-      padding: 6px 9px;
-      border: 1px solid @ungrey-border;
-      border-radius: 5px;
-      background-color: #fff;
-      &:hover { border-color: @unblue; }
-      &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
-    }
-    .tb-sel { padding-right: 24px; background-position: right 8px center; }
-    #export-btn {
-      background: #fff;
-      border-color: @ungrey-border;
-      &:hover, &[aria-expanded="true"] { border-color: @unblue; }
-    }
   }
 
   // Laptops: the captions go, the fields stay
@@ -129,60 +127,37 @@
 }
 
 #main-header.explorer-header {
+  .header-inner { padding-inline: 20px; }
   .header-title {
-    flex-wrap: nowrap;
-    padding: 9px 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 0;
   }
-  .header-brands .smep-logo { height: 46px; }
+  .header-brands .smep-logo { height: 46px; transform: translateY(-9px); }
   .header-text h3 {
-    font-size: 21px;
+    font-size: 20px;
     span { display: block; }
     .header-subtitle {
       margin-top: 3px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       color: @unblue-dark;
     }
   }
-  .header-actions {
-    display: flex;
-    justify-content: flex-start;
-    gap: 10px;
-    padding: 7px 0;
-    border-top: 1px solid @ungrey-border;
-    > .tb-fld, > .search { margin-right: 0; }
-    > .tb-fld > .tb-cap { display: inline; }
-    .search input { width: clamp(210px, 22vw, 340px); }
-    #export-wrapper { margin-left: auto; }
-  }
-
   @media (max-width: (@bp-md - 1px)) {
+    .header-inner { padding-inline: 14px; }
     .header-title {
-      display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 5px 8px;
-      padding: 7px 0;
+      padding: 9px 0;
     }
-    .header-brands .smep-logo { height: 38px; }
+    .header-brands .smep-logo { height: 38px; transform: translateY(-7px); }
     .header-text {
       grid-column: 1 / -1;
       grid-row: 2;
-      h3 { font-size: 16px; }
-      h3 .header-subtitle { font-size: 12px; margin-top: 2px; }
-    }
-    .header-actions {
-      position: relative;
-      gap: 6px;
-      padding: 5px 0 6px;
-      > .tb-fld > .tb-cap { display: none; }
-      .search {
-        position: static;
-        min-width: 0;
-        flex: 1;
-        input { width: 100%; }
-        .search-list { left: 0; right: 0; width: auto; }
-      }
-      #export-menu { max-height: 54dvh; overflow-y: auto; }
+      h3 { font-size: 15px; }
+      h3 .header-subtitle { font-size: 13px; margin-top: 2px; }
     }
   }
 }

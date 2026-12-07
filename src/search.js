@@ -43,5 +43,7 @@ export function initSearch(inputId, listId, onPick) {
         const li = e.target.closest('[data-iso]');
         if (li) { e.preventDefault(); pick(li.dataset.iso); }
     });
-    input.addEventListener('blur', () => setTimeout(close, 120));
+    input.addEventListener('blur', () => setTimeout(() => {
+        if (document.activeElement !== input) close();
+    }, 120));
 }
