@@ -27,48 +27,102 @@
       text-overflow: ellipsis;
     }
   }
-  .search input {
-    width: 220px;
-    min-height: 36px;
-    padding-inline: 10px 34px;
-    background: @unblue-bg-alt;
-    text-overflow: ellipsis;
-    &::placeholder { color: @unblue-dark; font-weight: 600; opacity: 1; }
-    &[aria-expanded="true"] { border-color: @unblue; }
+  .scope-control { position: relative; min-width: 0; width: 220px; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   #scope-toggle {
-    position: absolute;
-    inset: 1px 1px 1px auto;
-    width: 30px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: @unblue-dark;
-    cursor: pointer;
-    &:hover { background: @unblue-bg; }
+    width: 100%;
+    min-height: 36px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid @ungrey-border;
+    border-radius: 5px;
+    background: @unblue-bg-alt;
+    &:hover, &[aria-expanded="true"] { border-color: @unblue; text-decoration: none; }
     &[aria-expanded="true"] svg { transform: rotate(180deg); }
   }
-  .search-list {
-    width: min(320px, calc(100vw - 20px));
-    max-height: min(420px, 60dvh);
-    padding: 6px;
+  #scope-value { overflow: hidden; text-overflow: ellipsis; }
+  #scope-popover {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    z-index: 70;
+    width: min(322px, calc(100vw - 20px));
+    background: #fff;
     border: 1px solid @ungrey-border;
     border-radius: 8px;
+    box-shadow: @pop;
+  }
+  .scope-search {
+    position: relative;
+    padding: 8px;
+    border-bottom: 1px solid @rule-soft;
+    svg {
+      position: absolute;
+      top: 50%;
+      left: 18px;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      color: @ungrey-text;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      pointer-events: none;
+    }
+    input {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 8px 7px 32px;
+      border: 1px solid @ungrey-border;
+      border-radius: 5px;
+      background: #fff;
+      color: @ungrey-dark;
+      font: 400 13px/1.2 @font-family;
+      &:focus-visible { outline: 2px solid @unblue; outline-offset: -1px; }
+    }
+  }
+  .search-list {
+    position: static;
+    width: auto;
+    max-height: min(370px, 49dvh);
+    padding: 5px 6px 6px;
+    border-radius: 0 0 8px 8px;
+    box-shadow: none;
     .scope-group {
       display: block;
       padding: 0;
       cursor: default;
       background: none;
-      > div { padding: 6px 8px 4px; color: @unblue-dark; font-size: 11px; font-weight: 700; }
+      > div {
+        position: sticky;
+        top: -5px;
+        padding: 7px 8px;
+        border-radius: 4px;
+        background: @unblue-bg-alt;
+        color: @unblue-dark;
+        font-size: 11px;
+        font-weight: 700;
+      }
       ul { margin: 0; padding: 0; list-style: none; }
       & + .scope-group { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
     }
     [role="option"] {
       padding: 7px 8px;
       border-radius: 4px;
+      scroll-margin-top: 32px;
       small { flex: none; }
+      &[aria-current="true"] {
+        color: @unblue-dark;
+        font-weight: 700;
+        > span::after { content: "✓"; margin-inline-start: 7px; }
+      }
     }
   }
   @media (max-width: (@bp-md - 1px)) {
@@ -79,12 +133,11 @@
       > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .tb-sel { width: clamp(146px, 49vw, 216px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
     }
-    .search {
-      min-width: 0;
+    .scope-control {
       flex: 1 1 150px;
       max-width: 200px;
-      input { width: 100%; padding-inline: 8px 28px; font-size: 12px; }
-      #scope-toggle { width: 26px; }
+      #scope-toggle { font-size: 12px; padding-inline: 8px; }
+      .scope-search input { font-size: 16px; }
     }
   }
 }

@@ -93,12 +93,19 @@
             <label for="product-select">Equipment</label>
             <select id="product-select" class="tb-sel"></select>
         </div>
-        <div class="search" id="search">
-            <input id="search-input" type="text" role="combobox" placeholder="World" autocomplete="off" aria-label="Region or economy" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
-            <button id="scope-toggle" type="button" aria-label="Show regions and economies" aria-controls="search-list" tabindex="-1">
+        <div class="scope-control">
+            <button id="scope-toggle" type="button" class="btn-line" aria-controls="scope-popover" aria-expanded="false" aria-labelledby="scope-control-label scope-value">
+                <span class="visually-hidden" id="scope-control-label">Location</span>
+                <span id="scope-value">World</span>
                 <svg class="tb-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
             </button>
-            <ul id="search-list" class="search-list hidden" role="listbox" aria-label="Regions and economies"></ul>
+            <div id="scope-popover" class="hidden">
+                <div class="scope-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                    <input id="search-input" type="search" role="combobox" placeholder="Search regions or countries" autocomplete="off" aria-label="Search regions or countries" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
+                </div>
+                <ul id="search-list" class="search-list hidden" role="listbox" aria-label="Regions and countries"></ul>
+            </div>
         </div>
     </div>
 

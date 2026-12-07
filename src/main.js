@@ -70,6 +70,8 @@ const App = {
             regions: Object.keys(RegionConfig.regions),
             onRegion: (region) => this.setRegion(region),
             toggle: $('scope-toggle'),
+            popover: $('scope-popover'),
+            selected: () => STATE.focusedIso || STATE.region,
         });
 
         const link = DeepLink.read();
@@ -120,7 +122,7 @@ const App = {
     },
 
     _syncControls() {
-        $('search-input').placeholder = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
+        $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
         for (const id of ['year-select', 'm-year-select']) $(id).value = STATE.year;
         for (const id of ['product-select', 'm-product-select']) $(id).value = STATE.product;
         const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {

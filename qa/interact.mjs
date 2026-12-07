@@ -131,14 +131,17 @@ await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
 ok(await S(() => { const c = window.__STATE.countries; return c.COD.name === 'Democratic Republic of the Congo' && c.USA.name === 'United States of America'
     && c.TWN.name === 'China, Taiwan Province of' && Object.values(c).every(x => x.short === x.name); }), 'names: official UN (M49) names everywhere, map labels included');
 await page.click('#scope-toggle');
-ok(await page.getByRole('group', { name: 'Regions' }).isVisible() && await page.getByRole('group', { name: 'Economies' }).isVisible(),
-    'the scope dropdown includes regions and economies');
+ok(await page.locator('#scope-popover #search-input').isVisible() && await page.getByRole('group', { name: 'Regions' }).isVisible()
+    && await page.getByRole('group', { name: 'Countries and territories' }).isVisible(),
+    'the scope dropdown includes search, regions and countries');
 await page.getByRole('option', { name: 'Africa', exact: true }).click();
 await page.waitForURL(/r=Africa/);
-ok(await page.getAttribute('#search-input', 'placeholder') === 'Africa', 'selecting a region updates the scope');
+ok(await page.textContent('#scope-value') === 'Africa', 'selecting a region updates the scope');
+await page.click('#scope-toggle');
 await page.fill('#search-input', 'World');
 await page.keyboard.press('Enter');
 await page.waitForURL(/r=Global/);
+await page.click('#scope-toggle');
 await page.fill('#search-input', "cote d'iv");
 await page.waitForTimeout(200);
 ok(/Côte d’Ivoire/.test(await page.textContent('#search-list')), 'search finds "Côte d’Ivoire" typed as "cote d\'iv"');
