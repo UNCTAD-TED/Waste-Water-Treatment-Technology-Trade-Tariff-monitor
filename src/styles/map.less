@@ -100,13 +100,12 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
     &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
     &[aria-pressed="true"] { background: @unblue-dark; color: #fff; }
   }
-  #view-flat { font-size: 10.5px; font-weight: 700; }
 }
 #view-hint {
   position: absolute; right: 52px; bottom: 12px; z-index: 11; pointer-events: none;
   font-size: 11px; color: @ungrey-text; background: @veil; padding: 2px 6px; border-radius: @radius-ui;
 }
-body.view-2d #view-flat, body.view-2d #wall-scale, body.view-2d .hint-3d { display: none !important; }
+body.view-2d #wall-scale { display: none !important; }
 
 // ── Tooltip: a sheet that floats (hairline + soft lift), the economy's name in navy ──
 #tooltip {

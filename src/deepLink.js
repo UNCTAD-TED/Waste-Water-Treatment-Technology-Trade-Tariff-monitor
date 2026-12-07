@@ -10,7 +10,7 @@ export const DeepLink = {
         const h = new URLSearchParams(location.hash.slice(1));
         const g = (k) => h.get(k);
         return {
-            year: +g('y') || null, product: g('p'), region: g('r'), focus: g('c'), view: g('v'),
+            year: +g('y') || null, product: g('p'), region: g('r'), focus: g('c'),
             lens: g('l'), tab: g('t'), into: g('fi'), show: g('fs'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
             flowView: g('f'),      // links from before the lenses (Importers / Top 15 / Regions / All flows)
         };
@@ -33,17 +33,12 @@ export const DeepLink = {
         if (l.raceOf === 'all' || l.raceOf === 'high') STATE.raceOf = l.raceOf;
         if (l.bubble === 'imports' || l.bubble === 'duty') STATE.bubble = l.bubble;
         if (['tariff', 'region', 'dev'].includes(l.colorBy)) STATE.colorBy = l.colorBy;
-        // 3D = the tariff walls, which belong to the Tariffs lens
-        STATE.want3d = l.view === '3d';
-        if (STATE.want3d && !l.lens && !old) STATE.lens = 'tariffs';
-        STATE.view = STATE.want3d && STATE.lens === 'tariffs' ? '3d' : '2d';
     },
 
     write() {
         const p = new URLSearchParams({ y: STATE.year, p: STATE.product, r: STATE.region });
         if (STATE.focusedIso) p.set('c', STATE.focusedIso);
         if (STATE.lens !== 'tariffs' && LENSES.includes(STATE.lens)) p.set('l', STATE.lens);
-        if (STATE.view === '3d') p.set('v', '3d');
         if (STATE.tab !== 'map') p.set('t', STATE.tab);
         if (STATE.lens === 'flows') {
             if (STATE.flowInto !== 'high') p.set('fi', STATE.flowInto);
@@ -54,8 +49,7 @@ export const DeepLink = {
             if (STATE.raceWho !== 'suppliers') p.set('rw', STATE.raceWho);
             if (STATE.raceOf !== 'high') p.set('ro', STATE.raceOf);
         }
-        // the bubbles are drawn in the Compare view and beside the 3D walls
-        const bubbles = STATE.tab === 'compare' || STATE.view === '3d';
+        const bubbles = STATE.tab === 'compare';
         if (bubbles && STATE.bubble !== 'duty') p.set('b', STATE.bubble);
         if (bubbles && STATE.colorBy !== 'tariff') p.set('cb', STATE.colorBy);
         history.replaceState(null, '', `#${p.toString()}`);

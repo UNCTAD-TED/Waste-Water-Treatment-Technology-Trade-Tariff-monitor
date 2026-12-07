@@ -263,10 +263,8 @@ export const Data = {
         STATE.scopeDuty = d3.sum(flows, d => d.duty ?? 0);
         STATE.scopeValueKnown = d3.sum(flows, d => (d.duty == null ? 0 : d.value));
 
-        // Which arcs to draw. A focus or a country pick always shows the corridors (threshold view), except over the
-        // 3D walls: arcs would cover the very thing that view shows (the corridors are in the Trade flows lens).
-        const walls = STATE.lens === 'tariffs' && STATE.view === '3d';
-        const view = walls ? 'importers' : (focus || picked) ? 'all' : STATE.flowView;
+        // A focus or a country pick shows the corridors using the automatic threshold.
+        const view = (focus || picked) ? 'all' : STATE.flowView;
         STATE.arcView = view;
         STATE.effectiveThreshold = 0;
         let shown = [];

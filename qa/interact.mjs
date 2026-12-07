@@ -20,7 +20,7 @@ page.on('request', r => {
 });
 const ok =(cond, msg) => { if (!cond) problems.push('FAIL: ' + msg); else console.log('ok  ', msg); };
 
-await page.goto(BASE + '#y=2024&p=all&r=Global');     // a link with a view opens the explorer (no hash = the story)
+await page.goto(BASE + '#y=2024&p=all&r=Global&v=3d');     // an older 3D link opens the flat explorer
 await page.waitForFunction(() => window.__wwtReady === true, null, { timeout: 60000 });
 const S = (fn) => page.evaluate(fn);
 const validation = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation.json'), 'utf8'));
@@ -33,7 +33,9 @@ ok(await S(() => window.__STATE.lens === 'tariffs' && window.__STATE.tab === 'ma
     'default: Tariffs lens, Map view, 2D, ground coloured by tariff');
 ok(/median 4\.0%/.test(await page.textContent('#legend-content')) && Math.abs(await S(() => window.__TARIFF_SCALE.median) - validation.people_without_2024.median_tariff_eu_once) < 0.01,
     'tariff colour scale is centred on the median economy, the EU counted once (4.0%, = pipeline)');
-ok(!page.url().includes('v=') && !page.url().includes('l=') && !(await page.isVisible('#wall-scale')), 'default link carries no lens, no view (no wall ruler)');
+ok(!page.url().includes('v=') && !page.url().includes('l=') && !(await page.isVisible('#wall-scale'))
+    && await page.locator('#dim-group, #cmp-side, #view-flat').count() === 0,
+    'legacy 3D link is normalized to the flat explorer with no map-mode controls');
 ok(await page.textContent('#panel-country-name') === 'World' && await page.locator('#panel-body .si-partner-row').count() >= 12, 'profile: the world, with its rankings');
 ok(!(await page.$('#duty-group')) && !(await page.$('#display-btn')) && !(await page.$('#imp-btn')) && await S(() => window.__STATE.duty === 'MFN'),
     'gone: applied-tariff switch, Options popover, exporter / importer pickers (MFN only)');
@@ -82,83 +84,25 @@ await page.click('#into-group [data-into="high"]'); await page.waitForTimeout(40
 await lens('water');
 ok(await S(() => window.Map3D.groundMode === 'need') && await arcsIn() === 0 && await page.locator('.lbl-wall').count() === 0, 'Safe water lens: need on the ground, nothing else');
 
-// 3D walls belong to the Tariffs lens: the switch is on the stage bar there, and only there
-ok(!(await page.isVisible('#dim-group')), 'the flat map / 3D walls switch is hidden outside the Tariffs lens');
 await lens('tariffs');
-const zoom2d = await S(() => window.Map3D.camera.zoom);
-await page.click('#dim-group [data-dim="3d"]'); await page.waitForTimeout(1800);
-ok(await S(() => window.__STATE.lens === 'tariffs' && window.__STATE.view === '3d') && page.url().includes('v=3d') && await page.isVisible('#wall-scale'),
-    '3D walls: Tariffs lens in 3D, v=3d in the link, wall ruler shown');
-ok(await S(() => window.Map3D.camera.zoom) > zoom2d, '3D walls: framed closer than the flat map');
-// the whole framed box is on the stage, and the world's walls fill most of its width
-{
-    const box = await S(() => {
-        const M = window.Map3D, w = M.container.clientWidth;
-        const xs = ['USA', 'BRA', 'ZAF', 'IND', 'AUS', 'JPN'].map(i => M.screenOf(i));
-        return { w, h: M.container.clientHeight, xs };
-    });
-    ok(box.xs.every(p => p.x > 0 && p.x < box.w && p.y > 0 && p.y < box.h), '3D walls: the Americas to Japan and Australia are on the stage');
-}
-// Beside the walls: the Compare bubbles, linked both ways; they fold away
-{
-    const side = () => S(() => ({ shown: document.body.classList.contains('cmp-side'), folded: document.body.classList.contains('cmp-folded'),
-        dots: document.querySelectorAll('#cmp-side circle.cmp-b').length, map: window.Map3D.container.clientWidth }));
-    const open = await side();
-    ok(open.shown && !open.folded && open.dots === 135, `3D walls: need against tariff beside the map (${open.dots} bubbles)`);
-    const hit = await page.locator('#cmp-side circle.cmp-b[data-iso="ETH"]').boundingBox();
-    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2); await page.waitForTimeout(500);
-    ok(await S(() => window.Map3D.hoverIso === 'ETH') && /Ethiopia/.test(await page.textContent('#cmp-side .sc-tip')), 'side bar: pointing at a bubble lights its walls');
-    const box = await page.locator('#map-container').boundingBox();
-    const sp = await S(() => window.Map3D.screenOf('TCD'));
-    await page.mouse.move(box.x + sp.x, box.y + sp.y + 3); await page.waitForTimeout(800);
-    ok(await S(() => document.querySelector('#cmp-side circle.cmp-b.hover')?.dataset.iso === 'TCD'), 'side bar: pointing at an economy on the map rings its bubble');
-    await page.mouse.move(5, 5);
-    await page.click('#cmp-side [data-color="region"]'); await page.waitForTimeout(1200);
-    ok(await S(() => getComputedStyle(document.querySelector('#cmp-side circle.cmp-b[data-iso="ETH"]')).fill) === 'rgb(163, 95, 42)'
-        && /Africa.*Oceania/.test(await page.textContent('#cmp-side-key')) && page.url().includes('cb=region'), 'side bar: bubbles coloured by region, cb=region in the link');
-    await page.click('#cmp-side [data-color="tariff"]');
-    await page.click('#cmp-fold'); await page.waitForTimeout(900);
-    const folded = await side();
-    ok(folded.folded && folded.map > open.map + 200 && await page.isVisible('#cmp-open') && !(await page.isVisible('#cmp-side-wrap')),
-        `side bar folds to a tab, the map takes the width (${open.map} → ${folded.map} px)`);
-    await page.click('#cmp-open'); await page.waitForTimeout(900);
-    ok(!(await side()).folded && await page.isVisible('#cmp-side-wrap'), 'side bar opens again');
-    const again = await page.locator('#cmp-side circle.cmp-b[data-iso="ETH"]').boundingBox();
-    await page.mouse.click(again.x + again.width / 2, again.y + again.height / 2); await page.waitForTimeout(1500);
-    ok(await page.textContent('#panel-country-name') === 'Ethiopia', 'side bar: a click selects the economy');
-    await page.mouse.move(5, 5);
-}
-ok(await arcsIn() === 0, `3D walls: a selected economy draws no arcs over the walls (${await arcsIn()})`);
-await page.click('#panel-close-btn'); await page.waitForTimeout(500);
-await page.selectOption('#region-select', 'Africa'); await page.waitForTimeout(1200);
-ok(await S(() => { const M = window.Map3D, d = M.valTex.image.data, st = (i) => d[M.isoIndex[i] * 4 + 2]; return st('BRA') === 4 && st('ETH') === 0; }),
-    '3D walls: with a region chosen only its walls stand');
-await page.selectOption('#region-select', 'Global'); await page.waitForTimeout(800);
+ok(await S(() => window.__STATE.view === '2d' && window.Map3D.groundMode === 'tariff'), 'switching back to the Tariffs lens keeps the flat map');
 
 await page.selectOption('#product-select', 'filtration'); await page.waitForTimeout(500);
 ok(page.url().includes('p=filtration'), 'deep link records product');
 await page.selectOption('#region-select', 'Europe'); await page.waitForTimeout(1500);
 ok(await page.textContent('#kpi-scope') === 'Europe' && await page.textContent('#panel-country-name') === 'Europe', 'region filter updates the KPI scope and the profile');
-const wallLbls = await page.$$eval('.lbl-wall .lw-name', els => els.map(e => e.textContent));
-ok(!wallLbls.some(n => /Algeria|Ethiopia|Brazil|Iran/.test(n)), `wall labels follow region (${wallLbls.join(', ')})`);
 await page.selectOption('#year-select', '2012');
 await page.waitForFunction(() => location.hash.includes('y=2012'), null, { timeout: 8000 }).catch(() => {});
 ok(page.url().includes('y=2012'), 'year select: ' + page.url().split('#')[1]);
 await page.selectOption('#region-select', 'Global');
 await page.selectOption('#product-select', 'all');
 await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
-await page.click('#dim-group [data-dim="2d"]'); await page.waitForTimeout(1200);
-ok(await S(() => window.__STATE.view === '2d') && !page.url().includes('v='), 'Flat map: back to 2D, no view in the link');
 {
-    // a view the reader has chosen survives the switch; Reset frames the scope again
-    await page.click('#view-zoom-in'); await page.click('#view-zoom-in'); await page.waitForTimeout(500);
+    await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
     const own = await S(() => window.Map3D.camera.zoom);
-    await page.click('#dim-group [data-dim="3d"]'); await page.waitForTimeout(1500);
-    const kept = await S(() => window.Map3D.camera.zoom);
-    await page.click('#view-reset'); await page.waitForTimeout(1500);
-    const framed = await S(() => ({ zoom: window.Map3D.camera.zoom, moved: window.Map3D.moved }));
-    ok(Math.abs(kept - own) < 1e-6 && framed.zoom < own && !framed.moved, `3D walls: a zoomed view is kept (${own.toFixed(2)}), Reset frames it again (${framed.zoom.toFixed(2)})`);
-    await page.click('#dim-group [data-dim="2d"]'); await page.waitForTimeout(1200);
+    await page.click('#view-reset');
+    await page.waitForFunction(zoom => window.Map3D.camera.zoom < zoom && !window.Map3D.moved, own);
+    ok(await S(() => window.__STATE.view === '2d'), 'Reset frames the flat map again');
 }
 
 // Names: the official UN (M49) ones, on map labels too; the search finds them without accents or curly apostrophes

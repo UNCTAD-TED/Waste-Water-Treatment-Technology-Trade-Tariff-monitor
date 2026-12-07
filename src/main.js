@@ -19,7 +19,6 @@ import { Story } from './story.js';
 import { initSearch } from './search.js';
 import { Race } from './views/race.js';
 import { Compare } from './views/compare.js';
-import { CmpSide } from './views/cmpSide.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = { race: Race, compare: Compare };
@@ -67,7 +66,6 @@ const App = {
         const select = (iso) => this.focusCountry(iso);
         Race.init({ onSelect: select });
         Compare.init({ onSelect: select });
-        CmpSide.init({ onSelect: select, onHover: (iso) => Map3D.setHover(iso), onFold: () => { this._syncSide(); CmpSide.render(false); } });
         initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso));
         initSearch('m-search-input', 'm-search-list', (iso) => { this._pane('stage'); this.focusCountry(iso); });
 
@@ -75,7 +73,7 @@ const App = {
         Map3D.setMode(STATE.view, false);
         this._syncControls();
         await this.update({ animate: false });
-        if (STATE.view === '3d' || STATE.region !== 'Global') this._flyToRegion(STATE.region, false);
+        if (STATE.region !== 'Global') this._flyToRegion(STATE.region, false);
         if (link.focus && STATE.countries[link.focus]) this.focusCountry(link.focus);
         // First visit: the story. A link with a view in its hash goes straight to the explorer.
         if (firstVisit) await Story.open(storyAt ? +storyAt[1] : 0);
@@ -134,26 +132,7 @@ const App = {
         for (const l of LENSES) b.toggle(`lens-${l}`, STATE.lens === l);
         b.toggle('view-2d', STATE.view === '2d');
         b.toggle('has-focus', !!STATE.focusedIso);
-        on('.dim-btn', 'dim', STATE.view);
         $('mobile-filter-badge').textContent = (STATE.region !== 'Global') + (STATE.product !== 'all') || '';
-        this._syncSide();
-    },
-
-    // The bubbles beside the 3D walls (not on a phone: no room for both; the Compare view is one tap away). When the bar
-    // comes, goes or folds, the map's width changes: frame the walls again, unless the reader has chosen their view.
-    _syncSide() {
-        const shown = STATE.lens === 'tariffs' && STATE.tab === 'map' && STATE.view === '3d' && !this._phone();
-        const b = document.body.classList;
-        b.toggle('cmp-side', shown);
-        b.toggle('cmp-folded', shown && CmpSide.folded);
-        $('cmp-open').setAttribute('aria-expanded', String(!CmpSide.folded));
-        const layout = shown ? (CmpSide.folded ? 'folded' : 'open') : '';
-        if (layout === (this._sideLayout ?? '')) return;
-        this._sideLayout = layout;
-        requestAnimationFrame(() => {
-            Map3D.resize();
-            if (Map3D.mode === '3d' && !Map3D.moved && !STATE.focusedIso && !Story.isOpen()) this._flyToRegion(STATE.region, false);
-        });
     },
 
     _bindControls() {
@@ -187,27 +166,7 @@ const App = {
         };
         $('view-zoom-in').addEventListener('click', () => zoomBy(1.35));
         $('view-zoom-out').addEventListener('click', () => zoomBy(1 / 1.35));
-        $('view-reset').addEventListener('click', () => {
-            Map3D.flat = false; $('view-flat').setAttribute('aria-pressed', 'false'); $('view-flat').textContent = 'Top';
-            this._flyToRegion(STATE.region, true);
-        });
-        bind('.dim-btn', (b) => this.setDim(b.dataset.dim));
-        // the 3D framing is measured in pixels: do it again when the window changes, unless the reader has moved the map
-        window.addEventListener('resize', () => {
-            cancelAnimationFrame(this._reframe);
-            this._reframe = requestAnimationFrame(() => {
-                if (!Story.isOpen()) this._syncSide();       // crossing the phone width adds or removes the side bar
-                if (Map3D.mode !== '3d' || Map3D.moved || STATE.focusedIso || Story.isOpen()) return;
-                Map3D.resize();
-                this._flyToRegion(STATE.region, false);
-            });
-        });
-        $('view-flat').addEventListener('click', () => {
-            const flat = !Map3D.flat;
-            Map3D.setFlat(flat);
-            $('view-flat').setAttribute('aria-pressed', String(flat));
-            $('view-flat').textContent = flat ? '3D' : 'Top';
-        });
+        $('view-reset').addEventListener('click', () => this._flyToRegion(STATE.region, true));
         $('view-png').addEventListener('click', () => downloadMapPNG());
 
         // Legend: collapses to its title (remembered per viewer); phones start folded
@@ -319,27 +278,7 @@ const App = {
         if (lens === STATE.lens && STATE.tab === 'map') return;
         STATE.lens = lens;
         STATE.tab = 'map';
-        this._setMode();
         this.update({ walls: false });
-    },
-
-    // Flat map or 3D walls (the Tariffs lens)
-    async setDim(dim) {
-        if (dim === STATE.view) return;
-        STATE.want3d = dim === '3d';
-        this._setMode();
-        await this.update({ walls: false });
-    },
-
-    // 3D (walls) only in the Tariffs lens; every other lens is the flat map
-    _setMode() {
-        const view = STATE.lens === 'tariffs' && STATE.want3d ? '3d' : '2d';
-        if (view === STATE.view) return;
-        STATE.view = view;
-        Map3D.setMode(view, true);
-        if (view === '3d') Map3D.riseWalls();
-        // each mode has its own framing, unless the reader has chosen a view (after the stage bar has taken its new height)
-        if (!Map3D.moved && !STATE.focusedIso) requestAnimationFrame(() => this._flyToRegion(STATE.region, true));
     },
 
     async _copyLink() {
@@ -358,22 +297,9 @@ const App = {
     // The camera for what is in scope: a region, or the world ('Global')
     _flyToRegion(region, animate) {
         Map3D.moved = false;
-        if (Map3D.mode === '3d') { this._frame3d(region, animate); return; }
         const r = RegionConfig.regions[region] || RegionConfig.regions.Global;
         if (region === 'Global') Map3D.resetView(animate);
         else Map3D.focusLonLat(r.center[0], r.center[1], r.scale * Map3D.mobileZoomFactor(), animate);
-    },
-
-    // 3D: the scope's stretch of the map (VIEW3D.frames) between the stage bar, the map tools and the bottom edge
-    _frame3d(region, animate) {
-        Map3D.resize();                  // the side bar may just have changed the map's width
-        const map = $('map-container').getBoundingClientRect();
-        const key = region === 'Global' && map.width < map.height * 0.8 ? 'narrow' : region;
-        const bar = document.querySelector('.stage-top').getBoundingClientRect().bottom - map.top;
-        const phone = this._phone();
-        // on a desktop the box sits to the right and, where there is height to spare, clear of the legend below it
-        Map3D.frameBox(VIEW3D.frames[key] || VIEW3D.frames.Global, { top: Math.max(0, bar - 24), right: 40, bottom: phone ? 40 : 24 },
-            animate, phone ? [0.5, 0.5] : [0.8, 0.5], phone ? 0 : document.querySelector('.map-bl').offsetHeight);
     },
 
     _scopeLabel() {
@@ -395,7 +321,7 @@ const App = {
 
     _groundMode() {
         if (STATE.lens === 'story') return Map3D.groundMode;
-        return { tariffs: STATE.view === '3d' ? 'need' : 'tariff', duties: 'plain', flows: 'plain', water: 'need' }[STATE.lens];
+        return { tariffs: 'tariff', duties: 'plain', flows: 'plain', water: 'need' }[STATE.lens];
     },
 
     // Circles for the active lens: [{ iso, size, color }]
@@ -416,7 +342,7 @@ const App = {
         if (L === 'duties') {
             return Object.entries(stats).filter(([, s]) => s.duty > 0).map(([iso, s]) => ({ iso, size: s.duty, color: Map3D.arcRateColor(s.duty / s.value * 100) }));
         }
-        if (L === 'tariffs' && STATE.view === '2d') {
+        if (L === 'tariffs') {
             return Object.entries(STATE.tariffView).filter(([iso]) => small(iso) && Data.inScope(iso)).map(([iso, t]) => ({ iso, size: 1, color: tariffColor(t.value) }));
         }
         if (L === 'water') {
@@ -437,7 +363,6 @@ const App = {
             Map3D.setWallValues(vals, animate);
         }
         Map3D.setGroundMode(this._groundMode(), walls && this._groundMode() === 'tariff');
-        Map3D.setWallLabels(STATE.lens === 'tariffs' ? this._topTariffIsos() : []);     // the story names no economy
         if (flows || STATE.tab === 'map') {
             await Data.loadYear(STATE.year);
             Data.buildFlows();
@@ -464,29 +389,19 @@ const App = {
             if (STATE.tab === tab) v.render();
         }
         $('mapwrap').classList.toggle('off', STATE.tab !== 'map');
-        CmpSide.render();
     },
 
     // From the story into the explorer: the state the reader had (or the reference view), the map framed as usual
     async exploreFromStory() {
         Story.close();
         if (!LENSES.includes(STATE.lens)) STATE.lens = 'tariffs';
-        STATE.view = STATE.lens === 'tariffs' && STATE.want3d ? '3d' : '2d';
+        STATE.view = '2d';
         Map3D.setMode(STATE.view, false);
         await this.update({ animate: true });
         this._flyToRegion(STATE.region, true);
         if (STATE.focusedIso) this.focusCountry(STATE.focusedIso);
         DeepLink.write();
         $('story-btn').focus({ preventScroll: true });
-    },
-
-    _topTariffIsos() {
-        return Object.entries(STATE.tariffView)
-            // label only tariffs at or above the first guide level (5 %): lower ones carry no story
-            .filter(([iso, t]) => Data.needOf(iso) != null && Data.inScope(iso) && t.value >= CONFIG.tariff.guides[0])
-            .sort((a, b) => b[1].value - a[1].value)
-            .slice(0, VIEW3D.labelTopTariff)
-            .map(([iso]) => iso);
     },
 
     _nodeLabelIsos() {
@@ -522,9 +437,7 @@ const App = {
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
         const L = STATE.lens;
         let html;
-        if (L === 'tariffs' && STATE.view === '3d') {
-            html = `<div class="legend-section"><div class="lg-h">Walls: height and colour = MFN tariff</div><div class="lg-row">${tariffRow}</div></div>${need('Ground: population without safely managed drinking water')}`;
-        } else if (L === 'tariffs') {
+        if (L === 'tariffs') {
             html = `<div class="legend-section" title="Simple-average MFN tariff of each economy on ${goods}, capped at ${t.cap}% in the colour. Dots mark economies too small to see.">
                 <div class="lg-h">MFN tariff on ${goods.charAt(0).toLowerCase() + goods.slice(1)}</div><div class="lg-row">${tariffRow}${noData}</div></div>`;
         } else if (L === 'duties') {
@@ -591,7 +504,6 @@ const App = {
     showTooltip(hit, e) {
         const tip = $('tooltip');
         if (hit?.type !== 'arc') this._scheduleHoverArcs(hit?.type === 'country' ? hit.iso : null);
-        CmpSide.highlight(hit?.type === 'country' ? hit.iso : null);      // the economy's bubble beside the walls
         if (!hit || !e) { tip.style.display = 'none'; return; }
         let html = '';
         const prod = Data.productLabel();

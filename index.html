@@ -127,43 +127,15 @@
 
     <main>
         <div class="map-area">
-            <!-- Beside the 3D walls: need against tariff (the Compare bubbles), linked to the map; folds to a tab (src/views/cmpSide.js) -->
-            <aside id="cmp-side" aria-label="Need against tariff, linked to the map">
-                <button id="cmp-open" type="button" aria-expanded="false" aria-controls="cmp-side-body" title="Show need against tariff beside the walls"><span aria-hidden="true">&rsaquo;</span><span class="cs-tab">Need against tariff</span></button>
-                <div id="cmp-side-body">
-                    <div class="cs-head"><h2>Need against tariff</h2>
-                        <button id="cmp-fold" class="btn-line" type="button" aria-expanded="true" aria-controls="cmp-side-body" title="Fold away: the map takes the full width"><span aria-hidden="true">&lsaquo;</span> Fold</button></div>
-                    <div class="tb-seg cs-seg" role="group" aria-label="Bubble colour">
-                        <span class="tb-cap">Colour</span>
-                        <button class="color-btn btn-toggle" data-color="tariff" title="The map's tariff colours: red above the median, blue below">Tariff</button>
-                        <button class="color-btn btn-toggle" data-color="region" title="Each economy's region">Region</button>
-                        <button class="color-btn btn-toggle" data-color="dev" title="Developed, developing or least developed">Development</button>
-                    </div>
-                    <div class="tb-seg cs-seg" role="group" aria-label="Bubble size">
-                        <span class="tb-cap">Size</span>
-                        <button class="bubble-btn btn-toggle" data-bubble="duty" title="Estimated duties paid">Duties paid</button>
-                        <button class="bubble-btn btn-toggle" data-bubble="imports" title="Value of imports">Imports</button>
-                    </div>
-                    <div class="cmp-colors" id="cmp-side-key"></div>
-                    <div class="cmp-wrap" id="cmp-side-wrap"><svg class="cmp-svg" role="img"></svg><div class="sc-tip" hidden></div></div>
-                    <p class="v-note" id="cmp-side-note"></p>
-                </div>
-            </aside>
             <!-- Top of the stage: what is shown (left) and the view (right), laid on the map or the chart -->
             <div class="stage-top">
                 <div class="stage-l">
                     <div class="tb-fld lens-fld"><span class="tb-cap">Map shows</span>
                         <div class="tb-seg" id="lens-group" role="group" aria-label="What the map shows">
-                            <button class="lens-btn btn-toggle" data-lens="tariffs" title="Each economy coloured by its MFN tariff on the selected goods (3D: walls as high as the tariff)">Tariffs</button>
+                            <button class="lens-btn btn-toggle" data-lens="tariffs" title="Each economy coloured by its MFN tariff on the selected goods">Tariffs</button>
                             <button class="lens-btn btn-toggle" data-lens="duties" title="Circles as large as the estimated duties each economy paid, coloured by what it paid on every $100 imported">Duties paid</button>
                             <button class="lens-btn btn-toggle" data-lens="flows" title="Where the equipment comes from: corridors from supplier to importer, as wide as the trade">Trade flows</button>
                             <button class="lens-btn btn-toggle" data-lens="water" title="Share of the population without safely managed drinking water (WHO/UNICEF JMP)">Safe water</button>
-                        </div>
-                    </div>
-                    <div class="tb-fld sub-fld" id="tariff-opts">
-                        <div class="tb-seg" id="dim-group" role="group" aria-label="How the tariffs are drawn">
-                            <button class="dim-btn btn-toggle" data-dim="2d" title="Flat map: each economy coloured by its MFN tariff">Flat map</button>
-                            <button class="dim-btn btn-toggle" data-dim="3d" title="Each economy walled in as high as its MFN tariff, over access to safe drinking water">3D walls</button>
                         </div>
                     </div>
                     <div class="tb-fld sub-fld" id="flows-opts">
@@ -234,12 +206,11 @@
                     <button id="view-reset" type="button" title="Reset view" aria-label="Reset view">
                         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.6 15A8 8 0 0 0 19 17M18.4 9A8 8 0 0 0 5 7"/></svg>
                     </button>
-                    <button id="view-flat" type="button" title="Switch between the tilted 3D view and a near top-down view" aria-pressed="false">Top</button>
                     <button id="view-png" type="button" title="Download this map as an image (PNG)" aria-label="Download this map as an image">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
                     </button>
                 </div>
-                <div id="view-hint">Drag to pan &middot; scroll to zoom<span class="hint-3d"> &middot; right-drag to tilt</span></div>
+                <div id="view-hint">Drag to pan &middot; scroll to zoom</div>
                 <div id="tooltip" role="tooltip"></div>
             </div>
 

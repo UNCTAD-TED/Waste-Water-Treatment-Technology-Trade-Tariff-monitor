@@ -7,7 +7,7 @@ export const METHODOLOGY_HTML = `
     the <strong>tariff</strong> in UN red above and UN blue below the median economy, <strong>duties and trade</strong> in UN yellow to brown. The map has four lenses,
     each answering one question with one encoding:</p>
     <dl class="method-dl">
-        <dt>Tariffs</dt><dd>Each economy coloured by its simple-average MFN tariff on the selected goods. <strong>3D walls</strong> raise a wall as high as the tariff along each border, on the need ground; with a region chosen, only its walls stand.</dd>
+        <dt>Tariffs</dt><dd>Each economy coloured by its simple-average MFN tariff on the selected goods.</dd>
         <dt>Duties paid</dt><dd>One circle per importer: <strong>size</strong> = estimated duties paid this year, <strong>colour</strong> = duties on every $100 it imported. Pointing at an economy draws its largest supplier corridors.</dd>
         <dt>Trade flows</dt><dd>Arcs from supplier to importer: the 15 largest corridors into the highest-need economies, the 40 largest into all economies, or each supplier's trade with an importing region. With an economy selected: its suppliers or its markets.</dd>
         <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Hatched: no WHO/UNICEF estimate.</dd>
@@ -105,8 +105,7 @@ export const METHODOLOGY_HTML = `
         <dd>The importer sets a rate per HS code; each supplier ships a different mix of codes. The corridor's effective rate is the trade-weighted mix of the importer's rates, so, for example, a supplier shipping mostly water-purifying machinery (HS 842121) to Ethiopia faces 30%, while one shipping mostly control panels (HS 853710) faces 5%. With a single HS code selected, all arcs into one economy share its rate (except duty-free intra-EU trade). The arc tooltip lists the main products, their share and the importer's rate for each.</dd>
         <dt>Compare (need against tariff)</dt>
         <dd>Each bubble is an economy with both a water-need and a tariff estimate; size = estimated duties paid (or imports), colour = tariff on the map's scale,
-        or the region or level of development (developed, developing, least developed). Beside the 3D walls the same chart sits in a bar that folds away,
-        linked to the map both ways.
+        or the region or level of development (developed, developing, least developed).
         The outlined corner is the <strong>high need · high tariff</strong> group: the top-quarter need cut-off (about the point where a majority lacks safely managed water)
         and a tariff above the median economy. These thresholds are relative, not policy standards. Need and tariff are single-year figures, so choosing another year only
         changes the bubble sizes. Economies without a safely-managed-water estimate (e.g. China) cannot be placed and are named under the chart.</dd>

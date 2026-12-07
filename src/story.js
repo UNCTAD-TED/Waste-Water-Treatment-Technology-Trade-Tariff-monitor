@@ -66,7 +66,7 @@ export const Story = {
     async open(at = 0) {
         await Data.loadYear(CONFIG.defaultYear);     // the story is about the latest year, whatever the explorer showed
         this._saved = this.isOpen() ? this._saved : {
-            year: STATE.year, product: STATE.product, region: STATE.region, lens: STATE.lens, tab: STATE.tab, want3d: STATE.want3d,
+            year: STATE.year, product: STATE.product, region: STATE.region, lens: STATE.lens, tab: STATE.tab,
             focusedIso: STATE.focusedIso, exp: STATE.selectedExporters, imp: STATE.selectedImporters,
         };
         // the story draws the map itself (lens 'story': need on the ground, circles = duties coloured by tariff)
@@ -93,7 +93,7 @@ export const Story = {
         Map3D.resize();
         Object.assign(STATE, {
             year: s.year ?? CONFIG.defaultYear, product: s.product ?? 'all', duty: 'MFN', region: s.region ?? 'Global',
-            lens: s.lens && s.lens !== 'story' ? s.lens : 'tariffs', tab: s.tab ?? 'map', want3d: !!s.want3d,
+            lens: s.lens && s.lens !== 'story' ? s.lens : 'tariffs', tab: s.tab ?? 'map',
             importerNeed: 'all', focusedIso: s.focusedIso ?? null, storyNodes: 'duty',
             selectedExporters: s.exp ?? new Set(), selectedImporters: s.imp ?? new Set(),
         });

@@ -61,7 +61,7 @@ npm run data:treatment   # python scripts/process_treatment.py -> public/data/tr
 | `src/map3d.js` | Three.js scene: ground texture, tariff walls (shader), arcs, nodes, labels, picking |
 | `src/main.js` | UI wiring: lenses and views, legend (on the map), KPI strip, tooltip, animation, phone tab bar |
 | `src/panel.js` | Profile (right): the world / region in scope, or the selected economy |
-| `src/views/` | Over time (`race.js`), Compare (`compare.js`; also drawn beside the 3D walls by `cmpSide.js`) |
+| `src/views/` | Over time (`race.js`), Compare (`compare.js`) |
 | `src/search.js` | "Find an economy" |
 | `src/timeline.js` | Time line (bottom): trade in scope per year from `data/trend.json`; click or drag to choose the year |
 | `src/story.js` | The story (first screen): chapters, their figures and map scenes (`Map3D.frameLonLat`, `setEmphasis`, `setNodesVisible`) |
@@ -124,20 +124,12 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
-| Tariffs (default) | Where are tariffs high? | flat map: ground = MFN tariff; 3D walls: walls as high as the tariff on the need ground | Flat map / 3D walls on the stage bar; Top in the map tools (3D) |
+| Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
 | Duties paid | Who pays, how much? | circles: size = duties, colour = duties per $100 imported | point at an economy: its suppliers |
 | Trade flows | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region; with an economy: its suppliers / markets |
 | Safe water | Where is safe water lacking? | ground = share without safely managed drinking water | – |
 
-**3D walls** are framed for the stage (`VIEW3D.frames`: one stretch of the map for the world, each region and a portrait
-screen), kept clear of the legend where the window allows; the walls rise when switched on. With a region chosen only its walls
-stand, and a selected economy draws no arcs over them. A view the reader has panned or zoomed survives the switch; Reset frames
-the scope again.
-
-**Beside the 3D walls** (not on a phone) the Compare bubbles sit in a bar on the left (`src/views/cmpSide.js`), linked both
-ways: pointing at a bubble lights its walls, pointing at an economy rings its bubble, a click selects it. The bar folds to a
-tab and the map takes the width; it starts folded in a window under 1180 × 700 px and remembers the viewer's choice.
-**Bubble colour** (here and in Compare; `cb` in the link): the map's tariff colours, region, or development level
+**Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
 (developed, developing, least developed; `CONFIG.groups`). Every economy has a region: UNCTAD's classification leaves out
 64 small states and territories, which take their UN M49 continent (`scripts/m49_regions.py`); an economy without one would be grey.
 
@@ -175,7 +167,7 @@ economies, as the explorer does.
 
 Everything visual that is likely to need adjustment is in `src/config.js`. Colour system: **one variable = one hue** in every view — need = UN purple, tariff = UN red above / UN blue below the median economy,
 duties/trade = UN yellow (grey = zero / no data). Keep new encodings off those three hues.
-The 2D view (the default) keeps the ground as need only and puts the tariff on the importer circles (colour); 3D puts it on walls. The link records only the non-default view (`v=3d`).
+The explorer uses a flat map. Its Tariffs lens colours each economy by MFN tariff. The story uses 3D walls in its tariff chapters.
 
 - `VIEW3D.elevationDeg` (default 52°), `topViewElevationDeg` (80°), `frames` (3D framing), `wallMaxHeight`, `defaultZoom` (flat map)
 - `CONFIG.tariff.colors / domain / cap` (wall colour ramp and height cap)
