@@ -72,7 +72,7 @@ const App = {
             this.focusCountry(iso);
         };
         Race.init({ onSelect: select });
-        Compare.init({ onSelect: select });
+        Compare.init({ onSelect: select, onGroup: (id) => { this._setChartProfile(true); this.setGroup(id); } });
         initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso, { globalScope: true }), {
             regions: Object.keys(RegionConfig.regions),
             groups: () => Groups.all(),

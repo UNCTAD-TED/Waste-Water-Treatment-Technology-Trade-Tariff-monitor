@@ -320,7 +320,8 @@ await page.evaluate(year => window.App.setYear(Number(year)), '2024'); await pag
 await tab('compare');
 {
     const c = await S(() => ({ n: document.querySelectorAll('#cmp-svg circle.cmp-b').length, hh: document.querySelectorAll('#cmp-svg circle.cmp-b.hh').length }));
-    ok(c.n === 135 && c.hh === 26, `Compare: ${c.n} bubbles (one per importer), ${c.hh} in the corner`);
+    ok(c.n === 135 - 27 + 1 && c.hh === 26 && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && /^26 economies combine/.test(await page.textContent('#cmp-head h2')),
+        `Compare: ${c.n} bubbles (one per economy, the EU as one), ${c.hh} in the corner, counted in the headline`);
     const hit = await page.locator('#cmp-svg circle.cmp-b[data-iso="ETH"]').boundingBox();
     await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
     await page.waitForTimeout(300);
