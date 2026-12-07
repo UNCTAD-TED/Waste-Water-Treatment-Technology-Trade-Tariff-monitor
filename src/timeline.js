@@ -5,7 +5,7 @@ import { CONFIG, STATE, fmtUSD, tradeYoY } from './config.js';
 import { Data } from './data.js';
 
 const $ = (id) => document.getElementById(id);
-const M = { top: 16, right: 150, bottom: 16, left: 46 };
+const M = { top: 16, bottom: 16, left: 46 };
 
 export const Timeline = {
     init({ onYear }) {
@@ -82,10 +82,13 @@ export const Timeline = {
         const years = CONFIG.years;
         const s = this.series();
         this.svg.attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
-        const right = W < 560 ? 12 : M.right;
+        const showReadout = W >= 560;
+        const endPadding = 12;
+        const readoutWidth = 104;
+        const right = endPadding + (showReadout ? readoutWidth : 0);
         const x = this.x = d3.scalePoint().domain(years).range([M.left, W - right]);
         const max = s ? d3.max(s.values, d => d.v) || 1 : 1;
-        const padded = max * 1.15;
+        const padded = max * 1.1;
         const interval = d3.tickStep(0, padded, 5);
         const ceiling = Math.ceil(padded / interval) * interval;
         const y = d3.scaleLinear().domain([0, ceiling]).range([H - M.bottom, M.top]);
@@ -107,13 +110,15 @@ export const Timeline = {
                 <text x="${M.left - 6}" y="${y(t) + 3.5}" text-anchor="end">${fmtAxis(t)}</text>`).join('')}
                 ${years.map(yr => `<text x="${x(yr)}" y="${H - 3}" text-anchor="middle" style="font-size:${yearFont}px">${compactYears ? `’${String(yr).slice(-2)}` : yr}</text>`).join('')}
             </g>
-            ${s ? `<path class="tl-area" d="${area(s.values)}"/><path class="tl-line" d="${line(s.values)}"/>` : ''}
+            ${s ? `<path class="tl-area" d="${area(s.values)}"/>` : ''}
+            <g class="tl-guides" aria-hidden="true">${years.map(year => `<line x1="${x(year)}" x2="${x(year)}" y1="${M.top - 4}" y2="${H - M.bottom}"/>`).join('')}</g>
+            ${s ? `<path class="tl-line" d="${line(s.values)}"/>` : ''}
             <g class="tl-cur">
                 <line x1="${x(STATE.year)}" x2="${x(STATE.year)}" y1="${M.top - 4}" y2="${H - M.bottom}"/>
                 ${cur ? `<circle cx="${x(STATE.year)}" cy="${y(cur.v)}" r="4"/>` : ''}
             </g>
             <g class="tl-hov" style="display:none"><line y1="${M.top - 4}" y2="${H - M.bottom}"/><circle r="3"/></g>
-            ${s && right > 12 ? `<g class="tl-now" transform="translate(${W - right + 14},${H / 2})">
+            ${s && showReadout ? `<g class="tl-now" transform="translate(${W - right + endPadding},${H / 2})">
                 <text class="tl-now-v" y="-2">${fmtUSD(cur?.v || 0)}</text>
                 <text class="tl-now-l" y="14">${this._change(s.values, cur)}</text>
             </g>` : ''}`);
