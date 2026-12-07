@@ -61,7 +61,7 @@ const App = {
         Story.init({
             onExplore: () => this.exploreFromStory(),
             onSelect: async (iso) => { await this.exploreFromStory(); this.focusCountry(iso); },      // the last chapter's "Find an economy"
-            onMethodology: () => $('methodology-modal').classList.remove('hidden'),
+            onMethodology: () => this._showMethodology(),
         });
         const select = (iso) => this.focusCountry(iso);
         Race.init({ onSelect: select });
@@ -77,7 +77,7 @@ const App = {
         if (link.focus && STATE.countries[link.focus]) this.focusCountry(link.focus);
         // First visit: the story. A link with a view in its hash goes straight to the explorer.
         if (firstVisit) await Story.open(storyAt ? +storyAt[1] : 0);
-        $('release').textContent = `Version ${CONFIG.release}`;
+        $('release').textContent = `Version ${CONFIG.release.split(' (')[0]}`;
         $('loader').classList.add('hidden');
         window.__wwtReady = true;
         // The time line needs every year's totals: fetched once, after the first view is up
@@ -202,16 +202,21 @@ const App = {
 
         // Methodology, story
         const mm = $('methodology-modal');
-        $('methodology-btn').addEventListener('click', () => mm.classList.remove('hidden'));
-        $('footer-method').addEventListener('click', () => mm.classList.remove('hidden'));
-        $('story-btn').addEventListener('click', () => { this.stopAnimation(); Story.open(); });
-        $('methodology-modal-close').addEventListener('click', () => mm.classList.add('hidden'));
-        $('methodology-modal-backdrop').addEventListener('click', () => mm.classList.add('hidden'));
+        const openStory = () => { this.stopAnimation(); Story.open(); };
+        const closeMethodology = () => {
+            mm.classList.add('hidden');
+            this._methodologyTrigger?.focus({ preventScroll: true });
+            this._methodologyTrigger = null;
+        };
+        bind('#methodology-btn, #footer-method', () => this._showMethodology());
+        $('footer-sources').addEventListener('click', () => this._showMethodology($('methodology-sources')));
+        bind('#story-btn, #footer-story', openStory);
+        $('methodology-modal-close').addEventListener('click', closeMethodology);
+        $('methodology-modal-backdrop').addEventListener('click', closeMethodology);
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
-            const modal = !mm.classList.contains('hidden');
-            mm.classList.add('hidden');
-            if (!modal && !Story.isOpen() && STATE.focusedIso) this.focusCountry(null);
+            if (!mm.classList.contains('hidden')) closeMethodology();
+            else if (!Story.isOpen() && STATE.focusedIso) this.focusCountry(null);
         });
 
         $('anim-btn').addEventListener('click', () => (this._anim ? this.stopAnimation() : this.startAnimation()));
@@ -220,13 +225,29 @@ const App = {
         $('mobile-filter-close').addEventListener('click', () => this._pane('stage'));
         $('mobile-filter-backdrop').addEventListener('click', () => this._pane('stage'));
         document.querySelectorAll('#tabbar [data-pane]').forEach(b => b.addEventListener('click', () => this._pane(b.dataset.pane)));
-        $('m-methodology-btn').addEventListener('click', () => { this._pane('stage'); mm.classList.remove('hidden'); });
+        $('m-methodology-btn').addEventListener('click', () => {
+            this._pane('stage');
+            $('mobile-filter-btn').focus({ preventScroll: true });
+            this._showMethodology();
+        });
         $('m-link-btn').addEventListener('click', async () => {
             DeepLink.write();
             const b = $('m-link-btn');
             try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { b.textContent = 'Copy failed: use the address bar'; }
             setTimeout(() => { b.textContent = 'Copy link to this view'; }, 2200);
         });
+    },
+
+    _showMethodology(section) {
+        this._methodologyTrigger = document.activeElement;
+        $('methodology-modal').classList.remove('hidden');
+        if (section) {
+            section.scrollIntoView({ block: 'start' });
+            section.focus({ preventScroll: true });
+        } else {
+            $('methodology-body').scrollTop = 0;
+            $('methodology-modal-close').focus({ preventScroll: true });
+        }
     },
 
     _phone() { return window.matchMedia('(max-width: 767px)').matches; },

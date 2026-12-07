@@ -193,7 +193,7 @@ export const METHODOLOGY_HTML = `
 </section>
 
 <section class="method-section method-section-last">
-    <h3 class="method-section-title">Version and data</h3>
+    <h3 class="method-section-title" id="methodology-sources" tabindex="-1">Data sources and version</h3>
     <dl class="method-dl">
         <dt>Version</dt><dd>${CONFIG.release}</dd>
         <dt>Data</dt><dd>UN Comtrade, 2010–2024 (16 HS codes); WITS/TRAINS MFN tariffs, latest year per economy (2023 for most);

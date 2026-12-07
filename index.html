@@ -260,8 +260,18 @@
     </nav>
 
     <footer id="map-footer">
-        <p><strong>Source:</strong> UNCTAD calculations based on UN Comtrade, WITS/TRAINS, WHO/UNICEF JMP 2024 and UN World Population Prospects 2024. Duties are estimates at MFN rates (trade value × the importer's MFN tariff on each product), an upper bound. <button id="footer-method" class="footer-link" type="button">Methodology</button> · <span id="release"></span></p>
-        <p>The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations. Dotted and dashed lines represent approximate borders for which the final status has not yet been agreed.</p>
+        <div class="footer-top">
+            <p>&copy; 2026 UNCTAD <span aria-hidden="true">&middot;</span> <span id="release"></span></p>
+            <nav class="footer-nav" aria-label="Dashboard information">
+                <span aria-hidden="true">|</span>
+                <button id="footer-sources" class="footer-link" type="button">Sources</button>
+                <span aria-hidden="true">|</span>
+                <button id="footer-method" class="footer-link" type="button">Methodology</button>
+                <span aria-hidden="true">|</span>
+                <button id="footer-story" class="footer-link" type="button">Story</button>
+            </nav>
+        </div>
+        <p class="footer-notice">Map borders<span class="footer-detail"> and names</span> imply no UN endorsement. Unofficial demo<span class="footer-detail"> for illustrative purposes only</span>.</p>
     </footer>
 
     <!-- ── Methodology Modal ── -->

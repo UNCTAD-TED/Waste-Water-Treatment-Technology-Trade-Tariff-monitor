@@ -47,24 +47,54 @@ main {
   background: @unblue-bg-alt;
 }
 
-// ── Footer: source and the UN map disclaimer, two lines ───────
+// ── Footer: release, dashboard information and notices ───────
 #map-footer {
   background: @unblue-bg;
   border-top: 1px solid @ungrey-border;
-  padding: 4px 16px 6px;
+  padding: 5px 16px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
   flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: @ungrey-text;
 
-  p {
-    font-size: 10px;
-    line-height: 1.45;
-    color: @ungrey-text;
-    margin: 0;
-    strong { color: @ungrey-dark; font-weight: 700; }
+  p { margin: 0; }
+  .footer-top, .footer-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  .footer-link { border: 0; background: none; padding: 0; margin-left: 4px; font: 600 10px/1.45 @font-family; color: @unblue-dark; cursor: pointer;
-    &:hover { color: @unblue-text; text-decoration: underline; } }
+  .footer-top p, .footer-nav { white-space: nowrap; }
+  .footer-notice {
+    align-self: center;
+    margin-inline-start: auto;
+    text-align: right;
+  }
+  .footer-nav span { color: @ungrey; }
+  .footer-link {
+    border: 0;
+    background: none;
+    padding: 2px 0;
+    font: inherit;
+    font-weight: 600;
+    color: @unblue-dark;
+    cursor: pointer;
+    &:hover { color: @unblue-text; text-decoration: underline; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  }
 
-  @media (max-width: (@bp-md - 1px)) { display: none; }
+  @media (max-width: (@bp-md - 1px)) {
+    padding: 4px 10px 6px;
+    font-size: 10px;
+    column-gap: 8px;
+    .footer-top, .footer-nav { gap: 4px; }
+    .footer-notice { margin-inline-start: 0; text-align: left; }
+    .footer-link { padding: 4px 0; }
+    .footer-detail { display: none; }
+  }
 }
 
 // ── Loader overlay ────────────────────────────────────────────

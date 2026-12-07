@@ -308,9 +308,17 @@ await page.click('#methodology-btn');
 ok(await page.isVisible('#methodology-modal .method-section'), 'methodology modal opens');
 {
     const m = await page.textContent('#methodology-modal');
-    ok(/Terms/.test(m) && /Most-favoured-nation/.test(m) && /Version and data/.test(m) && /The European Union counts once/.test(m),
+    ok(/Terms/.test(m) && /Most-favoured-nation/.test(m) && /Data sources and version/.test(m) && /The European Union counts once/.test(m),
         'methodology: terms, the EU counted once (with the sensitivity table), version and data');
 }
+await page.keyboard.press('Escape');
+await page.click('#footer-sources');
+ok(await S(() => document.activeElement.id === 'methodology-sources' && document.querySelector('#methodology-body').scrollTop > 0),
+    'footer Sources lands on the data sources section');
+await page.keyboard.press('Escape');
+await page.click('#footer-method');
+ok(await page.isVisible('#methodology-modal') && await S(() => document.querySelector('#methodology-body').scrollTop === 0),
+    'footer Methodology opens the notes from the top');
 await page.keyboard.press('Escape');
 
 // Version, link previews, the data package
@@ -472,9 +480,9 @@ const refFigures = await storyFigures();
     await page.click('.st-top [data-st-explore]');
     await page.waitForTimeout(1500);
     ok(await page.evaluate(() => !document.body.classList.contains('story') && window.__STATE.view === '2d' && location.hash.includes('y=2024')), 'Explore the data: the explorer in 2D, the view written to the link');
-    await page.click('#story-btn');
+    await page.click('#footer-story');
     await page.waitForTimeout(800);
-    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'Story button opens the story again');
+    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'footer Story opens the story again');
     // A chapter's own link (#story=N): the story opens on that chapter, and the address is bare again
     await page.goto('about:blank');
     await page.goto(BASE + '#story=4');
