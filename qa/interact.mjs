@@ -58,7 +58,7 @@ ok(await page.textContent('#panel-duty') === fmtB(validation.duty_2024_MFN.total
 ok(await page.textContent('#panel-duty-high') === fmtM(validation.duty_2024_MFN.high_need_importers), `Profile high-need duty = pipeline (${await page.textContent('#panel-duty-high')})`);
 ok(await page.textContent('#panel-need-high') === '6.4%' && await page.textContent('#panel-need-low') === '2.7%' && await page.textContent('#panel-tariff-gap') === '2.4×',
     'global MFN quartile medians 6.4 / 2.7 (2.4×), the EU counted once');
-ok(await page.getByText('Estimated import duties at MFN rates', { exact: true }).isVisible(), 'the profile labels duties as estimates at MFN rates');
+ok(await page.getByText('Estimated MFN duties', { exact: true }).isVisible(), 'the profile labels duties as estimates at MFN rates');
 ok(await arcsIn() === 0, `Tariffs lens draws no arcs (${await arcsIn()})`);
 
 ok(await page.locator('.lens-btn[data-lens="duties"]').count() === 0, 'estimated duties are in profiles and no longer have a map lens');
@@ -320,7 +320,7 @@ await tab('compare');
         && !/No region recorded/.test(await page.textContent('#cmp-colors')),
         'Compare: every bubble has a region (Sao Tome and Principe in Africa, Tonga in Oceania), none grey');
     await page.click('#color-group [data-color="tariff"]'); await page.waitForTimeout(300);
-    ok(!page.url().includes('cb=') && /median 4\.0%/.test(await page.textContent('#cmp-colors')), 'Compare: back to the tariff colours');
+    ok(!page.url().includes('cb=') && /MFN tariff/.test(await page.textContent('#cmp-colors')) && /median tariff 4\.0%/.test(await page.textContent('#cmp-svg')), 'Compare: back to the tariff colours');
     await page.click('#panel-close-btn'); await page.waitForTimeout(300);
 }
 
