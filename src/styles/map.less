@@ -47,7 +47,6 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
     .lg-tariff-row {
       gap: 3px;
       .lg-tariff-wrap { min-width: 32px; max-width: 42px; }
-      .lg-tariff-median { display: none; }
       .lg-grp { gap: 4px; margin-left: 2px; }
       .lg-swatch { width: 12px; }
     }
@@ -78,11 +77,11 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
 .lg-swatch { display: inline-block; width: 16px; height: 10px; flex-shrink: 0; }
 .lg-nodata { margin-left: 8px; box-shadow: inset 0 0 0 1px #c6bfba;
   background: repeating-linear-gradient(135deg, #f0eeeb 0 2px, #a9a4a0 2px 3px); }
-.lg-tariff-wrap { position: relative; display: inline-block; width: 64px; height: 10px; flex-shrink: 0; }
-.lg-wall { display: block; width: 100%; height: 10px; }
+.lg-tariff-wrap { display: inline-flex; gap: 2px; width: 64px; height: 10px; flex-shrink: 0; }
+.lg-tariff-zero { flex: 0 0 9px; }
+.lg-wall { display: block; flex: 1; height: 10px; }
 .lg-chip { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 1px; flex-shrink: 0; box-shadow: 0 0 0 0.5px rgba(35,31,32,0.25); }
 .lg-h .lg-chip:last-of-type { margin-right: 3px; }
-.lg-arcmid-tick { position: absolute; top: -1px; width: 1.5px; height: 12px; background: @ungrey-dark; transform: translateX(-50%); }
 .lg-taper { flex-shrink: 0; }
 // a key and its words never part when a row wraps
 .lg-grp { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; margin-left: 6px; }
@@ -117,8 +116,13 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   }
 }
 #view-hint {
-  position: absolute; right: 52px; bottom: 12px; z-index: 11; pointer-events: none;
-  font-size: 11px; color: @ungrey-text; background: @veil; padding: 2px 6px; border-radius: @radius-ui;
+  position: absolute; right: 52px; bottom: 12px; z-index: 11;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 24px; min-width: 24px; border: 0; cursor: pointer;
+  font-size: 11px; color: @ungrey-dark; background: #fff; opacity: 0.6; padding: 2px 6px; border-radius: @radius-ui;
+  svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  &[aria-expanded='true'] svg { transform: rotate(180deg); }
+  &:hover, &:focus-visible { opacity: 1; }
 }
 body.view-2d #wall-scale { display: none !important; }
 

@@ -1,7 +1,7 @@
 // PNG export of the map: WebGL canvas + labels, a title, the legend and the sources.
 // The explorer exports its whole map with the view's figures; a story chapter exports the part of the map beside its
 // text (cropLeft / cropBottom) with its headline and its "why it matters" line.
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffMapColor } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
 import { MAP_SEA } from './flat-basemap.js';
@@ -168,7 +168,9 @@ export async function downloadMapPNG(opts = {}) {
     const txt = (t) => { ctx.font = `400 10px ${FONT}`; ctx.fillStyle = '#6e6259'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 6; };
     // The key says what is drawn: the ground (need, tariff or plain), the walls, the circles' colour
     const tariffKey = (t) => {
-        label(t); txt('0%');
+        label(t);
+        if (STATE.lens === 'tariffs') { sw(tariffMapColor(0), 9); x += 3; }
+        txt('0%');
         const g = ctx.createLinearGradient(x, 0, x + 70, 0);
         CONFIG.tariff.colors.forEach((col, i) => g.addColorStop(TARIFF_SCALE.domain[i] / CONFIG.tariff.cap, col));
         sw(g, 70); x += 4; txt(`${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`); x += 14;

@@ -1,5 +1,19 @@
 // Search by name or ISO code. The explorer also lets users browse and select regions.
 import { STATE } from './config.js';
+import iso2 from './iso2.json';
+
+export function countryFlagUrl(iso) {
+    const code = iso2[iso];
+    return code ? `https://flagcdn.com/w40/${code.toLowerCase()}.png` : null;
+}
+
+function locationIcon(item) {
+    const url = countryFlagUrl(item.iso);
+    const shape = item.id === 'Global'
+        ? '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>'
+        : '<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>';
+    return `<span class="scope-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${shape}</svg>${url ? `<img alt="" src="${url}" loading="lazy">` : ''}</span>`;
+}
 
 // Official UN names carry accents and typographic apostrophes ("Côte d’Ivoire"): match without them
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").toLowerCase();
@@ -53,15 +67,19 @@ export function initSearch(inputId, listId, onPick, { regions, onRegion, toggle,
         if (!q && !regions) { close(); return; }
         economies ||= index();
         const matchingRegions = find(regionItems, q);
+        const world = matchingRegions.find(it => it.id === 'Global');
+        const otherRegions = matchingRegions.filter(it => it.id !== 'Global');
         const matches = q ? find(economies, q).slice(0, 8) : economies;
-        items = [...matchingRegions, ...matches];
+        items = [...(world ? [world] : []), ...otherRegions, ...matches];
         const current = selected?.();
         const row = (it, i) => `<li id="${listId}-option-${i}" role="option" data-option="${i}"${it.iso ? ` data-iso="${it.iso}"` : ''}${current === (it.id || it.iso) ? ' aria-current="true"' : ''} aria-selected="false">
-            <span>${it.name}</span>${it.region ? `<small>${it.region}</small>` : ''}</li>`;
+            <span class="scope-option-name">${toggle ? locationIcon(it) : ''}<span>${it.name}</span></span>${it.region ? `<small>${it.region}</small>` : ''}</li>`;
         const group = (name, rows) => rows.length ? `<li role="presentation" class="scope-group">
             <div aria-hidden="true">${name}</div><ul role="group" aria-label="${name}">${rows.join('')}</ul></li>` : '';
+        const regionRows = otherRegions.map((it, i) => row(it, i + Number(Boolean(world))));
+        const worldRow = world ? row(world, 0) : '';
         const economyRows = matches.map((it, i) => row(it, i + matchingRegions.length));
-        list.innerHTML = (regions ? group('Regions', matchingRegions.map(row)) + group('Countries and territories', economyRows) : economyRows.join(''))
+        list.innerHTML = (regions ? worldRow + group('Regions', regionRows) + group('Countries and territories', economyRows) : economyRows.join(''))
             || `<li class="none" role="presentation">${regions ? 'No matching region or country' : 'No economy of that name'}</li>`;
         setOpen(true);
         list.scrollTop = 0;
@@ -111,6 +129,9 @@ export function initSearch(inputId, listId, onPick, { regions, onRegion, toggle,
         else if (e.key === 'Enter' && items[at]) { e.preventDefault(); pick(items[at]); }
         else if (e.key === 'Escape') { e.stopPropagation(); close(Boolean(toggle)); }
     });
+    list.addEventListener('error', (e) => {
+        if (e.target.matches?.('.scope-option-icon img')) e.target.remove();
+    }, true);
     list.addEventListener('mousedown', (e) => {
         if (e.target.closest('[data-option]')) e.preventDefault();
     });

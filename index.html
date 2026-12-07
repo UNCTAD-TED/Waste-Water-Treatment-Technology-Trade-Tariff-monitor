@@ -89,13 +89,16 @@
 
     <div id="explorer-controls" role="group" aria-label="Explorer controls">
         <div class="equipment-control">
-            <label for="product-select">Equipment</label>
-            <select id="product-select" class="tb-sel"></select>
+            <select id="product-select" class="tb-sel" aria-label="Equipment"></select>
         </div>
         <div class="scope-control">
             <button id="scope-toggle" type="button" class="btn-line" aria-controls="scope-popover" aria-expanded="false" aria-labelledby="scope-control-label scope-value">
                 <span class="visually-hidden" id="scope-control-label">Location</span>
-                <span id="scope-value">World</span>
+                <span class="scope-selection">
+                    <svg id="scope-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+                    <img id="scope-flag" class="hidden" alt="">
+                    <span id="scope-value">World</span>
+                </span>
                 <svg class="tb-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
             </button>
             <div id="scope-popover" class="hidden">
@@ -113,6 +116,8 @@
             <!-- Top of the stage: what is shown (left) and the view (right), laid on the map or the chart -->
             <div class="stage-top">
                 <div class="stage-l">
+                    <div id="desktop-equipment" class="desktop-picker"></div>
+                    <div class="map-layer-controls">
                     <div class="tb-fld lens-fld">
                         <div class="tb-seg" id="lens-group" role="group" aria-label="What the map shows">
                             <button class="lens-btn btn-toggle" data-lens="tariffs" title="Each economy coloured by its MFN tariff on the selected goods">Tariffs</button>
@@ -134,6 +139,7 @@
                             <button class="dir-btn btn-toggle" data-dir="imp" title="Where the selected economy's imports come from">Imports</button>
                             <button class="dir-btn btn-toggle" data-dir="exp" title="Where the selected economy's exports go">Exports</button>
                         </div>
+                    </div>
                     </div>
                     <div class="tb-fld sub-fld" id="race-opts">
                         <div class="tb-seg" id="race-who" role="group" aria-label="Who is ranked">
@@ -192,7 +198,10 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
                     </button>
                 </div>
-                <div id="view-hint">Scroll to zoom &middot; drag to pan</div>
+                <button id="view-hint" type="button" aria-expanded="true" aria-controls="view-hint-text" aria-label="Hide map navigation hint">
+                    <span id="view-hint-text">Scroll to zoom &middot; drag to pan</span>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg>
+                </button>
                 <div id="tooltip" role="tooltip"></div>
             </div>
 
@@ -214,6 +223,7 @@
             <div class="panel-header">
                 <div class="panel-country-name-row">
                     <h2 id="panel-country-name">—</h2>
+                    <div id="desktop-location" class="desktop-picker"></div>
                     <button id="panel-close-btn" class="btn-close" type="button" title="Back to the world (Esc)" aria-label="Close the economy">
                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>

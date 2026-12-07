@@ -11,7 +11,9 @@
   padding: 8px 20px;
   background: #fff;
   border-bottom: 1px solid @ungrey-border;
+}
 
+#explorer-controls, .desktop-picker {
   .equipment-control {
     display: flex;
     align-items: center;
@@ -45,8 +47,11 @@
     border-radius: 5px;
     background: @unblue-bg-alt;
     &:hover, &[aria-expanded="true"] { border-color: @unblue; text-decoration: none; }
-    &[aria-expanded="true"] svg { transform: rotate(180deg); }
+    &[aria-expanded="true"] .tb-chev { transform: rotate(180deg); }
   }
+  .scope-selection { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  #scope-globe, #scope-flag { flex: none; width: 1em; height: 1em; }
+  #scope-flag { width: 1.1em; object-fit: contain; }
   #scope-value { overflow: hidden; text-overflow: ellipsis; }
   #scope-popover {
     position: absolute;
@@ -92,7 +97,8 @@
     position: static;
     width: auto;
     max-height: min(370px, 49dvh);
-    padding: 5px 6px 6px;
+    padding: 0 6px 6px;
+    isolation: isolate;
     border-radius: 0 0 8px 8px;
     box-shadow: none;
     .scope-group {
@@ -102,7 +108,8 @@
       background: none;
       > div {
         position: sticky;
-        top: -5px;
+        top: 0;
+        z-index: 2;
         padding: 7px 8px;
         border-radius: 4px;
         background: @unblue-bg-alt;
@@ -118,6 +125,12 @@
       border-radius: 4px;
       scroll-margin-top: 32px;
       small { flex: none; }
+      .scope-option-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .scope-option-icon {
+        position: relative; display: grid; place-items: center; flex: 0 0 18px; height: 16px;
+        svg { width: 15px; height: 15px; color: @ungrey-text; }
+        img { position: absolute; width: 18px; max-height: 14px; object-fit: contain; background: #fff; }
+      }
       &[aria-current="true"] {
         color: @unblue-dark;
         font-weight: 600;
@@ -125,12 +138,14 @@
       }
     }
   }
+}
+
+#explorer-controls {
   @media (max-width: (@bp-md - 1px)) {
     gap: 6px;
     padding: 6px 10px;
     .equipment-control {
       flex: none;
-      > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .tb-sel { width: clamp(146px, 49vw, 216px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
     }
     .scope-control {
@@ -142,14 +157,19 @@
   }
 }
 
-#explorer-controls #product-select {
-  background-color: @unblue-bg-alt;
+#product-select {
+  background-color: #fff;
+  border: 1px solid @ungrey-border;
+  border-radius: 6px;
   color: @unblue-dark;
-  font-weight: 600;
+  font-weight: 500;
+  min-height: 36px;
+  max-inline-size: min(40ch, 48vw);
+  padding-inline-start: 11px;
 }
 
 @supports (appearance: base-select) {
-  #explorer-controls #product-select {
+  #product-select, #m-product-select {
     &::picker(select) { min-width: min(320px, calc(100vw - 20px)); }
     optgroup > legend {
       width: 100%;
@@ -157,10 +177,57 @@
       padding: 10px 8px 5px;
       border-top: 1px solid @rule-soft;
       color: @unblue-dark;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
     }
+    .equipment-option-detail { font-size: inherit; font-weight: 700; }
   }
+  #product-select {
+    button, selectedcontent { min-inline-size: 0; }
+    selectedcontent { display: block; max-inline-size: 35ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    option, option:checked { font-weight: 500; }
+  }
+}
+
+.desktop-picker:empty { display: none; }
+@media (min-width: @bp-md) {
+  #explorer-controls { display: none; }
+  .stage-top #tab-group { min-height: 36px; }
+  .stage-top #desktop-equipment {
+    padding: 0;
+    background: none;
+    .tb-sel { min-height: 36px; }
+  }
+  #insight-panel .panel-header:has(#desktop-location .scope-control) {
+    padding-top: 6px;
+  }
+  #insight-panel .panel-country-name-row {
+    min-height: 36px;
+  }
+  #insight-panel #panel-country-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #desktop-location .scope-control { width: 100%; }
+  #desktop-location #scope-toggle {
+    justify-content: flex-start;
+    min-height: 36px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 8px;
+    border: 1px solid @ungrey-border;
+    background: transparent;
+    font-size: 16px;
+    white-space: normal;
+    text-align: left;
+    svg { flex: none; }
+  }
+  #desktop-location #scope-toggle[data-world] { font-size: 16px; }
+  #desktop-location #scope-popover { left: 0; right: auto; width: min(322px, calc(100% + 28px)); }
+  .map-area .view { padding-top: 88px; }
 }
 
 // Data inks shared by the story and map legends.

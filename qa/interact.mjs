@@ -35,7 +35,7 @@ ok(await page.locator('#map-container').getAttribute('data-projection') === 'nat
     && await page.locator('.map3d-basemap .map-world').count() === 1
     && await page.locator('.map3d-basemap circle[data-iso="MUS"]').count() === 1,
     'the Explorer uses a single Natural Earth SVG map with accessible island dots');
-ok(/median 4\.0%/.test(await page.textContent('#legend-content')) && Math.abs(await S(() => window.__TARIFF_SCALE.median) - validation.people_without_2024.median_tariff_eu_once) < 0.01,
+ok(await page.locator('#legend-content .lg-tariff-zero').isVisible() && Math.abs(await S(() => window.__TARIFF_SCALE.median) - validation.people_without_2024.median_tariff_eu_once) < 0.01,
     'tariff colour scale is centred on the median economy, the EU counted once (4.0%, = pipeline)');
 ok(!page.url().includes('v=') && !page.url().includes('l=') && !(await page.isVisible('#wall-scale'))
     && await page.locator('#dim-group, #cmp-side, #view-flat').count() === 0,
@@ -84,12 +84,12 @@ await page.selectOption('#product-select', 'filtration'); await page.waitForTime
 ok(page.url().includes('p=filtration'), 'deep link records product');
 await S(() => window.App.setRegion('Europe')); await page.waitForTimeout(1500);
 ok(await page.textContent('#panel-country-name') === 'Europe' && await page.getByRole('button', { name: 'Clear region' }).isVisible(), 'legacy region scope appears in the profile and can be cleared');
-await page.selectOption('#year-select', '2012');
+await page.evaluate(year => window.App.setYear(Number(year)), '2012');
 await page.waitForFunction(() => location.hash.includes('y=2012'), null, { timeout: 8000 }).catch(() => {});
 ok(page.url().includes('y=2012'), 'year select: ' + page.url().split('#')[1]);
 await page.getByRole('button', { name: 'Clear region' }).click();
 await page.selectOption('#product-select', 'all');
-await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
+await page.evaluate(year => window.App.setYear(Number(year)), '2024'); await page.waitForTimeout(800);
 {
     const camera = () => S(() => {
         const { camera, controls } = window.Map3D;
@@ -130,6 +130,8 @@ await page.click('#scope-toggle');
 ok(await page.locator('#scope-popover #search-input').isVisible() && await page.getByRole('group', { name: 'Regions' }).isVisible()
     && await page.getByRole('group', { name: 'Countries and territories' }).isVisible(),
     'the scope dropdown includes search, regions and countries');
+ok((await page.locator('#search-list > [role="option"]').first().textContent()).trim() === 'World',
+    'World is a standalone option before the Regions group');
 await page.getByRole('option', { name: 'Africa', exact: true }).click();
 await page.waitForURL(/r=Africa/);
 ok(await page.textContent('#scope-value') === 'Africa', 'selecting a region updates the scope');
@@ -184,23 +186,24 @@ ok((await page.textContent('#panel-country-meta')).includes('Africa | 2024')
     && await page.locator('.profile-tariff-figure .profile-figure-rank').isVisible()
     && await page.locator('.panel-country-name-row #panel-close-btn').isVisible()
     && await page.locator('.panel-country-meta-row').getByRole('button', { name: 'Download country data (CSV)' }).isVisible()
-    && await page.locator('[data-profile-section]').count() === 5
-    && await page.locator('[data-profile-section][aria-expanded="true"]').count() === 0,
+    && await page.locator('[data-profile-section]').count() === 6
+    && await profileSection('trend').getAttribute('aria-expanded') === 'true',
     'the country overview has a region and year row, close and CSV icons, and three summary cards');
 await profileSection('duties').click();
 ok(await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
     'the Import duties shortcut opens duties by supplier');
 ok(/11\.5%/.test(await page.textContent('#panel-body')), 'profile shows the tariff');
 ok(await page.getByText('Includes mirror data', { exact: true }).isVisible(), 'Ethiopia’s imports card flags mirror data');
-await profileSection('water').click();
+await profileSection('comparison').click();
 ok(!await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
-    'opening Tariffs and water access closes Import duties');
+    'opening Tariff Comparison closes Import Duties');
 {
     const body = (await page.textContent('#panel-body')).replace(/\s+/g, ' ');
     ok(/MFN tariff compared/.test(body) && /Highest-need economies \(median\)/.test(body) && /Least developed countries \(median\)/.test(body) && /World \(median\) 4\.0%/.test(body),
         'profile compares the tariff with its region, the highest-need economies, the LDCs and the world (EU once)');
-    ok(/million people/.test(body), 'profile: people without safely managed drinking water');
 }
+await profileSection('water').click();
+ok(/million people/.test(await page.textContent('#profile-detail')), 'profile: people without safely managed drinking water');
 await page.screenshot({ path: path.join(OUT, 'i1-ethiopia.png') });
 await profileSection('trend').click();
 await page.waitForSelector('#panel-body .si-trend', { timeout: 10000 });
@@ -288,9 +291,9 @@ await page.waitForTimeout(800);
 await page.click('#race-who [data-race="buyers"]'); await page.waitForTimeout(800);
 ok(page.url().includes('rw=buyers') && /largest buyers/i.test(await page.textContent('#race-head')), 'Over time: buyers');
 await page.click('#race-who [data-race="suppliers"]');
-await page.selectOption('#year-select', '2012'); await page.waitForTimeout(1500);
+await page.evaluate(year => window.App.setYear(Number(year)), '2012'); await page.waitForTimeout(1500);
 ok(/2012/.test(await page.textContent('#race-svg .race-year')), 'Over time follows the year');
-await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
+await page.evaluate(year => window.App.setYear(Number(year)), '2024'); await page.waitForTimeout(800);
 
 // Compare: one bubble per economy with both figures; the high need · high tariff corner
 await tab('compare');

@@ -6,7 +6,7 @@ import '@fontsource/inter/latin-700.css';
 import './styles/styles.less';
 import './styles/wwt.less';
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffColor, tariffMapColor, fmtUSD, fmtPct } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
 import { RegionConfig } from './regions.js';
@@ -17,7 +17,7 @@ import { METHODOLOGY_HTML } from './methodology.js';
 import { downloadMapPNG } from './snapshot.js';
 import { Timeline } from './timeline.js';
 import { Story } from './story.js';
-import { initSearch } from './search.js';
+import { countryFlagUrl, initSearch } from './search.js';
 import { Race } from './views/race.js';
 import { Compare } from './views/compare.js';
 
@@ -73,6 +73,19 @@ const App = {
             popover: $('scope-popover'),
             selected: () => STATE.focusedIso || STATE.region,
         });
+        const mobileControls = $('explorer-controls');
+        const equipment = mobileControls.querySelector('.equipment-control');
+        const locationControl = mobileControls.querySelector('.scope-control');
+        const phone = window.matchMedia('(max-width: 767px)');
+        const placeControls = () => {
+            if (phone.matches) mobileControls.append(equipment, locationControl);
+            else {
+                $('desktop-equipment').append(equipment);
+                $('desktop-location').append(locationControl);
+            }
+        };
+        placeControls();
+        phone.addEventListener('change', placeControls);
 
         const link = DeepLink.read();
         Map3D.setMode(STATE.view, false);
@@ -103,6 +116,17 @@ const App = {
             $(id).innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
         }
         const { hs, groups } = STATE.products;
+        const equipmentOption = (label, value) => {
+            const option = new Option(label, value);
+            const suffix = label.match(/ \(HS \d{6}\)$/)?.[0];
+            if (suffix) {
+                const bracket = document.createElement('strong');
+                bracket.className = 'equipment-option-detail';
+                bracket.textContent = suffix;
+                option.replaceChildren(label.slice(0, -suffix.length), bracket);
+            }
+            return option;
+        };
         const groupOptions = (label, options) => {
             const group = document.createElement('optgroup');
             group.label = label;
@@ -112,17 +136,32 @@ const App = {
             return group;
         };
         const equipment = [
-            new Option(`All equipment (${hs.length} goods)`, 'all'),
-            groupOptions('Select a group', groups.map(group => new Option(`${group.label} (${group.codes.length} goods)`, group.id))),
-            ...groups.map(group => groupOptions(`${group.label} · individual goods`,
-                group.codes.map(code => new Option(Data.productLabel(code), code)))),
+            equipmentOption(`All equipment (${hs.length} goods)`, 'all'),
+            groupOptions('Select a Group', groups.map(group => equipmentOption(`${group.label} (${group.codes.length} goods)`, group.id))),
+            ...groups.map(group => groupOptions(group.label,
+                group.codes.map(code => equipmentOption(Data.productLabel(code), code)))),
         ];
-        $('product-select').replaceChildren(...equipment);
+        const trigger = document.createElement('button');
+        trigger.append(document.createElement('selectedcontent'));
+        $('product-select').replaceChildren(trigger, ...equipment);
         $('m-product-select').replaceChildren(...equipment.map(option => option.cloneNode(true)));
     },
 
     _syncControls() {
         $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
+        $('scope-toggle').toggleAttribute('data-world', !STATE.focusedIso && STATE.region === 'Global');
+        const flag = $('scope-flag');
+        const flagUrl = countryFlagUrl(STATE.focusedIso);
+        if (flag.getAttribute('src') !== flagUrl) {
+            const showFlag = (show) => {
+                flag.classList.toggle('hidden', !show);
+                $('scope-globe').classList.toggle('hidden', show);
+            };
+            showFlag(false);
+            flag.onload = () => showFlag(true);
+            if (flagUrl) flag.src = flagUrl;
+            else flag.removeAttribute('src');
+        }
         for (const id of ['year-select', 'm-year-select']) $(id).value = STATE.year;
         for (const id of ['product-select', 'm-product-select']) $(id).value = STATE.product;
         const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {
@@ -148,6 +187,25 @@ const App = {
     },
 
     _bindControls() {
+        const hint = $('view-hint');
+        const setHintOpen = (open) => {
+            hint.setAttribute('aria-expanded', String(open));
+            hint.setAttribute('aria-label', open ? 'Hide map navigation hint' : 'Show map navigation hint');
+            $('view-hint-text').hidden = !open;
+        };
+        let hintTimer;
+        const hintObserver = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            hintObserver.disconnect();
+            hintTimer = setTimeout(() => setHintOpen(false), 10000);
+        });
+        hintObserver.observe(hint);
+        hint.addEventListener('click', () => {
+            hintObserver.disconnect();
+            clearTimeout(hintTimer);
+            setHintOpen(hint.getAttribute('aria-expanded') !== 'true');
+        });
+
         const onYear = (e) => this.setYear(+e.target.value);
         $('year-select').addEventListener('change', onYear);
         $('m-year-select').addEventListener('change', onYear);
@@ -429,9 +487,8 @@ const App = {
                 <div class="lg-row">${lbl('0%')}<span class="lg-ramp">${needStops}</span>${lbl('100%')}${noData}</div>
             </div>`;
         const wallGrad = `linear-gradient(90deg, ${t.colors.map((c, i) => `${c} ${ts.domain[i] / t.cap * 100}%`).join(', ')})`;
-        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Pale peach shows lower tariffs and deeper red shows higher tariffs.`;
-        const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
-                <span class="lg-scale-lbl lg-tariff-median">median ${fmtPct(ts.median)}</span>`;
+        const tariffScaleNote = 'Green marks exactly 0%. Positive rates go from pale peach to deep red.';
+        const tariffRow = `${lbl('0%', 'Exactly zero tariff')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-tariff-zero" style="background:${tariffMapColor(0)}"></span><span class="lg-wall" style="background:${wallGrad}"></span></span>${lbl(`${t.cap}%+`)}`;
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
         const L = STATE.lens;
         let html;

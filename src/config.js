@@ -117,6 +117,14 @@ export const fmtUSD = (v) => {
     if (a >= 1e3) return s + '$' + sig3(a / 1e3) + 'K';
     return s + '$' + d3.format(',.0f')(a);
 };
+
+export function tradeYoY(current, previous) {
+    if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+    const pct = Math.round((current / previous - 1) * 1000) / 10;
+    const direction = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+    const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+    return { label: `${sign}${Math.abs(pct).toFixed(1)}%`, direction };
+}
 export const fmtPct = (v, digits = 1) => (v == null || isNaN(v)) ? '—' : d3.format(`.${digits}f`)(v) + '%';
 
 export const STATE = {
@@ -171,3 +179,4 @@ export const TARIFF_SCALE = {
 };
 TARIFF_SCALE.set(3.5);
 export const tariffColor = (v) => TARIFF_SCALE._scale(v);
+export const tariffMapColor = (v) => v === 0 ? '#c3ddcf' : tariffColor(v);

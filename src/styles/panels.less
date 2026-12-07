@@ -23,6 +23,7 @@
       align-items: center;
       gap: 8px;
     }
+    .panel-country-meta-row { min-height: 26px; }
     #panel-country-name {
       margin: 0;
       font: 500 19px/1.22 @font-family;
@@ -43,7 +44,7 @@
   }
   // The profile CSV belongs to the selected economy.
   &.scope #panel-export-btn { display: none; }
-  &:not(.scope) .panel-header {
+  .panel-header {
     margin-inline: 16px;
     padding-inline: 0;
     padding-bottom: 9px;
@@ -57,7 +58,7 @@
     &::-webkit-scrollbar { width: 4px; }
     &::-webkit-scrollbar-track { background: transparent; }
   }
-  &:not(.scope) #panel-body { padding-top: 10px; }
+  #panel-body { padding-top: 10px; }
 
   .profile-summary {
     h3 { font: 500 13px/1.25 @font-family; }

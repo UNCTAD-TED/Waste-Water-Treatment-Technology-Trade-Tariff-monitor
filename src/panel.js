@@ -1,7 +1,7 @@
 // The profile (right): the world or the region in scope when no economy is selected, else the selected economy.
 // Always on screen on a desktop; a sheet on a phone.
 import * as d3 from 'd3';
-import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from './config.js';
+import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct, tradeYoY } from './config.js';
 import { Data } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,11 +11,12 @@ const tariffBar = (value, max) => value == null ? '<span class="gb-na">n/a</span
     : `<span class="gb-bar" style="width:${(value / max * 100).toFixed(1)}%;background:${tariffColor(value)}"></span><span class="gb-val">${fmtPct(value)}</span>`;
 
 const profileSections = [
-    { id: 'trend', label: 'Imports &amp; exports', hint: 'Annual trade', icon: 'M3 17l5-5 4 3 7-8m-5 0h5v5' },
-    { id: 'technology', label: 'MFN by technology', hint: 'Tariff rates by group', icon: 'M4 6h16M4 12h11M4 18h7' },
-    { id: 'hs', label: 'HS trade details', hint: 'Product-level data', icon: 'M7 4h10l3 3v13H4V4h3Zm0 5h10m-10 4h10m-10 4h6' },
-    { id: 'duties', label: 'Import duties', hint: 'Estimates by supplier', icon: 'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Zm4 7h6m-6 4h6' },
-    { id: 'water', label: 'Tariffs and water access', hint: 'Country rankings and benchmarks', icon: 'M12 3c-2 3-6 7-6 11a6 6 0 0 0 12 0c0-4-4-8-6-11Z' },
+    { id: 'trend', label: 'Annual Trade', icon: 'M3 17l5-5 4 3 7-8m-5 0h5v5' },
+    { id: 'comparison', label: 'Tariff Comparison', icon: 'M5 19V9m7 10V5m7 14V12' },
+    { id: 'technology', label: 'MFN by Technology', icon: 'M4 6h16M4 12h11M4 18h7' },
+    { id: 'water', label: 'Safe Water Access', icon: 'M12 3c-2 3-6 7-6 11a6 6 0 0 0 12 0c0-4-4-8-6-11Z' },
+    { id: 'hs', label: 'Product Level Data (HS)', icon: 'M7 4h10l3 3v13H4V4h3Zm0 5h10m-10 4h10m-10 4h6' },
+    { id: 'duties', label: 'Import Duties', icon: 'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Zm4 7h6m-6 4h6' },
 ];
 
 export const Panel = {
@@ -52,7 +53,7 @@ export const Panel = {
     render(iso) {
         const body = $('panel-body');
         const activeShortcut = document.activeElement?.dataset.profileSection;
-        if (this.iso !== iso) { this.section = null; body.scrollTop = 0; }
+        if (this.iso !== iso) { this.section = iso ? 'trend' : null; body.scrollTop = 0; }
         this.iso = iso;
         $('insight-panel').classList.toggle('scope', !iso);
         const close = $('panel-close-btn');
@@ -71,12 +72,13 @@ export const Panel = {
         const people = Data.peopleWithout(iso);
         const mirror = STATE.year === CONFIG.defaultYear && tot?.imp ? c.mirror : null;
         this.profile = { iso, c, w, idx, mfn, tot, people, mirror };
-        body.innerHTML = `${this._tradeCards(tot, mirror)}${this._tariffFigure(iso, mfn)}
+        const previousTrade = Data.trendOf(iso, idx)?.find(row => row.y === STATE.year - 1);
+        body.innerHTML = `${this._tradeCards(tot, mirror, previousTrade)}${this._tariffFigure(iso, mfn)}
             <div class="profile-shortcuts" role="group" aria-label="Country profile sections">
-                ${profileSections.map(({ id, label, hint, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
+                ${profileSections.map(({ id, label, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
                     id="profile-shortcut-${id}" aria-controls="profile-detail" aria-expanded="false">
                     <svg class="profile-shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>
-                    <span><span class="profile-shortcut-label">${label}</span><span class="profile-shortcut-hint">${hint}</span></span>
+                    <span class="profile-shortcut-label">${label}</span>
                     <span class="profile-shortcut-chevron" aria-hidden="true"></span>
                 </button>`).join('')}
             </div>
@@ -86,7 +88,7 @@ export const Panel = {
     },
 
     renderDetail() {
-        const { iso, idx, tot, mirror } = this.profile;
+        const { iso, idx, tot, mirror, mfn } = this.profile;
         const detail = $('profile-detail');
         for (const button of $('panel-body').querySelectorAll('[data-profile-section]')) {
             button.setAttribute('aria-expanded', String(button.dataset.profileSection === this.section));
@@ -99,7 +101,8 @@ export const Panel = {
             technology: () => this._groupBars(iso),
             hs: () => this._hsTable(iso),
             duties: () => this._importDuties(iso, tot),
-            water: () => this._tariffsAndWater(this.profile),
+            comparison: () => this._compare(iso, mfn),
+            water: () => this._waterAccess(this.profile),
         };
         detail.innerHTML = contents[this.section]() || '<p class="si-note">No data available for this selection.</p>';
     },
@@ -108,7 +111,7 @@ export const Panel = {
     renderScope() {
         const where = STATE.region === 'Global' ? 'World' : STATE.region;
         $('panel-country-name').textContent = where;
-        $('panel-country-meta').textContent = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
+        $('panel-country-meta').textContent = STATE.year;
         const flows = STATE.allFlows.filter(d => Data.inScope(d.importer) && (STATE.region === 'Global' || Data.inScope(d.exporter)));
         const imp = d3.sum(flows, d => d.value);
         const tot = STATE.region === 'Global' ? Data.importerTotals() : Data.importerStats(flows);
@@ -119,19 +122,25 @@ export const Panel = {
         const tariffs = Object.entries(STATE.tariffView).filter(([iso]) => Data.inScope(iso)).sort((a, b) => b[1].value - a[1].value);
         const exp = d3.rollups(flows, v => d3.sum(v, d => d.value), d => d.exporter).sort((a, b) => b[1] - a[1]);
         const waterIn = Object.keys(STATE.water).filter(iso => Data.inScope(iso));
-        let html = this._summary(`Trade in ${STATE.year}`, [
+        const medianCard = {
+            cls: 'hi', id: 'panel-median-tariff',
+            value: fmtPct(d3.median(Data.units(tariffs.map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff)),
+            label: 'Overall median MFN tariff', sub: 'Latest available rates · EU counted once',
+        };
+        const cards = [
             { cls: 'imports', value: fmtUSD(imp), label: 'Imports', sub: STATE.region === 'Global' ? 'All partners' : `Within ${where}` },
             { cls: 'duty', value: covered ? `$${(duty / covered * 100).toFixed(2)}` : '—', label: 'Estimated duty per $100 imported',
                 sub: 'Imports covered by tariff data' },
-            { cls: 'duty fact-wide', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated import duties at MFN rates',
+            { cls: 'duty profile-card-wide', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated import duties at MFN rates',
                 sub: duty > 0 ? `<span id="panel-duty-high">${fmtUSD(highDuty)}</span> (${Math.round(highDuty / duty * 100)}%) in the highest-need economies` : '' },
-        ]);
-        html += this._summary('Tariffs and water access', [
-            { cls: 'hi', id: 'panel-median-tariff', value: fmtPct(d3.median(Data.units(tariffs.map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff)),
-                label: 'Overall median MFN tariff', sub: 'Latest available rates · EU counted once' },
+            medianCard,
             { cls: 'need', value: fmtPeople(Data.peopleWithoutSum(waterIn)), label: 'People without safely managed drinking water',
                 sub: '2024 estimate · WHO/UNICEF JMP' },
-        ], this._needComparison());
+        ];
+        const isWorld = STATE.region === 'Global';
+        const comparison = this._needComparison(isWorld);
+        let html = isWorld ? comparison + this._metricCards(cards)
+            : this._metricCards(cards) + (comparison ? `<section class="profile-summary">${comparison}</section>` : '');
         const list = (title, rows, fmt, color) => `<div class="si-section"><div class="si-label">${title}</div><div class="si-partners">
             ${rows.slice(0, 6).map(([iso, v], i) => `<div class="si-partner-row row rank" data-iso="${iso}" role="button" tabindex="0" style="--c:${color}" title="Open ${Data.name(iso)}">
                 <span class="bar"><i style="width:${(v / rows[0][1] * 100).toFixed(1)}%"></i></span>
@@ -148,9 +157,27 @@ export const Panel = {
         return `<section class="profile-summary"><h3>${title}</h3>${this._facts(items)}${detail}</section>`;
     },
 
-    _needComparison() {
+    _needComparison(featured) {
         const q = Data.needTariffQuartiles();
         if (!q) return '';
+        if (featured) {
+            const max = Math.max(q.highMedian, q.lowMedian, 1);
+            const row = (id, caption, value, tone) => `<div class="profile-compare-row ${tone}">
+                <span>${caption}</span>
+                <div class="profile-compare-meter"><span aria-hidden="true" style="--bar-share:${value / max}"></span>
+                    <strong id="${id}">${fmtPct(value)}</strong></div>
+            </div>`;
+            return `<section class="profile-comparison profile-comparison-featured">
+                ${q.lowMedian > 0.05 && q.highMedian > q.lowMedian ? `<div class="profile-compare-ratio">
+                    <strong id="panel-tariff-gap">${(q.highMedian / q.lowMedian).toFixed(1)}×</strong><span>as high</span></div>` : ''}
+                <div class="profile-compare-detail">
+                    <h3 class="profile-comparison-label">Median MFN tariffs</h3>
+                    <div class="profile-comparison-note">By access to safely managed drinking water</div>
+                    ${row('panel-need-high', 'Lowest-access quarter', q.highMedian, 'low-access')}
+                    ${row('panel-need-low', 'Highest-access quarter', q.lowMedian, 'high-access')}
+                </div>
+            </section>`;
+        }
         const ratio = q.lowMedian > 0.05 && q.highMedian > q.lowMedian
             ? ` · <span id="panel-tariff-gap">${(q.highMedian / q.lowMedian).toFixed(1)}×</span> as high` : '';
         return `<div class="profile-comparison">
@@ -181,7 +208,7 @@ export const Panel = {
         </section>`;
     },
 
-    _tariffsAndWater({ iso, c, w, mfn, people }) {
+    _waterAccess({ c, w, mfn, people }) {
         const rank = rankOf(Object.values(STATE.water).map(v => v.without), w?.without);
         const rankLabel = rank ? `${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)} largest gap of ${rank.total} economies worldwide` : '';
         const q = Data.needTariffQuartiles();
@@ -192,11 +219,10 @@ export const Panel = {
         }
         const groups = [c.dev ? (c.dev === 'north' ? 'Developed' : 'Developing') : '', c.ldc ? 'Least developed country' : '',
             c.sids ? 'Small island developing state' : ''].filter(Boolean);
-        return this._summary('Tariffs and water access', [
+        return this._summary('Safe Water Access', [
             { cls: 'need fact-wide', value: w ? fmtPct(w.without) : '—', label: 'Without safely managed drinking water',
                 sub: w ? `${people != null ? `${fmtPeople(people)} people · ` : ''}WHO/UNICEF JMP ${w.year || 2024}` : 'WHO/UNICEF JMP has no estimate' },
         ], `${rankLabel || tag ? `<div class="profile-need-rank">${rankLabel}${tag}</div>` : ''}`) +
-            this._compare(iso, mfn) +
             (groups.length ? `<p class="si-note">${groups.join(' · ')}</p>` : '');
     },
 
@@ -247,18 +273,24 @@ export const Panel = {
         </div>`;
     },
 
-    _tradeCards(tot, mirror) {
-        return `<div class="profile-trade-cards">
-            <section class="profile-summary profile-trade-card imports">
-                <h3>Imports</h3>
-                <div class="profile-figure-value">${tot ? fmtUSD(tot.imp) : '—'}</div>
-                ${mirror >= 0.1 ? '<span class="profile-trade-note">Includes mirror data</span>' : ''}
-            </section>
-            <section class="profile-summary profile-trade-card exports">
-                <h3>Exports</h3>
-                <div class="profile-figure-value">${tot ? fmtUSD(tot.exp) : '—'}</div>
-            </section>
-        </div>`;
+    _tradeCards(tot, mirror, previousTrade) {
+        return this._metricCards([
+            { cls: 'imports', label: 'Imports', value: tot ? fmtUSD(tot.imp) : '—',
+                change: tradeYoY(tot?.imp, previousTrade?.imp), sub: mirror >= 0.1 ? 'Includes mirror data' : '' },
+            { cls: 'exports', label: 'Exports', value: tot ? fmtUSD(tot.exp) : '—', change: tradeYoY(tot?.exp, previousTrade?.exp) },
+        ]);
+    },
+
+    _metricCards(items) {
+        return `<div class="profile-trade-cards">${items.map(({ cls, label, value, id, sub, change }) => `
+            <section class="profile-summary profile-trade-card ${cls}">
+                <h3>${label}</h3>
+                <div class="profile-metric-line">
+                    <div class="profile-figure-value"${id ? ` id="${id}"` : ''}>${value}</div>
+                    ${change ? `<span class="profile-trade-note" title="Year over year">(<strong class="profile-yoy ${change.direction}">${change.label}</strong>) YoY</span>` : ''}
+                </div>
+                ${sub ? `<span class="profile-trade-note">${sub}</span>` : ''}
+            </section>`).join('')}</div>`;
     },
 
     _trend(iso, idx, mirror) {

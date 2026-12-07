@@ -157,7 +157,7 @@ main {
 
 // Themed pickers in the explorer and timeline
 @supports (appearance: base-select) {
-  #explorer-controls #product-select, #timeline #year-select {
+  #product-select, #timeline #year-select {
     &, &::picker(select) { appearance: base-select; }
     background-image: none;
     padding-inline-end: 9px;
@@ -201,5 +201,4 @@ main {
       &::checkmark { color: @unblue-dark; }
     }
   }
-  #timeline #year-select { display: inline-flex; align-items: center; gap: 7px; }
 }

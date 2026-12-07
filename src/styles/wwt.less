@@ -11,6 +11,10 @@
   .stage-l { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; pointer-events: none; }
   .stage-l > * { pointer-events: auto; }
   .stage-l > *, .stage-r { background: @veil; border-radius: @radius-ui; padding: 0 4px; }
+  .stage-l > .map-layer-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    max-width: 100%; padding: 4px; border: 1px solid @rule-soft; border-radius: 8px;
+  }
   .stage-r .tab-btn {
     border-radius: 5px;
     &:hover { background: @unblue-bg; }
@@ -22,10 +26,10 @@
     &.active { background-size: calc(100% - 14px) 2px; } } }
   #lens-group {
     flex-wrap: nowrap;
-    .lens-btn + .lens-btn { position: relative; }
-    .lens-btn + .lens-btn::before {
-      content: ''; position: absolute; left: -1px; top: 28%; bottom: 28%; border-left: 1px solid @ungrey-border;
-    }
+    gap: 2px; padding: 0;
+    .lens-btn { background: none; border-radius: 5px; padding: 5px 8px; }
+    .lens-btn:hover { background: @unblue-bg; }
+    .lens-btn.active { background: #e0f0e9; color: #123b34; }
   }
 }
 // each option row only where it applies
@@ -34,22 +38,22 @@ body.tab-map.lens-flows #flows-opts,
 body.tab-map.has-focus #flows-opts { display: flex; }
 body:not(.has-focus) #dir-group { display: none; }
 body.tab-map.has-focus #flows-opts {
-  margin-top: 4px; padding: 0; background: transparent;
+  margin: 0; padding: 0; background: transparent;
 }
 .stage-top #dir-group {
   position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0; width: auto; overflow: visible; padding: 3px;
-  background: #e1e8ef; border: 1px solid #c5d0dc; border-radius: 9px;
+  background: #e7efeb; border: 1px solid #cfddd6; border-radius: 7px;
   &::before {
     content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px;
-    width: calc(50% - 3px); background: #fff; border-radius: 6px;
-    box-shadow: 0 1px 3px rgb(34 55 77 / 20%); transition: transform 160ms ease;
+    width: calc(50% - 3px); background: #256550; border-radius: 4px;
+    transition: transform 160ms ease;
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
   &:has([data-dir="exp"].active)::before { transform: translateX(100%); }
   .dir-btn {
-    padding: 6px 13px; background: transparent; border-radius: 6px; color: @ungrey-text;
-    &.active { color: @unblue-dark; }
+    padding: 4px 9px; background: transparent; border-radius: 4px; color: @ungrey-text;
+    &.active { color: #fff; }
   }
 }
 body.has-focus #into-group, body.has-focus #show-group { display: none; }
@@ -58,6 +62,20 @@ body.tab-compare #compare-opts { display: flex; }
 // colour and size wrap as two whole groups; the views keep their one line
 .stage-top { #compare-opts { flex-wrap: wrap; row-gap: 0; .tb-seg { flex-wrap: nowrap; } } .stage-r { flex-shrink: 0; } }
 body.tab-race .lens-fld, body.tab-compare .lens-fld, body.tab-products .lens-fld, body.tab-table .lens-fld { display: none; }
+body:not(.tab-map) .stage-top .stage-l > .map-layer-controls { display: none; }
+
+@media (min-width: @bp-md) {
+  .stage-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    .stage-l { display: contents; }
+    #desktop-equipment { grid-area: 1 / 1; justify-self: start; }
+    .stage-r { grid-area: 1 / 2; justify-self: end; }
+    .stage-l > .map-layer-controls { grid-area: 2 / 1 / 3 / 3; justify-self: end; justify-content: flex-end; }
+    #race-opts, #compare-opts { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+  }
+}
 
 #mapwrap.off { visibility: hidden; }
 
@@ -146,8 +164,10 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
     // Compare: colour and size on a row each, with their names (two sets of choices need to say which is which)
     #compare-opts { flex-wrap: wrap; .tb-seg { width: 100%; } .tb-cap { display: inline; flex-shrink: 0; width: 84px; padding-left: 4px; } }
   }
-  body.tab-map.has-focus #flows-opts { padding: 0 8px 6px; overflow: visible; }
-  .stage-top #dir-group .dir-btn { padding-block: 8px; }
+  .stage-top .stage-l > .map-layer-controls { width: 100%; border: 0; border-radius: 0; padding: 4px 8px; }
+  .stage-top .map-layer-controls .tb-fld { width: auto; max-width: 100%; overflow-x: auto; }
+  body.tab-map.has-focus #flows-opts { overflow: visible; }
+  .stage-top #dir-group .dir-btn { padding-block: 5px; }
   .view { padding: 90px 12px 12px; }
   body.tab-race .view { padding-top: 90px; }
   body.tab-compare .view { padding-top: 124px; }

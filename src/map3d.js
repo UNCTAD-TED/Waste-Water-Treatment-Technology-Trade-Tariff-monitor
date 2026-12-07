@@ -12,7 +12,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, tariffMapColor, TARIFF_SCALE } from './config.js';
 import { FlatBasemap } from './flat-basemap.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -25,8 +25,9 @@ const UX = 2.7064 * 1.02, UY = 1.3174 * 1.02;
 const deg = Math.PI / 180;
 const flatUnitProj = d3.geoNaturalEarth1().scale(1).translate([0, 0]).precision(0.0002);
 const [, [FLAT_HALF_W]] = d3.geoPath(flatUnitProj).bounds({ type: 'Sphere' });
-const FLAT_NORTH = flatUnitProj([0, 84])[1];
-const FLAT_SOUTH = flatUnitProj([0, -78])[1];
+// Leave room above the Arctic coast and below the southernmost islands in the map data.
+const FLAT_NORTH = flatUnitProj([0, 88])[1];
+const FLAT_SOUTH = flatUnitProj([0, -66])[1];
 const FLAT_Y = (FLAT_SOUTH + FLAT_NORTH) / 2;
 const FLAT_HALF_H = (FLAT_SOUTH - FLAT_NORTH) / 2;
 
@@ -545,7 +546,7 @@ export const Map3D = {
         if (this.groundMode === 'plain') return iso ? CONFIG.need.plain : null;
         if (this.groundMode === 'tariff') {
             const t = iso ? STATE.tariffView?.[iso]?.value : null;
-            return t != null ? tariffColor(t) : null;
+            return t != null ? (STATE.lens === 'tariffs' ? tariffMapColor(t) : tariffColor(t)) : null;
         }
         const need = iso ? STATE.water[iso]?.without : null;
         return need != null ? this.needColor(need) : null;
