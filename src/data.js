@@ -445,10 +445,10 @@ export const Data = {
     },
 
     // Duties paid by importers in the global highest-need quarter, within the current scope
-    dutyHighNeed() {
+    dutyHighNeed(flows = STATE.scopeFlows || []) {
         const q3 = this.highNeedThreshold();
         let high = 0;
-        for (const d of STATE.scopeFlows || []) if ((this.needOf(d.importer) ?? -1) >= q3) high += d.duty ?? 0;
+        for (const d of flows) if ((this.needOf(d.importer) ?? -1) >= q3) high += d.duty ?? 0;
         return high;
     },
 

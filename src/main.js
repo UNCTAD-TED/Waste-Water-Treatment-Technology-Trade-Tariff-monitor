@@ -56,7 +56,7 @@ const App = {
 
         this._bindControls();
         $('methodology-body').innerHTML = METHODOLOGY_HTML;
-        Panel.init({ onClose: () => this.focusCountry(null), onSelect: (iso) => this.focusCountry(iso) });
+        Panel.init({ onClose: () => STATE.focusedIso ? this.focusCountry(null) : this.setRegion('Global'), onSelect: (iso) => this.focusCountry(iso) });
         Timeline.init({ onYear: (y) => this.setYear(y) });
         Story.init({
             onExplore: () => this.exploreFromStory(),
@@ -97,11 +97,10 @@ const App = {
             $(id).innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
         }
         const { hs, desc, groups } = STATE.products;
-        const short = (s) => s.length > 58 ? s.slice(0, 56) + '…' : s;
-        let html = `<option value="all">All 16 water treatment goods</option>`;
+        let html = `<option value="all">All 16 goods</option>`;
         html += `<optgroup label="Technology groups">${groups.map(g => `<option value="${g.id}">${g.label}</option>`).join('')}</optgroup>`;
         for (const g of groups) {
-            html += `<optgroup label="${g.label} · HS codes">${g.codes.map(c => `<option value="${c}">${c} – ${short(desc[hs.indexOf(c)])}</option>`).join('')}</optgroup>`;
+            html += `<optgroup label="${g.label} · HS codes">${g.codes.map(c => `<option value="${c}">${c} – ${HS_SHORT[c] || desc[hs.indexOf(c)]}</option>`).join('')}</optgroup>`;
         }
         $('product-select').innerHTML = html;
         $('m-product-select').innerHTML = html;
@@ -110,7 +109,6 @@ const App = {
     _syncControls() {
         for (const id of ['year-select', 'm-year-select']) $(id).value = STATE.year;
         for (const id of ['product-select', 'm-product-select']) $(id).value = STATE.product;
-        $('region-select').value = STATE.region;
         const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {
             const a = b.dataset[key] === val;
             b.classList.toggle('active', a);
@@ -140,7 +138,6 @@ const App = {
         const onProduct = (e) => this.setProduct(e.target.value);
         $('product-select').addEventListener('change', onProduct);
         $('m-product-select').addEventListener('change', onProduct);
-        $('region-select').addEventListener('change', (e) => this.setRegion(e.target.value));
 
         const bind = (sel, fn) => document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
         bind('.tab-btn', (b) => this.setTab(b.dataset.tab));
@@ -302,8 +299,8 @@ const App = {
     },
 
     _scopeLabel() {
-        const parts = [STATE.region === 'Global' ? 'World' : STATE.region];
-        return `${parts.join(' · ')} · ${STATE.year}`;
+        const scope = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
+        return `${scope} · ${STATE.year}`;
     },
 
     // The lens decides which corridors, which circles and which ground; the story sets its own (lens 'story')
@@ -375,7 +372,6 @@ const App = {
         }
         Map3D.refreshStates();
         this.renderLegend();
-        this.renderKPIs();
         Timeline.render();
         Panel.render(STATE.focusedIso);
         this._renderView();
@@ -468,35 +464,6 @@ const App = {
         return `<span class="lg-scale-lbl">$0</span>
             <span class="lg-arcrate-wrap"><span class="lg-arcrate" style="background:${grad}"></span><span class="lg-arcmid-tick" style="left:${mid / max * 100}%"></span></span><span class="lg-scale-lbl">$${+max.toFixed(0)}+</span>
             <span class="lg-scale-lbl" title="The tick marks the world average (trade-weighted, all corridors with tariff data)">world $${mid.toFixed(2)}</span>`;
-    },
-
-    // ── KPIs ───────────────────────────────────────────────────────────
-    renderKPIs() {
-        $('kpi-scope').textContent = STATE.focusedIso ? `${Data.name(STATE.focusedIso)} (all partners)`
-            : STATE.region === 'Global' ? 'World' : STATE.region;
-        $('kpi-year').textContent = STATE.year;
-        $('kpi-duty').textContent = fmtUSD(STATE.scopeDuty || 0);
-        const nPayers = Object.values(STATE.importerStats || {}).filter(s => s.duty > 0).length;
-        // an estimate at MFN rates: an upper bound (preferences and duty exemptions are not counted)
-        $('kpi-duty-label').textContent = STATE.focusedIso ? 'est. duties on its imports (MFN)' : `est. duties (MFN) · ${nPayers} importer${nPayers === 1 ? '' : 's'}`;
-        const high = Data.dutyHighNeed();
-        $('kpi-duty-high').textContent = fmtUSD(high);
-        $('kpi-duty-high-label').textContent = STATE.scopeDuty && !STATE.focusedIso ? `${Math.round(high / STATE.scopeDuty * 100)}% of it by the highest-need economies` : 'by the highest-need economies';
-
-        const q = Data.needTariffQuartiles();
-        const hi = $('kpi-need-high'), lo = $('kpi-need-low'), gapEl = $('kpi-need-gap');
-        if (q) {
-            hi.textContent = fmtPct(q.highMedian);
-            lo.textContent = fmtPct(q.lowMedian);
-            hi.className = q.highMedian >= TARIFF_SCALE.median ? 'c-hi' : 'c-lo';
-            lo.className = q.lowMedian >= TARIFF_SCALE.median ? 'c-hi' : 'c-lo';
-            if (q.lowMedian > 0.05 && q.highMedian >= q.lowMedian) gapEl.textContent = `${(q.highMedian / q.lowMedian).toFixed(1)}×`;
-            else if (q.highMedian < q.lowMedian) gapEl.textContent = 'reversed';   // e.g. the Americas: honest, not hidden
-            else gapEl.textContent = q.highMedian > 0.05 ? 'higher' : '—';
-            gapEl.title = `Highest-need quarter median ${fmtPct(q.highMedian)} vs lowest-need quarter ${fmtPct(q.lowMedian)} (${q.n} economies${q.nEU ? `; the ${q.nEU} EU members count once` : ''})`;
-        } else {
-            [hi, lo, gapEl].forEach(el => { el.textContent = '—'; });
-        }
     },
 
     // ── Tooltip ────────────────────────────────────────────────────────

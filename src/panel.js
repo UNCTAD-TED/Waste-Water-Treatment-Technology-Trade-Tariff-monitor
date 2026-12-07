@@ -30,6 +30,10 @@ export const Panel = {
 
     render(iso) {
         $('insight-panel').classList.toggle('scope', !iso);
+        const close = $('panel-close-btn');
+        close.classList.toggle('hidden', !iso && STATE.region === 'Global');
+        close.setAttribute('aria-label', iso ? 'Close the economy' : 'Clear region');
+        close.title = iso ? 'Close the economy (Esc)' : 'Clear region';
         if (!iso) { this.renderScope(); return; }
         const c = STATE.countries[iso] || { name: iso };
         $('panel-country-name').textContent = c.name;
@@ -46,22 +50,20 @@ export const Panel = {
         const idx = Data.productIndices();
         const mfn = Data.tariffFor(iso, 'MFN', idx);
         const tot = Data.countryTotals(iso);
-        const per = Data.dutyPer100([iso]);
         const na = (txt) => `<span class="na">${txt}</span>`;
         const tcls = (t) => (t ? (t.value > TARIFF_SCALE.median ? 'hi' : 'lo') : '');
         const people = Data.peopleWithout(iso);
 
-        let html = this._facts([
-            { cls: 'need', value: w ? fmtPct(w.without) : na('no estimate'), label: 'without safely managed drinking water',
-                sub: w ? `${people != null ? `${fmtPeople(people)} people · ` : ''}urban ${fmtPct(w.urban)} · rural ${fmtPct(w.rural)}` : 'WHO/UNICEF JMP has no estimate' },
-            { cls: tcls(mfn), value: mfn ? fmtPct(mfn.value) : na('no data'), label: 'MFN tariff, simple average', sub: mfn ? `${mfn.year} · ${mfn.n} HS lines` : '' },
-            { cls: 'duty', value: tot?.duty != null ? fmtUSD(tot.duty) : na('no tariff data'), label: `est. duties at MFN rates, ${STATE.year}`, sub: tot?.imp ? `on ${fmtUSD(tot.imp)} of imports` : '' },
-            { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : na('no imports'), label: 'in duties on every $100 imported', sub: per ? `world: $${Data.worldEffectiveRate().toFixed(2)}` : '' },
+        let html = this._tradeBlock(iso, tot);
+        html += this._summary('Tariffs and water access', [
+            { cls: tcls(mfn), value: mfn ? fmtPct(mfn.value) : na('no data'), label: 'MFN tariff',
+                sub: mfn ? `World median ${fmtPct(TARIFF_SCALE.median)} · ${mfn.year} rate` : '' },
+            { cls: 'need', value: w ? fmtPct(w.without) : na('no estimate'), label: 'Without safely managed drinking water',
+                sub: w ? `${people != null ? `${fmtPeople(people)} people · ` : ''}WHO/UNICEF JMP ${w.year || 2024}` : 'WHO/UNICEF JMP has no estimate' },
         ]);
 
         html += this._rankNarrative(iso, w, mfn);
         html += this._compare(iso, mfn);
-        html += this._tradeBlock(iso, tot);
         html += this._trend(iso, idx);
         html += this._groupBars(iso);
         html += this._suppliers(iso, tot);
@@ -74,22 +76,30 @@ export const Panel = {
     renderScope() {
         const where = STATE.region === 'Global' ? 'World' : STATE.region;
         $('panel-country-name').textContent = where;
-        $('panel-country-meta').innerHTML = `<div class="tags"><span class="tag grey">${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '')}</span><span class="tag grey">${STATE.year}</span><span class="tag grey">MFN tariffs</span></div>`;
+        $('panel-country-meta').textContent = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
         const flows = STATE.allFlows.filter(d => Data.inScope(d.importer) && (STATE.region === 'Global' || Data.inScope(d.exporter)));
         const imp = d3.sum(flows, d => d.value);
-        const tot = Data.importerTotals();
-        const payers = Object.entries(tot).filter(([iso]) => Data.inScope(iso)).sort((a, b) => b[1].duty - a[1].duty);
-        const per = Data.dutyPer100(payers.map(([iso]) => iso));
+        const tot = STATE.region === 'Global' ? Data.importerTotals() : Data.importerStats(flows);
+        const payers = Object.entries(tot).sort((a, b) => b[1].duty - a[1].duty);
+        const duty = d3.sum(payers, ([, t]) => t.duty);
+        const covered = d3.sum(payers, ([, t]) => t.value);
+        const highDuty = Data.dutyHighNeed(flows);
         const tariffs = Object.entries(STATE.tariffView).filter(([iso]) => Data.inScope(iso)).sort((a, b) => b[1].value - a[1].value);
         const exp = d3.rollups(flows, v => d3.sum(v, d => d.value), d => d.exporter).sort((a, b) => b[1] - a[1]);
         const waterIn = Object.keys(STATE.water).filter(iso => Data.inScope(iso));
-        let html = this._facts([
-            { value: fmtUSD(imp), label: `imports of these goods, ${STATE.year}`, sub: STATE.region === 'Global' ? 'all partners' : `trade within ${where}` },
-            { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : '—', label: 'in duties on every $100 imported', sub: per ? `${fmtUSD(per.duty)} in all` : '' },
-            { cls: 'hi', value: fmtPct(d3.median(Data.units(tariffs.map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff)), label: 'median MFN tariff',
-                sub: `${tariffs.length} economies with data${tariffs.some(([iso]) => STATE.countries[iso]?.eu) ? ', the EU counted once' : ''}` },
-            { cls: 'need', value: fmtPeople(Data.peopleWithoutSum(waterIn)), label: 'people without safely managed drinking water', sub: `${waterIn.length} economies with an estimate (WHO/UNICEF JMP 2024)` },
+        let html = this._summary(`Trade in ${STATE.year}`, [
+            { value: fmtUSD(imp), label: 'Imports', sub: STATE.region === 'Global' ? 'All partners' : `Within ${where}` },
+            { cls: 'duty', value: covered ? `$${(duty / covered * 100).toFixed(2)}` : '—', label: 'Estimated duty per $100 imported',
+                sub: 'Imports covered by tariff data' },
+            { cls: 'duty fact-wide', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated import duties at MFN rates',
+                sub: duty > 0 ? `<span id="panel-duty-high">${fmtUSD(highDuty)}</span> (${Math.round(highDuty / duty * 100)}%) in the highest-need economies` : '' },
         ]);
+        html += this._summary('Tariffs and water access', [
+            { cls: 'hi', id: 'panel-median-tariff', value: fmtPct(d3.median(Data.units(tariffs.map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff)),
+                label: 'Overall median MFN tariff', sub: 'Latest available rates · EU counted once' },
+            { cls: 'need', value: fmtPeople(Data.peopleWithoutSum(waterIn)), label: 'People without safely managed drinking water',
+                sub: '2024 estimate · WHO/UNICEF JMP' },
+        ], this._needComparison());
         const list = (title, rows, fmt, color) => `<div class="si-section"><div class="si-label">${title}</div><div class="si-partners">
             ${rows.slice(0, 6).map(([iso, v], i) => `<div class="si-partner-row row rank" data-iso="${iso}" role="button" tabindex="0" style="--c:${color}" title="Open ${Data.name(iso)}">
                 <span class="bar"><i style="width:${(v / rows[0][1] * 100).toFixed(1)}%"></i></span>
@@ -102,10 +112,29 @@ export const Panel = {
         $('panel-body').innerHTML = html;
     },
 
+    _summary(title, items, detail = '') {
+        return `<section class="profile-summary"><h3>${title}</h3>${this._facts(items)}${detail}</section>`;
+    },
+
+    _needComparison() {
+        const q = Data.needTariffQuartiles();
+        if (!q) return '';
+        const ratio = q.lowMedian > 0.05 && q.highMedian > q.lowMedian
+            ? ` · <span id="panel-tariff-gap">${(q.highMedian / q.lowMedian).toFixed(1)}×</span> as high` : '';
+        return `<div class="profile-comparison">
+            <span class="profile-comparison-label">Median tariff by safe-water access</span>
+            <div class="profile-comparison-values">
+                <span><strong id="panel-need-high">${fmtPct(q.highMedian)}</strong> Scarcest</span>
+                <span><strong id="panel-need-low">${fmtPct(q.lowMedian)}</strong> Most available</span>
+            </div>
+            <span class="profile-comparison-note">Comparing the highest- and lowest-need quarters${ratio}</span>
+        </div>`;
+    },
+
     // Key figures: a ledger of two columns ruled by hairlines; the figure is the emphasis, its words under it
     _facts(items) {
         return `<div class="facts">${items.map(i => `<div class="fact ${i.cls || ''}">
-            <div class="v">${i.value}</div><div class="l">${i.label}</div>${i.sub ? `<div class="s">${i.sub}</div>` : ''}</div>`).join('')}</div>`;
+            <div class="v"${i.id ? ` id="${i.id}"` : ''}>${i.value}</div><div class="l">${i.label}</div>${i.sub ? `<div class="s">${i.sub}</div>` : ''}</div>`).join('')}</div>`;
     },
 
     _rankNarrative(iso, w, t) {
@@ -177,19 +206,18 @@ export const Panel = {
 
     _tradeBlock(iso, tot) {
         if (!tot) return '';
+        const per = Data.dutyPer100([iso]);
         // How much of the latest year's imports is known only from the exporters' reports (the economy did not report them)
         const mir = STATE.year === CONFIG.defaultYear ? STATE.countries[iso]?.mirror : null;
         const note = mir >= 0.1 && tot.imp
             ? `<div class="si-caveat">${mir >= 0.995 ? 'All' : `${Math.round(mir * 100)}%`} of these imports are known only from the exporters' reports
                 (mirror data, valued FOB): ${STATE.countries[iso]?.name || iso} has not reported ${mir >= 0.995 ? 'them' : 'all of them'} to UN Comtrade for ${STATE.year}.</div>` : '';
-        return `<div class="si-section">
-            <div class="si-label">Trade in ${STATE.year}</div>
-            ${this._facts([
-                { value: fmtUSD(tot.imp), label: 'imports' },
-                { value: fmtUSD(tot.exp), label: 'exports' },
-            ])}
-            ${note}
-        </div>`;
+        return this._summary(`Trade in ${STATE.year}`, [
+            { value: fmtUSD(tot.imp), label: 'Imports' },
+            { value: fmtUSD(tot.exp), label: 'Exports' },
+            { cls: 'duty', id: 'panel-duty', value: tot.duty != null ? fmtUSD(tot.duty) : '—', label: 'Estimated import duties at MFN rates' },
+            { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : '—', label: 'Estimated duty per $100 imported' },
+        ], note);
     },
 
     _trend(iso, idx) {

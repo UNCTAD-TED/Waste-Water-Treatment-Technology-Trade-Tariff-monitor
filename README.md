@@ -59,7 +59,7 @@ npm run data:treatment   # python scripts/process_treatment.py -> public/data/tr
 | `src/config.js` | Colours, `VIEW3D` tunables (camera angle, wall height, arc widths…), state |
 | `src/data.js` | Loading, product aggregation, flow filtering (SHC auto threshold), need/tariff quartiles |
 | `src/map3d.js` | Three.js scene: ground texture, tariff walls (shader), arcs, nodes, labels, picking |
-| `src/main.js` | UI wiring: lenses and views, legend (on the map), KPI strip, tooltip, animation, phone tab bar |
+| `src/main.js` | UI wiring: lenses and views, map legend, explorer controls, tooltip, animation, phone tab bar |
 | `src/panel.js` | Profile (right): the world / region in scope, or the selected economy |
 | `src/views/` | Over time (`race.js`), Compare (`compare.js`) |
 | `src/search.js` | "Find an economy" |
@@ -116,9 +116,9 @@ Each chapter can be passed on: "Copy link to this chapter" (`#story=N` opens the
 (the chapter's map with its headline, why it matters and the sources). MFN and HS are explained where they first appear (dotted underline).
 "Explore the data" opens the explorer; the explorer's **Story** button opens the story again.
 
-**Explorer.** Header (title; region, "Find an economy"; Story, Methodology, Export) · KPI strip (goods, the figures) ·
-stage (the map or a chart) | profile (right: the world or region in scope, or the selected economy) · time line (play, year) ·
-two-line footer (source and the UN map disclaimer).
+**Explorer.** Header with the title and Story, followed by Equipment, Find economy and Export.
+The profile beside the map or chart shows trade for the selected year and reference figures for tariffs and water access.
+The timeline controls the trade year. Sources and Methodology are in the footer.
 
 The stage bar holds the **views** (right: Map · Over time · Compare) and, on the map, the **lens** (left):
 

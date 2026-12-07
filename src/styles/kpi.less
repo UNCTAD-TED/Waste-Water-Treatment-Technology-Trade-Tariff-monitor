@@ -1,115 +1,83 @@
 @import 'variables.less';
 
-// ── KPI strip: goods and figure scope on the left, explorer controls on the right ──
-// Figures are large numerals with their words under them, set apart by space and a hairline between groups.
-#kpi-bar {
-  background: #fff;
-  border-bottom: 1px solid @ungrey-border;
-  padding: 6px 16px;
-  flex-shrink: 0;
+#explorer-controls {
   position: relative;
   z-index: 31;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 52px;
-}
-
-.kpi-ctx {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
   flex-shrink: 0;
-  min-width: 0;
-  .kpi-goods {
-    font-size: 14px;
-    font-weight: 700;
-    color: @ungrey-dark;
-    padding: 2px 18px 3px 0;
-    max-width: 280px;
-    text-overflow: ellipsis;
-    background-position: right 0 center;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 8px 20px;
+  background: #fff;
+  border-bottom: 1px solid @ungrey-border;
+
+  .equipment-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding-left: 10px;
+    border: 1px solid @ungrey-border;
+    border-radius: 6px;
+    color: @ungrey-text;
+    font-size: 11px;
+    font-weight: 600;
+    &:hover, &:focus-within { border-color: @unblue; }
+    .tb-sel {
+      min-width: 0;
+      max-width: min(36vw, 290px);
+      padding-left: 0;
+      border: 0;
+      text-overflow: ellipsis;
+    }
   }
-  .kpi-ctx-sub { font-size: 11px; color: @ungrey-text; white-space: nowrap; }
-  #kpi-scope { color: @ungrey-dark; font-weight: 600; }
+  .search input { width: 200px; padding-left: 31px; }
+  .search-icon {
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: @ungrey-text;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    pointer-events: none;
+  }
+  #export-btn {
+    min-height: 36px;
+    border-color: @ungrey-border;
+    background: @unblue-bg-alt;
+    &:hover, &[aria-expanded="true"] { border-color: @unblue; }
+  }
+
+  @media (max-width: (@bp-md - 1px)) {
+    gap: 6px;
+    padding: 6px 10px;
+    .equipment-control {
+      flex: none;
+      padding-left: 7px;
+      > span { display: none; }
+      .tb-sel { width: clamp(108px, 34vw, 188px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
+    }
+    .search {
+      position: static;
+      min-width: 0;
+      flex: 1 1 150px;
+      max-width: 200px;
+      input { width: 100%; padding-inline: 7px 4px; font-size: 12px; }
+      input::placeholder { font-size: 11px; }
+      .search-icon { display: none; }
+      .search-list { left: 10px; right: 10px; width: auto; }
+    }
+    #export-btn { gap: 3px; padding-inline: 6px; font-size: 12px; }
+    #export-menu { max-height: 54dvh; overflow-y: auto; }
+  }
 }
 
-.kpi-inner {
-  display: flex;
-  align-items: center;
-  gap: 4px 22px;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
-}
-
-.kpi-item {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.kpi-value {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: @ungrey-dark;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.3s ease;
-  .kpi-sep { font-style: normal; font-weight: 400; color: @ungrey; margin: 0 0.3em; }
-}
-.kpi-lead .kpi-value { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
-.kpi-label {
-  max-width: 132px;
-  white-space: normal;
-  font-size: 11px;
-  line-height: 1.25;
-  color: @ungrey-text;
-  font-weight: 500;
-}
-.kpi-lead .kpi-label { max-width: 150px; }
-
-// Data inks: tariff red above / blue below the median economy, duties in the darkest step of the yellow duty ramp
+// Data inks shared by the story and map legends.
 .c-hi { color: @ink-hi; }
 .c-lo { color: @ink-lo; }
 .c-duty { color: @ink-duty; }
-
-.kpi-divider { width: 1px; height: 28px; background: @ungrey-border; flex-shrink: 0; }
-
-.kpi-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-
-  .search input { width: clamp(120px, 13vw, 190px); }
-  #export-btn {
-    border-color: @ungrey-border;
-    &:hover, &[aria-expanded="true"] { border-color: @unblue; }
-  }
-}
-
-#duty-fld { flex-shrink: 0; }
-
-@media (max-width: 1400px) {
-  #kpi-bar { gap: 14px; }
-  .kpi-inner { gap: 4px 16px; }
-  .kpi-ctx .kpi-goods { max-width: 220px; }
-  .kpi-actions { .tb-cap { display: none; } }
-}
-
-@media (min-width: @bp-md) and (max-width: 1100px) {
-  #kpi-bar { gap: 10px; }
-  .kpi-inner { gap: 8px; }
-  .kpi-ctx .kpi-goods { max-width: 170px; }
-  .kpi-label { max-width: 92px; }
-  .kpi-lead .kpi-label { max-width: 110px; }
-  .kpi-actions {
-    gap: 6px;
-    .search input { width: 110px; }
-  }
-}

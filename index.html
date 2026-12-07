@@ -56,68 +56,41 @@
         </div>
     </header>
 
-    <!-- ── KPI strip: WHAT (goods) and the figures it gives ── -->
-    <div id="kpi-bar">
-        <div class="kpi-ctx">
-            <select id="product-select" class="tb-sel kpi-goods" aria-label="Goods" title="Goods: all 16 water treatment products (HS 6-digit), a technology group, or one product"></select>
-            <span class="kpi-ctx-sub"><span id="kpi-scope">Global</span> &middot; <span id="kpi-year">2024</span></span>
+    <div id="explorer-controls" role="group" aria-label="Explorer controls">
+        <label class="equipment-control">
+            <span>Equipment</span>
+            <select id="product-select" class="tb-sel" aria-label="Equipment"></select>
+        </label>
+        <div class="search" id="search">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+            <input id="search-input" type="search" placeholder="Find economy" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
+            <ul id="search-list" class="search-list hidden" role="listbox"></ul>
         </div>
-        <div class="kpi-divider"></div>
-        <div class="kpi-inner" aria-live="polite">
-            <div class="kpi-item kpi-lead" title="Median simple-average tariff of the quarter of economies with the largest share of population without safely managed drinking water, and of the quarter with the smallest share. The EU's 27 members apply one common tariff and count as one economy.">
-                <span class="kpi-value"><span id="kpi-need-high" class="c-hi">—</span><i class="kpi-sep">&middot;</i><span id="kpi-need-low" class="c-lo">—</span></span>
-                <span class="kpi-label">median tariff where safe water is scarcest · most available</span>
-            </div>
-            <div class="kpi-item kpi-lead" title="Ratio between the two medians: how many times higher the tariff is where need is greatest">
-                <span class="kpi-value" id="kpi-need-gap">—</span>
-                <span class="kpi-label">higher</span>
-            </div>
-            <div class="kpi-divider"></div>
-            <div class="kpi-item" title="Estimated import duties on the selected goods, all corridors in scope: trade value × importer's MFN tariff per HS code (intra-EU trade duty-free). An upper bound: tariff preferences and duty exemptions are not counted.">
-                <span class="kpi-value c-duty" id="kpi-duty">—</span>
-                <span class="kpi-label" id="kpi-duty-label">est. duties (MFN)</span>
-            </div>
-            <div class="kpi-item" title="Estimated duties paid by importers in the global highest-need quarter (share of population without safely managed drinking water)">
-                <span class="kpi-value c-duty" id="kpi-duty-high">—</span>
-                <span class="kpi-label" id="kpi-duty-high-label">of it by the highest-need economies</span>
-            </div>
-        </div>
-        <div class="kpi-actions" role="group" aria-label="Explorer controls">
-            <div class="tb-fld" title="Region: frames the map and limits the figures to trade within it"><span class="tb-cap">Region</span>
-                <select id="region-select" class="tb-sel" aria-label="Region">
-                    <option value="Global">World</option><option value="Africa">Africa</option><option value="Americas">Americas</option>
-                    <option value="Asia">Asia</option><option value="Europe">Europe</option><option value="Oceania">Oceania</option>
-                </select></div>
-            <div class="search" id="search">
-                <input id="search-input" type="search" placeholder="Find economy" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
-                <ul id="search-list" class="search-list hidden" role="listbox"></ul>
-            </div>
-            <div class="picker-wrapper" id="export-wrapper">
-                <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-expanded="false" title="Download the current view, or copy a link to it">Export<svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-                <div id="export-menu" class="hidden" role="menu">
-                    <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
-                    <button class="export-opt" data-export="flows" role="menuitem">
-                        <span class="export-opt-title">Trade flows (CSV)</span>
-                        <span class="export-opt-sub">One row per corridor in scope · USD</span>
-                    </button>
-                    <button class="export-opt" data-export="countries" role="menuitem">
-                        <span class="export-opt-title">Country indicators (CSV)</span>
-                        <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
-                    </button>
-                    <button class="export-opt" data-export="png" role="menuitem">
-                        <span class="export-opt-title">Map image (PNG)</span>
-                        <span class="export-opt-sub">Current map with title, legend and sources</span>
-                    </button>
-                    <button class="export-opt" data-export="link" role="menuitem">
-                        <span class="export-opt-title" id="export-link-title">Copy link</span>
-                        <span class="export-opt-sub">A link that opens exactly this view</span>
-                    </button>
-                    <div class="export-menu-hdr"><span>All data</span></div>
-                    <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
-                        <span class="export-opt-title">Data package (ZIP)</span>
-                        <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
-                    </a>
-                </div>
+        <div class="picker-wrapper" id="export-wrapper">
+            <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-expanded="false" title="Download the current view, or copy a link to it">Export<svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div id="export-menu" class="hidden" role="menu">
+                <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
+                <button class="export-opt" data-export="flows" role="menuitem">
+                    <span class="export-opt-title">Trade flows (CSV)</span>
+                    <span class="export-opt-sub">One row per corridor in scope · USD</span>
+                </button>
+                <button class="export-opt" data-export="countries" role="menuitem">
+                    <span class="export-opt-title">Country indicators (CSV)</span>
+                    <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
+                </button>
+                <button class="export-opt" data-export="png" role="menuitem">
+                    <span class="export-opt-title">Map image (PNG)</span>
+                    <span class="export-opt-sub">Current map with title, legend and sources</span>
+                </button>
+                <button class="export-opt" data-export="link" role="menuitem">
+                    <span class="export-opt-title" id="export-link-title">Copy link</span>
+                    <span class="export-opt-sub">A link that opens exactly this view</span>
+                </button>
+                <div class="export-menu-hdr"><span>All data</span></div>
+                <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
+                    <span class="export-opt-title">Data package (ZIP)</span>
+                    <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
+                </a>
             </div>
         </div>
     </div>
@@ -299,8 +272,8 @@
         </div>
         <div class="sheet-body">
             <div class="sheet-section">
-                <div class="section-label">Goods</div>
-                <select id="m-product-select" class="sheet-select" aria-label="Goods"></select>
+                <div class="section-label">Equipment</div>
+                <select id="m-product-select" class="sheet-select" aria-label="Equipment"></select>
             </div>
             <div class="sheet-section">
                 <div class="section-label">Year</div>

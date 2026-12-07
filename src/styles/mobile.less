@@ -12,34 +12,6 @@
     .header-title { padding: 7px 0; min-height: 50px; }
   }
 
-  // The controls reflow above the swipeable figures.
-  #kpi-bar { flex-wrap: wrap; gap: 4px 12px; padding: 6px 12px 8px; min-height: 0; }
-  .kpi-ctx { flex: 1 1 100%; flex-direction: row; align-items: center; gap: 10px;
-    .kpi-goods { max-width: calc(100% - 80px); font-size: 14px; }
-    .kpi-ctx-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
-  #kpi-bar > .kpi-divider { display: none; }
-  .kpi-actions {
-    position: relative;
-    flex: 1 1 100%;
-    min-width: 0;
-    gap: 6px;
-    .tb-sel { padding-inline: 7px 20px; background-position: right 5px center; }
-    .search {
-      position: static;
-      min-width: 0;
-      flex: 1;
-      input { width: 100%; }
-      .search-list { left: 0; right: 0; width: auto; }
-    }
-    #export-btn { padding-inline: 8px; }
-    #export-menu { max-height: 54dvh; overflow-y: auto; }
-  }
-  .kpi-inner { order: 1; flex: 1 1 100%; gap: 4px 18px; padding-right: 28px;
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
-  .kpi-label, .kpi-lead .kpi-label { white-space: nowrap; max-width: none; font-size: 11.5px; }
-  .kpi-lead .kpi-value { font-size: 19px; }
-  .kpi-value { font-size: 16px; }
-
   .map-bl { left: 8px; bottom: 8px; }
   .legend { max-width: calc(100vw - 64px); font-size: 12px; &.min .lg-t { font-size: 13px; } .lg-x { width: 30px; height: 26px; } }
   .zoomctl { right: 8px; bottom: 8px; button { width: 34px; height: 34px; } #view-zoom-in, #view-zoom-out { display: none; } }

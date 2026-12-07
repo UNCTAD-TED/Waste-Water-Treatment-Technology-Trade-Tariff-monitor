@@ -50,11 +50,11 @@ ok(Math.abs(tot2024 - validation.world_total_by_year['2024']) / validation.world
 const sig3 = (x) => x.toFixed(x >= 99.95 ? 0 : x >= 9.995 ? 1 : 2);
 const fmtB = (v) => '$' + sig3(v / 1e9) + 'B';
 const fmtM = (v) => '$' + sig3(v / 1e6) + 'M';
-ok(await page.textContent('#kpi-duty') === fmtB(validation.duty_2024_MFN.total), `JS duty total = pipeline (${await page.textContent('#kpi-duty')})`);
-ok(await page.textContent('#kpi-duty-high') === fmtM(validation.duty_2024_MFN.high_need_importers), `JS high-need duty = pipeline (${await page.textContent('#kpi-duty-high')})`);
-ok(await page.textContent('#kpi-need-high') === '6.4%' && await page.textContent('#kpi-need-low') === '2.7%' && await page.textContent('#kpi-need-gap') === '2.4×',
+ok(await page.textContent('#panel-duty') === fmtB(validation.duty_2024_MFN.total), `Profile duty total = pipeline (${await page.textContent('#panel-duty')})`);
+ok(await page.textContent('#panel-duty-high') === fmtM(validation.duty_2024_MFN.high_need_importers), `Profile high-need duty = pipeline (${await page.textContent('#panel-duty-high')})`);
+ok(await page.textContent('#panel-need-high') === '6.4%' && await page.textContent('#panel-need-low') === '2.7%' && await page.textContent('#panel-tariff-gap') === '2.4×',
     'global MFN quartile medians 6.4 / 2.7 (2.4×), the EU counted once');
-ok(/est\. duties \(MFN\)/.test(await page.textContent('#kpi-duty-label')), 'the duty KPI says it is an estimate at MFN rates');
+ok(await page.getByText('Estimated import duties at MFN rates', { exact: true }).isVisible(), 'the profile labels duties as estimates at MFN rates');
 ok(await arcsIn() === 0, `Tariffs lens draws no arcs (${await arcsIn()})`);
 
 // Duties paid: circles sized by duties, plain ground; pointing at an economy previews its suppliers
@@ -89,12 +89,12 @@ ok(await S(() => window.__STATE.view === '2d' && window.Map3D.groundMode === 'ta
 
 await page.selectOption('#product-select', 'filtration'); await page.waitForTimeout(500);
 ok(page.url().includes('p=filtration'), 'deep link records product');
-await page.selectOption('#region-select', 'Europe'); await page.waitForTimeout(1500);
-ok(await page.textContent('#kpi-scope') === 'Europe' && await page.textContent('#panel-country-name') === 'Europe', 'region filter updates the KPI scope and the profile');
+await S(() => window.App.setRegion('Europe')); await page.waitForTimeout(1500);
+ok(await page.textContent('#panel-country-name') === 'Europe' && await page.getByRole('button', { name: 'Clear region' }).isVisible(), 'legacy region scope appears in the profile and can be cleared');
 await page.selectOption('#year-select', '2012');
 await page.waitForFunction(() => location.hash.includes('y=2012'), null, { timeout: 8000 }).catch(() => {});
 ok(page.url().includes('y=2012'), 'year select: ' + page.url().split('#')[1]);
-await page.selectOption('#region-select', 'Global');
+await page.getByRole('button', { name: 'Clear region' }).click();
 await page.selectOption('#product-select', 'all');
 await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
 {
