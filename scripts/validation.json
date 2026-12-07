@@ -273,6 +273,24 @@
     "high_need_importers": 537645397,
     "q3_need": 52.17
   },
+  "hhi_2024": {
+    "economies": 213,
+    "median": 0.1668,
+    "bands": [
+      94,
+      54,
+      50,
+      15
+    ],
+    "sample": {
+      "KEN": 0.1741,
+      "IND": 0.1411,
+      "BRA": 0.115,
+      "RUS": 0.5922,
+      "ETH": 0.2853,
+      "DEU": 0.0537
+    }
+  },
   "download": {
     "release": "1.0 (November 2026)",
     "economies": 243,

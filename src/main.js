@@ -434,7 +434,7 @@ const App = {
 
     _groundMode() {
         if (STATE.lens === 'story') return Map3D.groundMode;
-        return { tariffs: 'tariff', flows: 'plain', water: 'need' }[STATE.lens];
+        return { tariffs: 'tariff', flows: 'hhi', water: 'need' }[STATE.lens];
     },
 
     // Circles for the active lens: [{ iso, size, color }]
@@ -467,7 +467,9 @@ const App = {
         }
         const annualMap = STATE.lens === 'tariffs';
         if (annualMap) Data.computeMapTariffView();
-        Map3D.setGroundMode(this._groundMode(), annualMap || STATE.lens === 'flows' || (walls && this._groundMode() === 'tariff'));
+        // Trade flows colours the land by supplier concentration, which needs the year's flows: drawn once they are in
+        const flowGround = STATE.lens === 'flows';
+        if (!flowGround) Map3D.setGroundMode(this._groundMode(), annualMap || (walls && this._groundMode() === 'tariff'));
         if (flows || STATE.tab === 'map') {
             await Data.loadYear(STATE.year);
             Data.buildFlows();
@@ -477,6 +479,11 @@ const App = {
             Map3D.setFlows(drawRoutes ? STATE.filteredFlows : [], this._nodes(), drawRoutes ? this._nodeLabelIsos() : [], {
                 maxR: lens === 'story' && STATE.storyNodes === 'perPerson' ? VIEW3D.perPersonMaxRadius : VIEW3D.circleMaxRadius,
             });
+        }
+        if (flowGround) {
+            if (!flows && STATE.tab !== 'map') { await Data.loadYear(STATE.year); Data.buildFlows(); }
+            STATE.hhi = Data.hhi();
+            Map3D.setGroundMode('hhi', true);
         }
         if (STATE.lens !== 'story') Map3D.setEmphasis(STATE.group ? Groups.members(STATE.group) : null);
         Map3D.refreshStates();
@@ -554,7 +561,13 @@ const App = {
                 : g ? `${n} largest routes ${STATE.focusDir === 'exp' ? 'out of' : 'into'} ${g.short || g.label}`
                 : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
-            html = `<div class="legend-section">
+            const H = CONFIG.hhi;
+            const hhiKey = H.colors.map((c, i) => `<span class="lg-hhi" title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers">
+                <span class="lg-swatch" style="background:${c}"></span>${H.labels[i]}</span>`).join('');
+            html = `<div class="legend-section lg-hhi-section" title="Herfindahl–Hirschman index of each economy's suppliers' shares of its imports of ${goods} in ${STATE.year}">
+                <div class="lg-h">Map: how concentrated each economy's suppliers are <span class="lg-when">(HHI, ${STATE.year})</span></div>
+                <div class="lg-hhi-row">${hhiKey}<span class="lg-hhi"><span class="lg-swatch lg-nodata"></span>Imports under $${H.minImports / 1e6}M or none</span></div></div>
+                <div class="legend-section">
                 <div class="lg-h">${title}</div>
                 ${this._flowKey()}
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
@@ -603,6 +616,7 @@ const App = {
                 <div class="tt-row"><span>MFN tariff${t || STATE.lens === 'tariffs' ? ` (${t?.year ?? STATE.year})` : ''}</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
                 ${t && STATE.lens === 'tariffs' && !STATE.mapTariffUsesSnapshot ? `<div class="tt-sub">${t.n} of ${STATE.mapTariffProductCount} comparable goods reported</div>` : ''}
                 <div class="tt-row"><span>Imports ${STATE.year}</span><b>${tot ? fmtUSD(tot.imp) : '—'}</b></div>
+                ${STATE.lens === 'flows' ? this._hhiRows(iso) : ''}
                 <div class="tt-foot">${prod} · click for its profile</div>`;
         tip.style.display = 'block';
         const area = $('map-container').getBoundingClientRect();
@@ -612,6 +626,15 @@ const App = {
         if (y + th > area.height - 8) y = e.clientY - area.top - th - 16;
         tip.style.left = `${Math.max(8, x)}px`;
         tip.style.top = `${Math.max(8, y)}px`;
+    },
+
+    // Supplier concentration in the tooltip (Trade flows): the index, its equivalent number of equal suppliers, the largest
+    _hhiRows(iso) {
+        const h = STATE.hhi?.[iso];
+        if (!h) return `<div class="tt-row"><span>Supplier concentration</span><b>${STATE.hhi ? 'too little trade' : '—'}</b></div>`;
+        return `<div class="tt-row"><span>Supplier concentration (HHI)</span><b class="tt-hhi">${h.hhi.toFixed(2)}</b></div>
+            <div class="tt-sub">${CONFIG.hhi.labels[Data.hhiBand(h.hhi)]}: like buying from ${h.eq < 10 ? h.eq.toFixed(1) : Math.round(h.eq)} equal suppliers;
+                largest, ${Data.name(h.top)}, ${Math.round(h.topShare * 100)}% of ${h.n} suppliers' trade</div>`;
     },
 
     onMapClick(hit) {

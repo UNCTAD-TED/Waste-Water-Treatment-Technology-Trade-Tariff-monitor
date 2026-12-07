@@ -81,6 +81,18 @@ await page.click('.lg-flow[data-cat="south-south"]'); await page.waitForTimeout(
 ok(ss > 0 && ssOff === 0 && await southSouth() === ss && await page.locator('.lg-widths svg').count() >= 2,
     `Trade flows legend: Developing → developing routes off and on (${ss} → ${ssOff} → ${await southSouth()}), width key drawn`);
 await page.click('#into-group [data-into="high"]'); await page.waitForTimeout(400);
+// the land shows supplier concentration (HHI of each importer's suppliers' shares, 2024, all goods) = the pipeline's
+const hhi = await S(() => {
+    const h = window.__Data.hhi(), v = Object.values(h).map(x => x.hhi).sort((a, b) => a - b);
+    const bands = [0, 0, 0, 0];
+    for (const x of v) bands[window.__Data.hhiBand(x)]++;
+    return { n: v.length, median: (v[v.length >> 1] + v[(v.length - 1) >> 1]) / 2, bands, sample: Object.fromEntries(['KEN', 'IND', 'BRA', 'RUS', 'ETH', 'DEU'].map(i => [i, h[i]?.hhi])),
+        ground: window.Map3D.groundMode };
+});
+const vh = validation.hhi_2024;
+ok(hhi.ground === 'hhi' && hhi.n === vh.economies && Math.abs(hhi.median - vh.median) < 1e-4 && hhi.bands.join() === vh.bands.join()
+    && Object.entries(vh.sample).every(([iso, x]) => Math.abs(hhi.sample[iso] - x) < 1e-4) && await page.locator('.lg-hhi .lg-swatch').count() === 5,
+    `Trade flows: the map colours supplier concentration (HHI) = pipeline (${hhi.n} economies, median ${hhi.median.toFixed(3)}, bands ${hhi.bands.join('/')})`);
 
 // Safe water: the need map, no arcs, no wall labels
 await lens('water');

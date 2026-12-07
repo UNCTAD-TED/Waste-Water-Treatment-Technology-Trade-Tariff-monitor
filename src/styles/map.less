@@ -49,6 +49,11 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   .lg-when { font-weight: 500; color: @ungrey-text; }
   .lg-hint { font-size: 11.5px; color: @ungrey-text; }
   .lg-stat { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
+  // Trade flows: the land's key (supplier concentration), then the routes'
+  .lg-hhi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 4px; }
+  .lg-hhi { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; white-space: nowrap;
+    .lg-nodata { margin-left: 0; } }
+  .lg-hhi-section { padding-bottom: 6px; border-bottom: 1px solid @rule-soft; }
   // Trade routes: one switch per direction of trade, then the line widths
   .lg-flows { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 4px; min-width: 250px; }
   .lg-flow {

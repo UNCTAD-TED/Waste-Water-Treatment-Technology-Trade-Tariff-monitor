@@ -439,6 +439,26 @@ export const Data = {
             medianTariff: units.length ? d3.median(units, u => u.tariff) : null, people: this.peopleWithoutSum([...members]) };
     },
 
+    // Supplier concentration per importer in the active year and goods: the Herfindahl–Hirschman index of its suppliers' shares
+    // (0–1; 1 = a single supplier), 1/HHI the equivalent number of equal suppliers, and the largest supplier. Economies importing
+    // less than CONFIG.hhi.minImports are left out (a few shipments make the index jumpy). Must match scripts/process_wwt.py (hhi_2024).
+    hhi() {
+        if (this._hhiKey === STATE.allFlows) return this._hhi;
+        const by = {};
+        for (const f of STATE.allFlows) (by[f.importer] ||= []).push(f);
+        const out = {};
+        for (const [iso, fs] of Object.entries(by)) {
+            const t = d3.sum(fs, f => f.value);
+            if (t < CONFIG.hhi.minImports) continue;
+            let h = 0, top = fs[0];
+            for (const f of fs) { h += (f.value / t) ** 2; if (f.value > top.value) top = f; }
+            out[iso] = { hhi: h, eq: 1 / h, n: fs.length, imp: t, top: top.exporter, topShare: top.value / t };
+        }
+        this._hhiKey = STATE.allFlows;
+        return (this._hhi = out);
+    },
+    hhiBand(h) { return d3.bisectRight(CONFIG.hhi.bands, h); },
+
     importerTotals() {
         if (this._totKey !== STATE.allFlows) { this._totKey = STATE.allFlows; this._tot = this.importerStats(STATE.allFlows); }
         return this._tot;

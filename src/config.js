@@ -38,6 +38,18 @@ export const CONFIG = {
         'south-south': 'Developing → developing', 'north-north': 'Developed → developed',
     },
 
+    // Trade flows map: supplier concentration, the Herfindahl–Hirschman index (HHI, 0–1) of each importer's suppliers' shares.
+    // Bands as in competition practice (US DOJ/FTC 2010: 0.15 and 0.25), plus 0.5: above it one supplier holds over half (HHI ≤ the
+    // largest share). 1/HHI = the equivalent number of equal suppliers. Slate-indigo, apart from the tariff reds, the need browns
+    // and the route colours. Must match HHI_MIN_IMPORTS in scripts/process_wwt.py.
+    hhi: {
+        minImports: 1e6,
+        bands: [0.15, 0.25, 0.5],
+        colors: ['#e2e5ef', '#b0b8d4', '#7a85b3', '#414b80'],
+        labels: ['Diversified', 'Moderately concentrated', 'Highly concentrated', 'One supplier holds over half'],
+        equal: ['more than 6.7', '4 to 6.7', '2 to 4', 'fewer than 2'],
+    },
+
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
     // `id` matches countries.json (region; dev 'north' / 'south'; ldc).

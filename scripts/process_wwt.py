@@ -424,6 +424,23 @@ def main():
         if dt == 'MFN':
             duty_mfn = by_imp
 
+    # Supplier concentration (must match src/data.js Data.hhi and CONFIG.hhi): per importer, the Herfindahl-Hirschman index of its
+    # suppliers' shares of its 2024 imports of the 16 goods (0-1); economies importing less than HHI_MIN_IMPORTS are left out.
+    sup = {}
+    for e, i, vals in flows24:
+        v = sum(vals)
+        if v > 0:
+            sup.setdefault(i, []).append(v)
+    hhi = {i: sum((v / sum(vs)) ** 2 for v in vs) for i, vs in sup.items() if sum(vs) >= HHI_MIN_IMPORTS}
+    cuts = (0.15, 0.25, 0.5)
+    hv = sorted(hhi.values())
+    report['hhi_2024'] = {
+        'economies': len(hhi),
+        'median': round((hv[len(hv) // 2] + hv[(len(hv) - 1) // 2]) / 2, 4),
+        'bands': [sum(1 for h in hv if (k == 0 or h >= cuts[k - 1]) and (k == 3 or h < cuts[k])) for k in range(4)],
+        'sample': {iso: round(hhi[iso], 4) for iso in ('KEN', 'IND', 'BRA', 'RUS', 'ETH', 'DEU') if iso in hhi},
+    }
+
     report['download'] = write_download(countries, tariffs, water, trend, duty_mfn)
     with open(os.path.join(HERE, 'validation.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
@@ -435,6 +452,7 @@ def main():
 # repackaged (it is UN Comtrade's; the explorer exports the corridors of any view). Byte-identical on every run
 # (fixed entry dates), like the rest of public/data. RELEASE must match CONFIG.release in src/config.js.
 RELEASE = '1.0 (November 2026)'
+HHI_MIN_IMPORTS = 1e6     # supplier concentration: economies importing less are left out (CONFIG.hhi.minImports)
 
 README = """UNCTAD - Water and wastewater treatment equipment: trade and tariffs
 Data package, version {release}

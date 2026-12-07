@@ -547,6 +547,10 @@ export const Map3D = {
             if (STATE.lens === 'flows' && iso) return iso === STATE.focusedIso ? '#83b8d7' : '#e5e1dc';
             return iso ? CONFIG.need.plain : null;
         }
+        if (this.groundMode === 'hhi') {
+            const h = iso ? STATE.hhi?.[iso] : null;
+            return h ? CONFIG.hhi.colors[d3.bisectRight(CONFIG.hhi.bands, h.hhi)] : null;
+        }
         if (this.groundMode === 'tariff') {
             const t = (STATE.lens === 'tariffs' ? STATE.mapTariffView : STATE.tariffView)[iso]?.value;
             return t != null ? (STATE.lens === 'tariffs' ? tariffMapColor(t) : tariffColor(t)) : null;
