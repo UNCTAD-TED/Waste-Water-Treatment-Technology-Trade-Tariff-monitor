@@ -63,7 +63,10 @@ const App = {
             onSelect: async (iso) => { await this.exploreFromStory(); this.focusCountry(iso); },      // the last chapter's "Find an economy"
             onMethodology: () => this._showMethodology(),
         });
-        const select = (iso) => this.focusCountry(iso);
+        const select = (iso) => {
+            this._setChartProfile(true);
+            this.focusCountry(iso);
+        };
         Race.init({ onSelect: select });
         Compare.init({ onSelect: select });
         initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso, { globalScope: true }), {
@@ -172,10 +175,10 @@ const App = {
         on('.tab-btn', 'tab', STATE.tab);
         on('.lens-btn', 'lens', STATE.lens);
         on('.into-btn', 'into', STATE.flowInto);
-        on('.show-btn', 'show', STATE.flowShow);
         on('.dir-btn', 'dir', STATE.focusDir);
         on('.race-btn', 'race', STATE.raceWho);
         on('.raceof-btn', 'raceof', STATE.raceOf);
+        document.querySelector('.raceof-btn[data-raceof="all"]').textContent = STATE.region === 'Global' ? 'Worldwide' : 'All in region';
         on('.bubble-btn', 'bubble', STATE.bubble);
         on('.color-btn', 'color', STATE.colorBy);
         const b = document.body.classList;
@@ -215,9 +218,9 @@ const App = {
 
         const bind = (sel, fn) => document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
         bind('.tab-btn', (b) => this.setTab(b.dataset.tab));
+        $('chart-profile-toggle').addEventListener('click', () => this._setChartProfile(!document.body.classList.contains('chart-profile-open')));
         bind('.lens-btn', (b) => this.setLens(b.dataset.lens));
         bind('.into-btn', (b) => { STATE.flowInto = b.dataset.into; this.update({ walls: false }); });
-        bind('.show-btn', (b) => { STATE.flowShow = b.dataset.show; this.update({ walls: false }); });
         bind('.dir-btn', (b) => { STATE.focusDir = b.dataset.dir; this.update({ walls: false }); });
         bind('.race-btn', (b) => { STATE.raceWho = b.dataset.race; this.update({ walls: false, flows: false }); });
         bind('.raceof-btn', (b) => { STATE.raceOf = b.dataset.raceof; this.update({ walls: false, flows: false }); });
@@ -270,7 +273,7 @@ const App = {
 
         // Methodology, story
         const mm = $('methodology-modal');
-        const openStory = () => { this.stopAnimation(); Story.open(); };
+        const openStory = () => Story.open();
         const closeMethodology = () => {
             mm.classList.add('hidden');
             this._methodologyTrigger?.focus({ preventScroll: true });
@@ -286,7 +289,6 @@ const App = {
             else if (!Story.isOpen() && STATE.focusedIso) this.focusCountry(null);
         });
 
-        $('anim-btn').addEventListener('click', () => (this._anim ? this.stopAnimation() : this.startAnimation()));
 
         // Phone: the tab bar (Explore · Profile · Filters) and the filter sheet
         $('mobile-filter-close').addEventListener('click', () => this._pane('stage'));
@@ -315,7 +317,6 @@ const App = {
     },
 
     async setYear(year) {
-        this.stopAnimation();
         if (year === STATE.year) return;
         STATE.year = year;
         await this.update({ walls: false });
@@ -341,7 +342,17 @@ const App = {
     setTab(tab) {
         if (tab === STATE.tab) return;
         STATE.tab = tab;
+        this._setChartProfile(false);
         this.update({ walls: false, flows: tab === 'map' });
+    },
+
+    _setChartProfile(open) {
+        document.body.classList.toggle('chart-profile-open', open);
+        const button = $('chart-profile-toggle');
+        const label = open ? 'Collapse profile panel' : 'Open profile panel';
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', label);
+        button.title = label;
     },
 
     setLens(lens) {
@@ -383,8 +394,8 @@ const App = {
         const flows = L === 'flows';
         STATE.flowMetric = 'value';
         STATE.thresholdMode = 'auto';
-        STATE.importerNeed = flows && STATE.flowInto === 'high' && STATE.flowShow === 'regions' ? 'high' : 'all';
-        STATE.flowView = !flows ? 'importers' : STATE.flowShow === 'regions' ? 'region' : STATE.flowInto === 'high' ? 'top' : 'all';
+        STATE.importerNeed = 'all';
+        STATE.flowView = !flows ? 'importers' : STATE.flowInto === 'high' ? 'top' : 'all';
     },
 
     _groundMode() {
@@ -420,7 +431,9 @@ const App = {
             Map3D.setTariffScale();
             Map3D.setWallValues(vals, animate);
         }
-        Map3D.setGroundMode(this._groundMode(), walls && this._groundMode() === 'tariff');
+        const annualMap = STATE.lens === 'tariffs';
+        if (annualMap) Data.computeMapTariffView();
+        Map3D.setGroundMode(this._groundMode(), annualMap || STATE.lens === 'flows' || (walls && this._groundMode() === 'tariff'));
         if (flows || STATE.tab === 'map') {
             await Data.loadYear(STATE.year);
             Data.buildFlows();
@@ -493,19 +506,20 @@ const App = {
         const L = STATE.lens;
         let html;
         if (L === 'tariffs') {
-            html = `<div class="legend-section" title="Simple-average MFN tariff on ${goods}, using the latest available tariff year for each economy. The colour caps at ${t.cap}%. Dots mark small economies.">
-                <div class="lg-row lg-tariff-row"><span class="lg-h">MFN tariff:</span>${tariffRow}${noData}</div></div>`;
+            const latest = STATE.mapTariffUsesSnapshot;
+            const basis = latest ? 'using the latest available rate for each economy' : `averaged over comparable rates reported in ${STATE.year}`;
+            html = `<div class="legend-section" title="MFN tariff for ${goods}, ${basis}. The colour caps at ${t.cap}%. Dots mark small economies.">
+                <div class="lg-row lg-tariff-row"><span class="lg-h">${latest ? 'Latest MFN tariff' : `MFN tariff · ${STATE.year}`}</span>${tariffRow}${noData}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
             const focus = STATE.focusedIso;
             const direction = STATE.focusDir === 'exp' ? 'Exports from' : 'Imports to';
             const title = focus ? `${direction} ${Data.name(focus)} · ${n} ${n === 1 ? 'route' : 'routes'}`
-                : STATE.flowShow === 'regions' ? `${n} routes to importing regions`
-                    : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
+                : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
                 <div class="lg-h">${title}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeColor}" stroke-width="2.5" stroke-linecap="round"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
+                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeColor}" stroke-width="3" stroke-linecap="round"/><path d="M2 5 H32" stroke="${CONFIG.routeAccent}" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 5"/></svg>${lbl('Moving dashes show direction | width shows trade value')}</span></div>
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {
             html = need();
@@ -516,18 +530,18 @@ const App = {
     // ── Tooltip ────────────────────────────────────────────────────────
     showTooltip(hit, e) {
         const tip = $('tooltip');
-        if (hit?.type !== 'arc') this._scheduleHoverArcs(hit?.type === 'country' ? hit.iso : null);
         if (hit?.type !== 'country' || !e) { tip.style.display = 'none'; return; }
         const prod = Data.productLabel();
         const iso = hit.iso;
         const c = STATE.countries[iso];
         const w = STATE.water[iso];
-        const t = STATE.tariffView[iso];
+        const t = (STATE.lens === 'tariffs' ? STATE.mapTariffView : STATE.tariffView)[iso];
         const tot = Data.countryTotals(iso);
         tip.innerHTML = `<div class="tt-title">${c?.name || iso}</div>
                 <div class="tt-sub">${[c?.region, c?.dev === 'north' ? 'Developed' : 'Developing', c?.ldc ? 'LDC' : null, c?.sids ? 'SIDS' : null].filter(Boolean).join(' · ')}</div>
                 <div class="tt-row"><span>Without safely managed water</span><b class="tt-need">${w ? fmtPct(w.without) : 'no data'}</b></div>
-                <div class="tt-row"><span>MFN tariff${t ? ` (${t.year})` : ''}</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
+                <div class="tt-row"><span>MFN tariff${t || STATE.lens === 'tariffs' ? ` (${t?.year ?? STATE.year})` : ''}</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
+                ${t && STATE.lens === 'tariffs' && !STATE.mapTariffUsesSnapshot ? `<div class="tt-sub">${t.n} of ${STATE.mapTariffProductCount} comparable goods reported</div>` : ''}
                 <div class="tt-row"><span>Imports ${STATE.year}</span><b>${tot ? fmtUSD(tot.imp) : '—'}</b></div>
                 <div class="tt-foot">${prod} · click for its profile</div>`;
         tip.style.display = 'block';
@@ -540,26 +554,10 @@ const App = {
         tip.style.top = `${Math.max(8, y)}px`;
     },
 
-    // Pointing at an economy in Trade flows previews its largest suppliers.
-    _scheduleHoverArcs(iso) {
-        clearTimeout(this._hoverTimer);
-        if (iso === this._hoverArcIso) return;
-        this._hoverTimer = setTimeout(() => {
-            this._hoverArcIso = iso;
-            const show = iso && STATE.lens === 'flows' && !STATE.focusedIso;
-            Map3D.setHoverArcs(show ? Data.supplierFlows(iso) : []);
-        }, iso ? 140 : 250);
-    },
-
     onMapClick(hit) {
         if (!hit) { if (STATE.focusedIso) this.focusCountry(null); return; }
         if (hit.type === 'country') this.focusCountry(hit.iso === STATE.focusedIso ? null : hit.iso);
-        if (hit.type === 'arc' && hit.flow.importerRegion) {
-            STATE.region = hit.flow.importerRegion;
-            Map3D.drawGround();
-            this._flyToRegion(STATE.region, true);
-            this.update({ walls: false });
-        } else if (hit.type === 'arc') this.focusCountry(hit.flow.importer, { move: false });
+        if (hit.type === 'arc') this.focusCountry(hit.flow.importer, { move: false });
     },
 
     // Select an economy: its profile on the right, its outline and corridors on the map.
@@ -582,36 +580,6 @@ const App = {
         else DeepLink.write();
     },
 
-    // ── Animation over years (tariffs are a single snapshot) ───────────
-    async startAnimation() {
-        this._setPlayButton(true);
-        await Data.prefetchAll();
-        const years = CONFIG.years;
-        let i = STATE.year >= years[years.length - 1] ? 0 : Math.max(0, years.indexOf(STATE.year) + 1);
-        const step = async () => {
-            STATE.year = years[i];
-            await this.update({ walls: false });
-            i++;
-            if (i >= years.length) { this.stopAnimation(); return; }
-            this._anim = setTimeout(step, 1300);
-        };
-        this._anim = setTimeout(step, 50);
-    },
-
-    stopAnimation() {
-        clearTimeout(this._anim);
-        this._anim = null;
-        this._setPlayButton(false);
-    },
-
-    _setPlayButton(playing) {
-        const b = $('anim-btn');
-        b.innerHTML = playing ? '&#9632;' : '&#9654;';
-        b.classList.toggle('playing', playing);
-        const label = playing ? 'Stop playing the years' : `Play the years ${CONFIG.years[0]}–${CONFIG.years[CONFIG.years.length - 1]}`;
-        b.setAttribute('aria-label', label);
-        b.title = label;
-    },
 };
 
 // A shared link pasted into the same tab only changes the hash; reload so it is applied

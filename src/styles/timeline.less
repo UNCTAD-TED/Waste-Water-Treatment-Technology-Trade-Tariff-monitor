@@ -12,17 +12,6 @@
   height: var(--tlh, 80px);
 }
 
-// Timeline playback
-#anim-btn {
-  width: 32px; height: 32px; border-radius: 50%; border: 0; flex-shrink: 0;
-  background: #123b34; color: #9ed5be; cursor: pointer;
-  font-size: 11px; line-height: 1; padding: 0 0 0 2px;
-  transition: background 0.15s;
-  &:hover { background: lighten(#123b34, 6%); }
-  &:focus-visible { outline: 2px solid @trade-line; outline-offset: 2px; }
-  &.playing { padding: 0; font-size: 12px; }
-}
-
 select.tl-sel {
   appearance: none; -webkit-appearance: none;
   display: inline-flex; align-items: center;
@@ -46,7 +35,6 @@ select.tl-sel {
 .tl .ax line.grid { stroke: @grey-rule; }
 .tl .tl-area { fill: @trade-fill; fill-opacity: 0.9; }
 .tl .tl-line { fill: none; stroke: @trade-line; stroke-width: 1.5; }
-.tl .tl-cap { font-size: 10.5px; font-weight: 500; fill: @ungrey-text; font-family: @font-family; }
 .tl .tl-cur line { stroke: @ungrey-dark; stroke-width: 1.2; }
 .tl .tl-cur circle { fill: #fff; stroke: @ungrey-dark; stroke-width: 1.6; }
 .tl .tl-hov line { stroke: @ungrey; stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.8; }

@@ -1,12 +1,13 @@
 // The profile (right): the world or the region in scope when no economy is selected, else the selected economy.
 // Always on screen on a desktop; a sheet on a phone.
 import * as d3 from 'd3';
-import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct, tradeYoY } from './config.js';
+import { CONFIG, STATE, TARIFF_SCALE, tariffColor, tariffMapColor, fmtUSD, fmtPct, tradeYoY } from './config.js';
 import { Data } from './data.js';
+import { countryFlagUrl } from './search.js';
 
 const $ = (id) => document.getElementById(id);
 // People, rounded as the UN reports them: 1.2 billion, 163 million, 0.8 million
-const fmtPeople = (v) => (v >= 1e9 ? `${(v / 1e9).toFixed(1)} billion` : v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)} million` : `${Math.round(v / 1e3)} thousand`);
+const fmtPeople = (v) => (v >= 1e9 ? `${Number((v / 1e9).toFixed(1))} billion` : v >= 1e6 ? `${Number((v / 1e6).toFixed(v >= 1e7 ? 0 : 1))} million` : `${Math.round(v / 1e3)} thousand`);
 const tariffBar = (value, max) => value == null ? '<span class="gb-na">n/a</span>'
     : `<span class="gb-bar" style="width:${(value / max * 100).toFixed(1)}%;background:${tariffColor(value)}"></span><span class="gb-val">${fmtPct(value)}</span>`;
 
@@ -23,6 +24,9 @@ export const Panel = {
     init({ onClose, onSelect }) {
         this.onSelect = onSelect;
         $('panel-close-btn').addEventListener('click', onClose);
+        $('panel-body').addEventListener('error', (e) => {
+            if (e.target.matches?.('.rank-flag')) e.target.remove();
+        }, true);
         $('panel-body').addEventListener('click', (e) => {
             const shortcut = e.target.closest('[data-profile-section]');
             if (shortcut) {
@@ -66,6 +70,9 @@ export const Panel = {
         $('panel-country-meta').textContent = [c.region, STATE.year].filter(Boolean).join(' | ');
 
         const w = STATE.water[iso];
+        const hasWaterEstimate = Number.isFinite(w?.without);
+        const sections = hasWaterEstimate ? profileSections : profileSections.filter(({ id }) => id !== 'water');
+        if (!hasWaterEstimate && this.section === 'water') this.section = 'trend';
         const idx = Data.productIndices();
         const mfn = Data.tariffFor(iso, 'MFN', idx);
         const tot = Data.countryTotals(iso);
@@ -75,7 +82,7 @@ export const Panel = {
         const previousTrade = Data.trendOf(iso, idx)?.find(row => row.y === STATE.year - 1);
         body.innerHTML = `${this._tradeCards(tot, mirror, previousTrade)}${this._tariffFigure(iso, mfn)}
             <div class="profile-shortcuts" role="group" aria-label="Country profile sections">
-                ${profileSections.map(({ id, label, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
+                ${sections.map(({ id, label, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
                     id="profile-shortcut-${id}" aria-controls="profile-detail" aria-expanded="false">
                     <svg class="profile-shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>
                     <span class="profile-shortcut-label">${label}</span>
@@ -119,36 +126,42 @@ export const Panel = {
         const duty = d3.sum(payers, ([, t]) => t.duty);
         const covered = d3.sum(payers, ([, t]) => t.value);
         const highDuty = Data.dutyHighNeed(flows);
-        const tariffs = Object.entries(STATE.tariffView).filter(([iso]) => Data.inScope(iso)).sort((a, b) => b[1].value - a[1].value);
+        const showReference = STATE.year === 2024;
+        const tariffs = showReference ? Object.entries(STATE.tariffView).filter(([iso]) => Data.inScope(iso)).sort((a, b) => b[1].value - a[1].value) : [];
         const exp = d3.rollups(flows, v => d3.sum(v, d => d.value), d => d.exporter).sort((a, b) => b[1] - a[1]);
-        const waterIn = Object.keys(STATE.water).filter(iso => Data.inScope(iso));
-        const medianCard = {
+        const dutyNote = duty > 0 ? `<p class="profile-need-duty"><strong id="panel-duty-high">${fmtUSD(highDuty)}</strong> (${Math.round(highDuty / duty * 100)}%) of estimated duties in highest-need economies</p>` : '';
+        const cards = [
+            { cls: 'imports', value: fmtUSD(imp), label: 'Total imports', sub: STATE.region === 'Global' ? 'All trading partners' : `Within ${where}` },
+            { cls: 'duty', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated MFN duties',
+                sub: covered ? `${(duty / covered * 100).toFixed(2)} per $100 of covered imports` : '' },
+        ];
+        if (showReference) cards.push({
             cls: 'hi', id: 'panel-median-tariff',
             value: fmtPct(d3.median(Data.units(tariffs.map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff)),
-            label: 'Overall median MFN tariff', sub: 'Latest available rates · EU counted once',
-        };
-        const cards = [
-            { cls: 'imports', value: fmtUSD(imp), label: 'Imports', sub: STATE.region === 'Global' ? 'All partners' : `Within ${where}` },
-            { cls: 'duty', value: covered ? `$${(duty / covered * 100).toFixed(2)}` : '—', label: 'Estimated duty per $100 imported',
-                sub: 'Imports covered by tariff data' },
-            { cls: 'duty profile-card-wide', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated import duties at MFN rates',
-                sub: duty > 0 ? `<span id="panel-duty-high">${fmtUSD(highDuty)}</span> (${Math.round(highDuty / duty * 100)}%) in the highest-need economies` : '' },
-            medianCard,
-            { cls: 'need', value: fmtPeople(Data.peopleWithoutSum(waterIn)), label: 'People without safely managed drinking water',
-                sub: '2024 estimate · WHO/UNICEF JMP' },
-        ];
+            label: 'Median MFN tariff', sub: 'Latest available rates',
+        }, {
+            cls: 'need', value: fmtPeople(Data.peopleWithoutSum(Object.keys(STATE.water).filter(iso => Data.inScope(iso)))),
+            label: 'Without safe drinking water', title: 'People without safely managed drinking water', sub: '2024 · WHO/UNICEF JMP',
+        });
         const isWorld = STATE.region === 'Global';
-        const comparison = this._needComparison(isWorld);
+        const comparison = showReference ? this._needComparison(isWorld, dutyNote) : '';
         let html = isWorld ? comparison + this._metricCards(cards)
             : this._metricCards(cards) + (comparison ? `<section class="profile-summary">${comparison}</section>` : '');
-        const list = (title, rows, fmt, color) => `<div class="si-section"><div class="si-label">${title}</div><div class="si-partners">
-            ${rows.slice(0, 6).map(([iso, v], i) => `<div class="si-partner-row row rank" data-iso="${iso}" role="button" tabindex="0" style="--c:${color}" title="Open ${Data.name(iso)}">
-                <span class="bar"><i style="width:${(v / rows[0][1] * 100).toFixed(1)}%"></i></span>
-                <span class="rk">${i + 1}</span><span class="nm">${Data.name(iso)}</span><span class="vl">${fmt(v, iso)}</span></div>`).join('')}
+        if (!comparison) html += dutyNote;
+        const list = (title, rows, fmt, color, detail) => `<div class="si-section"><div class="si-label">${title}</div><div class="si-partners">
+            ${rows.slice(0, 6).map(([iso, v], i) => {
+                const flag = countryFlagUrl(iso);
+                const width = rows[0][1] > 0 ? v / rows[0][1] * 100 : 0;
+                return `<div class="si-partner-row row rank" data-iso="${iso}" role="button" tabindex="0" style="--c:${color(v)}" title="Open ${Data.name(iso)}">
+                    <span class="bar"><i style="width:${width.toFixed(1)}%"></i></span>
+                    <span class="rk">${i + 1}</span>
+                    <span class="nm">${flag ? `<img class="rank-flag" src="${flag}" alt="" loading="lazy">` : ''}<span>${Data.name(iso)}</span></span>
+                    <span class="vl"><strong>${fmt(v)}</strong>${detail ? `<small>(${detail(v, iso)})</small>` : ''} </span></div>`;
+            }).join('')}
             </div></div>`;
-        html += list('Largest duty payers', payers.map(([iso, t]) => [iso, t.duty]), (v, iso) => `${fmtUSD(v)} · $${(tot[iso].duty / tot[iso].value * 100).toFixed(2)} per $100`, CONFIG.arcRate.colors[3]);
-        html += list('Highest MFN tariffs', tariffs.map(([iso, t]) => [iso, t.value]), (v) => fmtPct(v), CONFIG.tariff.colors[2]);
-        html += list('Largest suppliers', exp, (v) => `${fmtUSD(v)} · ${(v / imp * 100).toFixed(0)}%`, CONFIG.arcRate.colors[1]);
+        if (showReference) html += list('Highest MFN tariffs', tariffs.map(([iso, t]) => [iso, t.value]), (v) => fmtPct(v), tariffMapColor);
+        html += list('Largest duty payers', payers.map(([iso, t]) => [iso, t.duty]), fmtUSD, () => '#b36d1f', (v, iso) => tot[iso].value ? `${(v / tot[iso].value * 100).toFixed(2)} per $100` : '—');
+        html += list('Largest suppliers', exp, fmtUSD, () => '#398570', v => `${(v / imp * 100).toFixed(0)}%`);
         html += `<div class="si-foot">Select an economy on the map, in a chart, in a list or in the location dropdown to open its profile.</div>`;
         $('panel-body').innerHTML = html;
     },
@@ -157,7 +170,7 @@ export const Panel = {
         return `<section class="profile-summary"><h3>${title}</h3>${this._facts(items)}${detail}</section>`;
     },
 
-    _needComparison(featured) {
+    _needComparison(featured, dutyNote) {
         const q = Data.needTariffQuartiles();
         if (!q) return '';
         if (featured) {
@@ -176,6 +189,7 @@ export const Panel = {
                     ${row('panel-need-high', 'Lowest-access quarter', q.highMedian, 'low-access')}
                     ${row('panel-need-low', 'Highest-access quarter', q.lowMedian, 'high-access')}
                 </div>
+                ${dutyNote}
             </section>`;
         }
         const ratio = q.lowMedian > 0.05 && q.highMedian > q.lowMedian
@@ -187,6 +201,7 @@ export const Panel = {
                 <span><strong id="panel-need-low">${fmtPct(q.lowMedian)}</strong> Most available</span>
             </div>
             <span class="profile-comparison-note">Comparing the highest- and lowest-need quarters${ratio}</span>
+            ${dutyNote}
         </div>`;
     },
 
@@ -201,7 +216,7 @@ export const Panel = {
         const unit = units.find(u => u.iso === iso || u.members?.includes(iso));
         const rank = rankOf(units.map(u => u.tariff), unit?.tariff);
         return `<section class="profile-summary profile-tariff-figure">
-            <div class="profile-tariff-heading"><h3>MFN tariff</h3>${mfn ? `<span>${mfn.year} rate</span>` : ''}</div>
+            <div class="profile-tariff-heading"><h3>MFN tariff</h3>${mfn ? `<span>Latest · ${mfn.year}</span>` : ''}</div>
             <div class="profile-figure-value">${mfn ? fmtPct(mfn.value) : '—'}</div>
             ${rank ? `<p class="profile-figure-rank" title="EU counted once"><strong>${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)} highest</strong> of ${rank.total} worldwide</p>` : ''}
             ${!mfn ? '<p class="profile-figure-rank">No tariff data for the selected goods</p>' : ''}
@@ -282,9 +297,9 @@ export const Panel = {
     },
 
     _metricCards(items) {
-        return `<div class="profile-trade-cards">${items.map(({ cls, label, value, id, sub, change }) => `
+        return `<div class="profile-trade-cards">${items.map(({ cls, label, value, id, sub, change, title }) => `
             <section class="profile-summary profile-trade-card ${cls}">
-                <h3>${label}</h3>
+                <h3${title ? ` title="${title}"` : ''}>${label}</h3>
                 <div class="profile-metric-line">
                     <div class="profile-figure-value"${id ? ` id="${id}"` : ''}>${value}</div>
                     ${change ? `<span class="profile-trade-note" title="Year over year">(<strong class="profile-yoy ${change.direction}">${change.label}</strong>) YoY</span>` : ''}

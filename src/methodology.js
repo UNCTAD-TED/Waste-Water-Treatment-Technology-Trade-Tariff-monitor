@@ -7,7 +7,7 @@ export const METHODOLOGY_HTML = `
     Duties are estimates at MFN rates (trade value × the importer's MFN tariff on each product), an upper bound.</p>
     <dl class="method-dl">
         <dt>Version</dt><dd>${CONFIG.release}</dd>
-        <dt>Data</dt><dd>UN Comtrade, 2010–2024 (16 HS codes); WITS/TRAINS MFN tariffs, latest year per economy (2023 for most);
+        <dt>Data</dt><dd>UN Comtrade, 2010–2024 (16 HS codes); annual WITS/TRAINS MFN rates for the Tariffs map, and the latest rate per economy for country profiles and duty estimates;
         WHO/UNICEF JMP, latest year per economy (WHO data of 22 January 2026); UN World Population Prospects 2024, medium variant, 2024.</dd>
         <dt>Download</dt><dd>The <a href="${CONFIG.download}" download>data package (ZIP)</a>: every economy (need, people, tariff, imports, estimated duties,
         mirror share) and every MFN rate by HS code, with a data dictionary. Bilateral trade is UN Comtrade's: Export → Trade flows (CSV) gives the corridors of any view.</dd>
@@ -20,10 +20,10 @@ export const METHODOLOGY_HTML = `
     Blue <strong>trade routes</strong> are sized by trade value. The map has three lenses:</p>
     <dl class="method-dl">
         <dt>Tariffs</dt><dd>Each economy is coloured by its simple-average MFN tariff on the selected goods. Pale peach shows lower tariffs and deeper red shows higher tariffs. The tick on the scale marks the median economy.</dd>
-        <dt>Trade flows</dt><dd>Arcs from supplier to importer: the 15 largest corridors into the highest-need economies, the 40 largest into all economies, or each supplier's trade with an importing region. Select an economy on any map layer to see its suppliers or export markets. Moving blue dashes show the direction of each visible route.</dd>
+        <dt>Trade flows</dt><dd>The ten largest routes by trade value for the selected scope. Select an economy to see its suppliers or export markets. Moving blue dashes show the direction of each visible route.</dd>
         <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Darker brick shows a larger share. Hatching marks economies without a WHO/UNICEF estimate.</dd>
     </dl>
-    <p class="method-note">The other views are <strong>Over time</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy and its estimated import duties by supplier.</p>
+    <p class="method-note">The other views are <strong>Trends</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy and its estimated import duties by supplier.</p>
 </section>
 
 <section class="method-section">
@@ -74,19 +74,19 @@ export const METHODOLOGY_HTML = `
         <dt>High-need importers</dt>
         <dd>The <strong>Importers: High need</strong> switch keeps only flows into economies in the global top quarter of the share of population without safely managed drinking water.</dd>
         <dt>Display threshold</dt>
-        <dd>"Trade flows into all economies" draws the 40 largest corridors in scope. Exports (CSV) cover every corridor.</dd>
+        <dd>The Trade Flow map draws up to ten routes. Exports (CSV) cover every corridor.</dd>
     </dl>
 </section>
 
 <section class="method-section">
-    <h3 class="method-section-title">Tariffs (walls)</h3>
+    <h3 class="method-section-title">Tariffs</h3>
     <dl class="method-dl">
         <dt>Source</dt>
-        <dd>WITS / UNCTAD TRAINS, latest year available for each reporter (mostly 2023). The panel shows the year for each economy.</dd>
+        <dd>The map uses annual <a href="https://wits.worldbank.org/witsapiintro.aspx">WITS / UNCTAD TRAINS</a> MFN records for the selected year. Hatching marks missing comparable rates. When WITS has no schedules for the selected year, as in 2024 at retrieval, the map switches to the labelled latest-available snapshot. Country profiles, Story, and duty estimates use that same snapshot.</dd>
         <dt>Measures</dt>
         <dd><strong>MFN</strong>: the most-favoured-nation applied rate, i.e. what an economy charges on imports from WTO members before any preferential agreement. Preferential (effectively applied) rates are not shown yet.</dd>
         <dt>Aggregation</dt>
-        <dd>For the selected goods, the wall shows the <em>simple average</em> of the HS 6-digit simple-average rates.
+        <dd>The map uses a simple average of available comparable HS6 rates. To keep multi-product selections comparable over time, the map excludes four codes whose scope changed in HS2022 (841480, 841490, 842199, 902789). Individually, those four use reported HS2022 rates only. The Story wall uses the simple average of the snapshot’s HS6 rates.
         Trade-weighted averages are not used: prohibitive tariffs suppress imports and would therefore receive little weight.</dd>
         <dt>Height</dt>
         <dd>Linear in the tariff and capped at 20%. Walls for the few economies above 20% stop at the cap; their exact rate is in the labels, tooltip and panel.
@@ -120,9 +120,8 @@ export const METHODOLOGY_HTML = `
         The outlined corner is the <strong>high need · high tariff</strong> group: the top-quarter need cut-off (about the point where a majority lacks safely managed water)
         and a tariff above the median economy. These thresholds are relative, not policy standards. Need and tariff are single-year figures, so choosing another year only
         changes the bubble sizes. Economies without a safely-managed-water estimate (e.g. China) cannot be placed and are named under the chart.</dd>
-        <dt>Over time</dt>
-        <dd>A ranking of the economies that supply (or buy) the selected goods, by trade value, for each year 2010–2024; ▶ on the time line runs it. Tariffs are not shown over
-        time: the data hold the latest year only, so duties for earlier years would be a counterfactual.</dd>
+        <dt>Trends</dt>
+        <dd>A ranking of the economies that supply or buy the selected goods, by trade value. The timeline selects the year from 2010 to 2024.</dd>
     </dl>
 </section>
 

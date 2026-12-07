@@ -173,14 +173,21 @@ export async function downloadMapPNG(opts = {}) {
         txt('0%');
         const g = ctx.createLinearGradient(x, 0, x + 70, 0);
         CONFIG.tariff.colors.forEach((col, i) => g.addColorStop(TARIFF_SCALE.domain[i] / CONFIG.tariff.cap, col));
-        sw(g, 70); x += 4; txt(`${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`); x += 14;
+        sw(g, 70); x += 4;
+        txt(STATE.lens === 'tariffs' ? `${CONFIG.tariff.cap}%+` : `${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`);
+        if (STATE.lens === 'tariffs') {
+            x += 8; sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt('No data');
+        }
+        x += 14;
     };
     if (Map3D.groundMode === 'need') {
         label('Population without safely managed water'); txt('0%');
         [10, 30, 50, 70, 90].forEach(v => sw(Map3D.needColor(v))); x += 4; txt('100%'); sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt('no data'); x += 14;
     }
     if (STATE.view === '3d') tariffKey('MFN tariff · wall height');
-    else if (Map3D.groundMode === 'tariff') tariffKey('MFN tariff');
+    else if (Map3D.groundMode === 'tariff') tariffKey(STATE.lens === 'tariffs'
+        ? (STATE.mapTariffUsesSnapshot ? 'Latest available MFN tariff' : `MFN tariff · ${STATE.year}`)
+        : 'MFN tariff');
     else if (perPerson) {
         if (line2) { y += 16; x = 20; }
         label('Circles: imports per person'); sw(CONFIG.arcRate.colors[2], 9); x += 4;

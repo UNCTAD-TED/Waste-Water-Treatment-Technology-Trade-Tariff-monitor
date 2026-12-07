@@ -16,17 +16,23 @@ export const SETS = {
     machines: { codes: ['841350', '841370', '841440', '841480', '842121'], label: 'Pumps, compressors and filters' },
 };
 
+// HS2022 changed the scope of these codes. Use the comparable subset for
+// group averages, and require an HS2022 observation when viewing one alone.
+const changedTariffCodes = new Set(['841480', '841490', '842199', '902789']);
+const comparableTariffEditions = new Set(['H3', 'H4', 'H5', 'H6']);
+
 export const Data = {
     async loadAll() {
-        const [countries, products, tariffs, water, walls, topo] = await Promise.all([
+        const [countries, products, tariffs, water, walls, topo, annualTariffs] = await Promise.all([
             getJSON('data/countries.json'),
             getJSON('data/products.json'),
             getJSON('data/tariffs.json'),
             getJSON('data/water.json'),
             getJSON('data/walls.json'),
             getJSON(CONFIG.geoJsonUrl),
+            getJSON('data/tariffs-annual.json'),
         ]);
-        Object.assign(STATE, { countries, products, tariffs, water, walls, topo });
+        Object.assign(STATE, { countries, products, tariffs, water, walls, topo, annualTariffs });
         STATE.m49ToIso = {};
         for (const [iso, c] of Object.entries(countries)) {
             if (c.m49) STATE.m49ToIso[String(+c.m49)] = iso;
@@ -110,6 +116,31 @@ export const Data = {
         // colour centre = the median economy, the EU counted once (see units)
         TARIFF_SCALE.set(d3.median(this.units(Object.entries(view).map(([iso, t]) => ({ iso, tariff: t.value }))), u => u.tariff));
         return view;
+    },
+
+    computeMapTariffView() {
+        const annual = STATE.annualTariffs[STATE.year];
+        STATE.mapTariffUsesSnapshot = !annual;
+        if (!annual) {
+            STATE.mapTariffView = STATE.tariffView;
+            return;
+        }
+        const idx = this.productIndices();
+        const code = i => STATE.products.hs[i];
+        const changed = i => changedTariffCodes.has(code(i));
+        const selected = idx.length > 1 ? idx.filter(i => !changed(i)) : idx;
+        const view = {};
+        for (const [iso, rows] of Object.entries(annual)) {
+            const rates = selected.flatMap(i => {
+                const [value, edition] = rows[i] ?? [];
+                const compatible = changed(i) ? edition === 'H6'
+                    : comparableTariffEditions.has(edition) || (edition === 'H2' && code(i) !== '841989');
+                return Number.isFinite(value) && compatible ? [value] : [];
+            });
+            if (rates.length) view[iso] = { value: d3.mean(rates), year: STATE.year, n: rates.length };
+        }
+        STATE.mapTariffView = view;
+        STATE.mapTariffProductCount = selected.length;
     },
 
     // Comparisons across economies (medians, need quarters, the story's scatter) count the EU once: its 27 members apply
@@ -267,9 +298,10 @@ export const Data = {
         const view = (focus || picked) ? 'all' : STATE.flowView;
         STATE.arcView = view;
         STATE.effectiveThreshold = 0;
+        const flowMap = STATE.lens === 'flows';
         let shown = [];
         if (view === 'all') {
-            const thr = STATE.thresholdMode === 'auto' ? this.computeAutoThreshold(flows) : +STATE.thresholdMode * this.metricScale();
+            const thr = flowMap ? 0 : STATE.thresholdMode === 'auto' ? this.computeAutoThreshold(flows) : +STATE.thresholdMode * this.metricScale();
             STATE.effectiveThreshold = thr;
             shown = flows.filter(d => this.mv(d) >= thr && this.mv(d) > 0)
                 .sort((a, b) => this.mv(b) - this.mv(a)).slice(0, 400)          // hard cap for the 3D scene
@@ -278,9 +310,8 @@ export const Data = {
             const q3 = this.highNeedThreshold();
             shown = flows.filter(d => (this.needOf(d.importer) ?? -1) >= q3 && this.mv(d) > 0)
                 .sort((a, b) => this.mv(b) - this.mv(a)).slice(0, VIEW3D.topArcs);
-        } else if (view === 'region') {
-            shown = this.regionFlows(flows).slice(0, VIEW3D.regionArcs);
         }
+        if (flowMap) shown = shown.slice(0, VIEW3D.flowMapLimit);
         shown.forEach(d => { d.m = this.mv(d); });   // arc width measure for map3d
         STATE.filteredFlows = shown;
         STATE.nodeStats = this.nodeStats(shown.filter(d => d.importer));
@@ -298,30 +329,6 @@ export const Data = {
         return s;
     },
 
-    // Exporter → importing region, anchored at the duty-weighted centre of that region's importers
-    regionFlows(flows) {
-        const agg = {};
-        for (const d of flows) {
-            const reg = this.region(d.importer);
-            const c = STATE.countries[d.importer]?.coords;
-            if (reg === 'Other' || !c) continue;
-            const key = `${d.exporter}|${reg}`;
-            const a = (agg[key] ||= { exporter: d.exporter, importer: null, importerRegion: reg, value: 0, duty: 0, valueKnown: 0,
-                n: new Set(), wx: 0, wy: 0, wz: 0, w: 0, flowCategory: `${this.dev(d.exporter)}-south` });
-            a.value += d.value;
-            if (d.duty != null) { a.duty += d.duty; a.valueKnown += d.value; }
-            a.n.add(d.importer);
-            // weight by trade value so the anchor sits where the goods actually go
-            const lon = c[0] * Math.PI / 180, lat = c[1] * Math.PI / 180, w = d.value;
-            a.wx += Math.cos(lat) * Math.cos(lon) * w; a.wy += Math.cos(lat) * Math.sin(lon) * w; a.wz += Math.sin(lat) * w; a.w += w;
-        }
-        return Object.values(agg).map(a => {
-            const lon = Math.atan2(a.wy, a.wx) * 180 / Math.PI;
-            const lat = Math.atan2(a.wz, Math.hypot(a.wx, a.wy)) * 180 / Math.PI;
-            return { ...a, n: a.n.size, toLonLat: [lon, lat] };
-        }).filter(a => this.mv(a) > 0).sort((a, b) => this.mv(b) - this.mv(a));
-    },
-
     // Product mix of one corridor: why its effective rate differs from other corridors into the same importer.
     // Returns the largest HS lines (share of the corridor's value, importer's rate, whether the rate is imputed).
     corridorMix(d, n = 3) {
@@ -337,13 +344,6 @@ export const Data = {
             duty: free || !rates ? 0 : d.vals[i] * rates[i] / 100,
         })).sort((a, b) => b.share - a.share);
         return { top: rows.slice(0, n), rest: rows.length - n, count: rows.length };
-    },
-
-    // Largest supplier corridors into one economy (hover arcs)
-    supplierFlows(iso, n = VIEW3D.hoverArcs) {
-        return STATE.allFlows.filter(d => d.importer === iso && this.mv(d) > 0)
-            .sort((a, b) => this.mv(b) - this.mv(a)).slice(0, n)
-            .map(d => ({ ...d, m: this.mv(d) }));
     },
 
     // Same arc-count-capped adaptive threshold as the SHC monitor (DataLoader.computeAutoThreshold).

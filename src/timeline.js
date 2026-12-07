@@ -108,7 +108,6 @@ export const Timeline = {
                 ${years.map(yr => `<text x="${x(yr)}" y="${H - 3}" text-anchor="middle" style="font-size:${yearFont}px">${compactYears ? `’${String(yr).slice(-2)}` : yr}</text>`).join('')}
             </g>
             ${s ? `<path class="tl-area" d="${area(s.values)}"/><path class="tl-line" d="${line(s.values)}"/>` : ''}
-            <text class="tl-cap" x="${M.left}" y="10">${s ? s.label : 'Loading the trade of every year…'}</text>
             <g class="tl-cur">
                 <line x1="${x(STATE.year)}" x2="${x(STATE.year)}" y1="${M.top - 4}" y2="${H - M.bottom}"/>
                 ${cur ? `<circle cx="${x(STATE.year)}" cy="${y(cur.v)}" r="4"/>` : ''}

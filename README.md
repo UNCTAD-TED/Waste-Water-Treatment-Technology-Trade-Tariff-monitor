@@ -127,10 +127,14 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
 | Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade Flow | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region |
+| Trade Flow | Where does the equipment come from? | top ten arcs supplier → importer, width = trade | Highest-need importers / All importers |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
 The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
+The Tariffs layer uses the selected year's reported MFN rates from WITS/TRAINS, with hatching for missing records. When there are no schedules for the entire year, it shows the labelled latest-available snapshot.
+`pwsh -File scripts/fetch_wits_mfn_annual.ps1` refreshes `public/data/tariffs-annual.json` from the WITS API (World partner 000, reported simple-average MFN rates).
+Multi-product map averages exclude four products with changes in HS2022 scope (841480, 841490, 842199, 902789); a single affected product uses HS2022 records only.
+Story, country profile benchmarks and estimated duties continue to use the latest-available tariff snapshot.
 Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
