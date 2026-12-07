@@ -1,21 +1,20 @@
-// Over time: a bar-chart race of the economies that supply (or buy) the equipment, 2010–latest, run by the time line (▶ or
-// a year). Trade values only: tariffs exist for the latest year alone, so duties over time would be a counterfactual.
-// Suppliers are drawn in the trade colour (the leader darker); buyers in the colour of their own tariff.
+// Trends: a bar chart of the economies that supply or buy the equipment in the selected year.
 import * as d3 from 'd3';
-import { CONFIG, STATE, tariffColor, fmtUSD } from '../config.js';
+import { CONFIG, STATE, fmtUSD } from '../config.js';
 import { Data } from '../data.js';
+import { countryFlagUrl } from '../search.js';
 import { prefersReducedMotion } from '../motion.js';
 
 const $ = (id) => document.getElementById(id);
-const NAME = (iso) => STATE.countries[iso]?.short || Data.name(iso);
-const BAR = '#d6ad73', LEAD = '#a7671c';
+const chartNames = { GBR: 'United Kingdom', COD: 'DRC' };
+const NAME = (iso) => chartNames[iso] || STATE.countries[iso]?.short || Data.name(iso);
+const BAR = '#74b9a9', LEAD = '#256550';
 
 export const Race = {
     init({ onSelect }) {
         this.el = $('view-race');
         this.el.innerHTML = `<div class="v-head" id="race-head"></div><div class="race-wrap"><svg id="race-svg" role="img"></svg></div>
-            <p class="v-note">Trade value, current US$ (UN Comtrade; importer-reported, exporter mirror where missing). Tariffs are not shown over time:
-                the data hold the latest year only. Press ▶ below to run the years.</p>`;
+            <p class="v-note">Trade value, current US$ (UN Comtrade). Select a year on the timeline to see its suppliers or buyers.</p>`;
         this.svg = d3.select('#race-svg');
         this.el.addEventListener('click', (e) => {
             const b = e.target.closest('[data-iso]');
@@ -26,7 +25,7 @@ export const Race = {
 
     async render() {
         if (!this._loaded) {
-            $('race-head').innerHTML = '<h2>Over time</h2><p>Loading the trade of every year…</p>';
+            $('race-head').innerHTML = '<h2>Trends</h2><p>Loading the trade of every year…</p>';
             if (!this._loading) this._loading = Data.prefetchAll().then(() => { this._loaded = true; if (STATE.tab === 'race') this.render(); });
             return;
         }
@@ -57,45 +56,46 @@ export const Race = {
             const ranked = [...agg].sort((a, b) => b[1] - a[1]).map(([iso, v]) => ({ iso, v, share: v / total * 100 }));
             return { y, total, world, ranked };
         });
-        // when the leader changes
-        const runs = [];
-        for (const d of s) {
-            const lead = d.ranked[0]?.iso;
-            if (!lead) continue;
-            if (runs.length && runs[runs.length - 1].iso === lead) runs[runs.length - 1].to = d.y;
-            else runs.push({ iso: lead, from: d.y, to: d.y });
-        }
-        this._key = key; this._cache = { s, runs };
+        this._key = key; this._cache = s;
         return this._cache;
     },
 
-    _head(s, runs, d) {
-        const sup = STATE.raceWho === 'suppliers', high = STATE.raceOf === 'high';
-        const where = STATE.region === 'Global' ? '' : STATE.region;
-        const group = high ? `the highest-need economies${where ? ` of ${where}` : ''}` : where || 'the world';
-        const title = sup ? `Who supplies ${group}` : high ? `The largest buyers among ${group}` : `The largest buyers${where ? ` in ${where}` : ''}`;
-        const last = runs.length > 1 ? runs.slice(-3) : runs;
-        const word = sup ? 'supplier' : 'buyer';
-        const leaders = last.map((r, i) => (i === last.length - 1 && r.to === CONFIG.years[CONFIG.years.length - 1] && r.from !== r.to
-            ? `${NAME(r.iso)} since ${r.from}` : r.from === r.to ? `${NAME(r.iso)} in ${r.from}` : `${NAME(r.iso)} ${r.from}–${r.to}`)).join(' · ');
-        const a = s[0], z = s[s.length - 1];
-        return `<h2>${title}</h2>
-            <p>${high ? `The highest-need economies (at least ${Data.highNeedThreshold().toFixed(0)}% without safely managed drinking water) imported` : 'Imports of'}
-                <b>${fmtUSD(d.total)}</b> of ${Data.productLabel().replace(/^All 16/, 'all 16').replace(/ \(\d+ HS codes\)$/, '')} in ${d.y}${high ? `, ${(d.total / d.world * 100).toFixed(1)}% of all imports in scope` : ''}
-                ${a.total ? ` (${(z.total / a.total).toFixed(1)}× ${a.y}).` : '.'}</p>
-            <p class="race-lead">Largest ${word}: <b>${leaders}</b></p>`;
+    _head(d, series) {
+        const high = STATE.raceOf === 'high';
+        const word = STATE.raceWho === 'suppliers' ? 'supplier' : 'buyer';
+        const leader = d.ranked[0];
+        const share = high && d.world ? ` | ${(d.total / d.world * 100).toFixed(1)}% of imports in scope` : '';
+        let fact = '';
+        if (leader) {
+            let start = series.indexOf(d);
+            while (start > 0 && series[start - 1].ranked[0]?.iso === leader.iso) start--;
+            const previous = series[start - 1];
+            const since = series[start].y;
+            const former = previous?.ranked[0];
+            let formerStart = start - 1;
+            while (former && formerStart > 0 && series[formerStart - 1].ranked[0]?.iso === former.iso) formerStart--;
+            const formerYears = former && (formerStart === start - 1 ? previous.y : `${series[formerStart].y}–${previous.y}`);
+            const history = former
+                ? `${NAME(former.iso)} #1 (${formerYears}) · ${NAME(leader.iso)} #1 since ${since}`
+                : `#1 since ${since}`;
+            if (former || since < d.y) {
+                fact = `<span class="race-fact"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 2v5m-4 3h8m-7 0a3 3 0 0 1 6 0"/></svg>${history}</span>`;
+            }
+        }
+        return `<h2>${d.y} imports · ${fmtUSD(d.total)}${share}</h2>
+            <p>${leader ? `Largest ${word}: <b>${NAME(leader.iso)}</b> · ${fmtUSD(leader.v)}` : 'No trade recorded in this selection.'}${fact}</p>`;
     },
 
     _draw(animate) {
         if (!this._loaded) return;
-        const { s, runs } = this._series();
+        const s = this._series();
         const d = s.find(x => x.y === STATE.year) || s[s.length - 1];
-        $('race-head').innerHTML = this._head(s, runs, d);
+        $('race-head').innerHTML = this._head(d, s);
         const wrap = this.el.querySelector('.race-wrap');
         const phone = window.matchMedia('(max-width: 767px)').matches;
         const W = Math.max(320, wrap.clientWidth), H = Math.max(240, wrap.clientHeight);
         const N = phone ? 8 : 10;
-        const m = { t: 6, r: phone ? 92 : 150, b: 6, l: phone ? 104 : 190 };
+        const m = { t: 6, r: phone ? 92 : 150, b: 6, l: phone ? 128 : 207 };
         const rows = d.ranked.slice(0, N);
         const step = (H - m.t - m.b) / N, bh = Math.min(34, step * 0.72);
         const x = d3.scaleLinear().domain([0, rows[0]?.v || 1]).range([0, W - m.l - m.r]);
@@ -103,7 +103,7 @@ export const Race = {
         const ms = !animate || prefersReducedMotion() ? 0 : this._lastYear !== d.y && STATE.year !== this._lastYear ? 1100 : 500;
         this._lastYear = d.y;
         const sup = STATE.raceWho === 'suppliers';
-        const color = (r, i) => (sup ? (i === 0 ? LEAD : BAR) : STATE.tariffView[r.iso] ? tariffColor(STATE.tariffView[r.iso].value) : '#c8c2bb');
+        const color = (_, i) => i === 0 ? LEAD : BAR;
         const svg = this.svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H)
             .attr('aria-label', `${sup ? 'Largest suppliers' : 'Largest buyers'} in ${d.y}: ${rows.slice(0, 5).map(r => `${Data.name(r.iso)} ${fmtUSD(r.v)}`).join(', ')}`);
 
@@ -115,8 +115,9 @@ export const Race = {
         const g = svg.selectAll('g.rb').data(rows, r => r.iso).join(
             enter => {
                 const e = enter.append('g').attr('class', 'rb').attr('data-iso', r => r.iso).attr('transform', `translate(0,${yOf(N)})`).style('opacity', 0);
-                e.append('rect').attr('x', m.l).attr('height', bh).attr('width', 0);
-                e.append('text').attr('class', 'rb-n').attr('x', m.l - 10).attr('text-anchor', 'end');
+                e.append('rect').attr('rx', 4).attr('x', m.l).attr('height', bh).attr('width', 0);
+                e.append('text').attr('class', 'rb-n').attr('text-anchor', 'end');
+                e.append('image').attr('class', 'rb-flag').attr('width', 18).attr('height', 13).attr('aria-hidden', 'true');
                 e.append('text').attr('class', 'rb-v');
                 e.append('title');
                 return e;
@@ -126,8 +127,9 @@ export const Race = {
         );
         g.classed('focus', r => r.iso === STATE.focusedIso);
         g.transition(t).attr('transform', (r, i) => `translate(0,${yOf(i)})`).style('opacity', 1);
-        g.select('rect').attr('height', bh).transition(t).attr('width', r => Math.max(1, x(r.v))).attr('fill', (r, i) => color(r, i));
-        g.select('.rb-n').attr('y', bh / 2 + 4.5).text(r => NAME(r.iso));
+        g.select('rect').attr('x', m.l).attr('height', bh).transition(t).attr('width', r => Math.max(1, x(r.v))).attr('fill', color);
+        g.select('.rb-flag').attr('href', r => countryFlagUrl(r.iso)).attr('x', m.l - 25).attr('y', (bh - 13) / 2);
+        g.select('.rb-n').attr('x', m.l - 31).attr('y', bh / 2 + 4.5).text(r => NAME(r.iso));
         g.select('.rb-v').attr('y', bh / 2 + 4.5).transition(t).attr('x', r => m.l + Math.max(1, x(r.v)) + 8)
             .tween('text', function (r) {
                 const el = d3.select(this), prev = +this.dataset.v || 0, k = d3.interpolateNumber(prev, r.v);

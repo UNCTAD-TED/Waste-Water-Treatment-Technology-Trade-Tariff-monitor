@@ -3,12 +3,12 @@
 // tariff scale, the region or the level of development. The high need · high tariff corner is outlined. Need and tariff are
 // single-year figures, so the years only change the sizes.
 import * as d3 from 'd3';
-import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from '../config.js';
+import { CONFIG, STATE, TARIFF_SCALE, tariffMapColor, fmtUSD, fmtPct } from '../config.js';
 import { Data } from '../data.js';
 import { prefersReducedMotion } from '../motion.js';
 
 const $ = (id) => document.getElementById(id);
-const NAME = (iso) => STATE.countries[iso]?.short || Data.name(iso);
+const NAME = (iso) => iso === 'COD' ? 'DRC' : STATE.countries[iso]?.short || Data.name(iso);
 const short = (v) => `$${d3.format('.2~s')(v).replace('G', 'B')}`;      // the size key: $500M, $20M
 const YMAX = 25;
 
@@ -18,18 +18,18 @@ const groupOf = (iso, by) => {
     const id = by === 'region' ? c?.region : c?.ldc ? 'ldc' : c?.dev;
     return g.items.find(x => x.id === id) || g.none;
 };
-const colorOf = (p) => (STATE.colorBy === 'tariff' ? tariffColor(p.tariff) : groupOf(p.iso, STATE.colorBy).color);
+const colorOf = (p) => (STATE.colorBy === 'tariff' ? tariffMapColor(p.tariff) : groupOf(p.iso, STATE.colorBy).color);
 
 // The key to the bubbles' colour (only the groups that have a bubble)
 const colorKey = (pts) => {
     if (STATE.colorBy === 'tariff') {
         const ts = TARIFF_SCALE, cap = CONFIG.tariff.cap;
         const grad = CONFIG.tariff.colors.map((c, i) => `${c} ${ts.domain[i] / cap * 100}%`).join(', ');
-        return `<span>Colour: MFN tariff</span><span>0%<i class="cmp-ramp" style="background:linear-gradient(90deg, ${grad})"></i>${cap}%+</span><span>median ${fmtPct(ts.median)}</span>`;
+        return `<strong>MFN tariff</strong><span><i class="cmp-sw" style="background:${tariffMapColor(0)}"></i>0%</span><span>Above 0%<i class="cmp-ramp" style="background:linear-gradient(90deg, ${grad})"></i>${cap}%+</span>`;
     }
     const g = CONFIG.groups[STATE.colorBy];
     const present = new Set(pts.map(p => groupOf(p.iso, STATE.colorBy)));
-    return [...g.items, g.none].filter(x => present.has(x)).map(x => `<span><i class="cmp-sw" style="background:${x.color}"></i>${x.label}</span>`).join('');
+    return `<strong>${g.label}</strong>` + [...g.items, g.none].filter(x => present.has(x)).map(x => `<span><i class="cmp-sw" style="background:${x.color}"></i>${x.label}</span>`).join('');
 };
 
 // The chart in `wrap` (its svg and tooltip given)
@@ -47,8 +47,8 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect }) => {
         ring(p);
         if (!p) { tip.hidden = true; return; }
         const tot = Data.importerTotals()[p.iso];
-        const group = STATE.colorBy === 'tariff' ? '' : `<span>${groupOf(p.iso, STATE.colorBy).label}</span>`;
-        tip.innerHTML = `<b>${Data.name(p.iso)}</b>${group}
+        const group = STATE.colorBy === 'tariff' ? '' : `<span class="cmp-tip-group" style="--group-color:${colorOf(p)}">${groupOf(p.iso, STATE.colorBy).label}</span>`;
+        tip.innerHTML = `<b>${NAME(p.iso)}</b>${group}
             <span>${fmtPct(p.need)} without safely managed drinking water</span>
             <span>MFN tariff <b>${fmtPct(p.tariff)}</b></span>
             <span>Imports ${STATE.year}: ${fmtUSD(tot?.value || 0)}</span>
@@ -154,8 +154,9 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect }) => {
 export const Compare = {
     init({ onSelect }) {
         this.el = $('view-compare');
-        this.el.innerHTML = `<div class="v-head"><div id="cmp-head"></div><div class="cmp-colors" id="cmp-colors"></div></div>
+        this.el.innerHTML = `<div class="v-head" id="cmp-head"></div>
             <div class="cmp-wrap"><svg id="cmp-svg" class="cmp-svg" role="img"></svg><div id="cmp-tip" class="sc-tip" hidden></div></div>
+            <div class="cmp-colors" id="cmp-colors" aria-label="Chart legend"></div>
             <p class="v-note" id="cmp-note"></p>`;
         this.chart = bubbleChart({ wrap: this.el.querySelector('.cmp-wrap'), svg: $('cmp-svg'), tip: $('cmp-tip') }, { onSelect });
         new ResizeObserver(() => { if (!this.el.classList.contains('hidden')) this.render(false); }).observe(this.el.querySelector('.cmp-wrap'));
@@ -163,14 +164,12 @@ export const Compare = {
 
     render(animate = true) {
         // the words first: they set the room left for the chart
-        const b = Data.burden(), tot = Data.importerTotals();
+        const b = Data.burden();
         const nHH = b.pts.filter(p => p.need >= b.needHigh && p.tariff > b.tariffHigh).length;
-        $('cmp-head').innerHTML = `<h2>Need against tariff</h2>
-            <p>Each bubble is an economy: across, the share of its population without safely managed drinking water; up, its MFN tariff;
-                its size, ${STATE.bubble === 'imports' ? 'imports' : 'estimated duties paid'} in ${STATE.year}. Top right, the <b>${nHH}</b> economies with high need (at least ${b.needHigh.toFixed(0)}%) and a tariff above the ${fmtPct(b.tariffHigh)} median.</p>`;
+        $('cmp-head').innerHTML = `<h2>Tariffs and access to safe drinking water</h2>
+            <p>Bubble area shows ${STATE.bubble === 'imports' ? 'import value' : 'estimated import duties'} in ${STATE.year}. <b>${nHH}</b> economies have high need and above-median tariffs.</p>`;
         $('cmp-colors').innerHTML = colorKey(b.pts);
-        const big = b.missing.filter(iso => tot[iso]?.value).sort((a, c) => tot[c].value - tot[a].value).slice(0, 3).map(NAME);
-        $('cmp-note').textContent = `Not shown: ${b.missing.length} economies with a tariff but no WHO/UNICEF estimate${big.length ? ` (the largest importers among them: ${big.join(', ')})` : ''}. Tariffs above ${YMAX}% are drawn at the top.`;
+        $('cmp-note').textContent = `Omitted: ${b.missing.length} economies with a tariff but no water-access estimate. Tariffs above ${YMAX}% are plotted at ${YMAX}%.`;
         this.chart.render(animate);
     },
 };

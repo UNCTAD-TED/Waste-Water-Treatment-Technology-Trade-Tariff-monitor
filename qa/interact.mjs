@@ -63,14 +63,11 @@ ok(await arcsIn() === 0, `Tariffs lens draws no arcs (${await arcsIn()})`);
 
 ok(await page.locator('.lens-btn[data-lens="duties"]').count() === 0, 'estimated duties are in profiles and no longer have a map lens');
 
-// Trade flows: into the highest-need economies (15 corridors), all economies (40), by region
+// Trade flows: up to ten corridors into the highest-need economies or all economies
 await lens('flows');
-ok(await arcsIn() === 15 && await page.isVisible('#into-group'), `Trade flows: 15 largest corridors into the highest-need economies (${await arcsIn()})`);
+ok(await arcsIn() === 10 && await page.isVisible('#into-group'), `Trade flows: 10 largest corridors into the highest-need economies (${await arcsIn()})`);
 await page.click('#into-group [data-into="all"]'); await page.waitForTimeout(500);
-ok(await arcsIn() === 40 && page.url().includes('fi=all'), `Trade flows into all economies: 40 corridors (${await arcsIn()})`);
-await page.click('#show-group [data-show="regions"]'); await page.waitForTimeout(500);
-ok(await S(() => window.__STATE.filteredFlows.every(d => d.importerRegion)) && await arcsIn() <= 14 && page.url().includes('fs=regions'), `Trade flows by region: grouped arcs (${await arcsIn()})`);
-await page.click('#show-group [data-show="corridors"]');
+ok(await arcsIn() === 10 && page.url().includes('fi=all'), `Trade flows into all economies: 10 corridors (${await arcsIn()})`);
 await page.click('#into-group [data-into="high"]'); await page.waitForTimeout(400);
 
 // Safe water: the need map, no arcs, no wall labels
@@ -285,11 +282,11 @@ await page.waitForTimeout(800);
 {
     const r = await S(() => ({ n: document.querySelectorAll('#race-svg g.rb').length, head: document.getElementById('race-head').textContent.replace(/\s+/g, ' '),
         first: document.querySelector('#race-svg g.rb .rb-n')?.textContent }));
-    ok(r.n === 10 && /Who supplies the highest-need economies/.test(r.head) && /China since 2021/.test(r.head) && page.url().includes('t=race'),
-        `Over time: 10 bars, "${r.head.match(/Largest supplier:[^.]*$/)?.[0] || ''}"`);
+    ok(r.n === 10 && /imports/.test(r.head) && /Largest supplier: China/.test(r.head) && page.url().includes('t=race'),
+        'Trends: 10 bars and a summary of the selected year');
 }
 await page.click('#race-who [data-race="buyers"]'); await page.waitForTimeout(800);
-ok(page.url().includes('rw=buyers') && /largest buyers/i.test(await page.textContent('#race-head')), 'Over time: buyers');
+ok(page.url().includes('rw=buyers') && /largest buyer:/i.test(await page.textContent('#race-head')), 'Trends: buyers');
 await page.click('#race-who [data-race="suppliers"]');
 await page.evaluate(year => window.App.setYear(Number(year)), '2012'); await page.waitForTimeout(1500);
 ok(/2012/.test(await page.textContent('#race-svg .race-year')), 'Over time follows the year');
@@ -331,15 +328,10 @@ await tab('compare');
 await Promise.all([page.waitForEvent('load'), S(() => { location.hash = 'y=2024&p=all&d=MFN&r=Global&f=top'; })]);
 await page.waitForFunction(() => window.__wwtReady === true, null, { timeout: 60000 });
 await page.waitForTimeout(800);
-ok(await S(() => window.__STATE.lens === 'flows') && await arcsIn() === 15, 'old link f=top opens Trade flows into the highest-need economies');
+ok(await S(() => window.__STATE.lens === 'flows') && await arcsIn() === 10, 'old link f=top opens Trade flows into the highest-need economies');
 await lens('tariffs');
 
-// Animation, time line, legend, methodology
-await page.click('#anim-btn');
-await page.waitForTimeout(4500);
-const y = await page.inputValue('#year-select');
-ok(+y >= 2010 && +y <= 2024, `animation advancing (year ${y})`);
-await page.click('#anim-btn');
+// Timeline, legend, methodology
 await page.waitForSelector('#tl .tl-area', { timeout: 15000 });
 {
     const tl = await page.locator('#tl svg').boundingBox();

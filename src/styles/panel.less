@@ -50,7 +50,6 @@
 }
 .profile-trade-card {
   margin: 0;
-  &.profile-card-wide { grid-column: 1 / -1; }
   &.imports .profile-figure-value { color: @profile-import; }
   &.exports .profile-figure-value { color: @profile-export; }
   &.duty .profile-figure-value { color: @ink-duty; }
@@ -63,6 +62,14 @@
   gap: 1px 6px;
   &:has(.profile-yoy) .profile-figure-value { font-size: 18px; }
   .profile-trade-note { margin: 0; white-space: nowrap; }
+}
+#insight-panel.scope .profile-trade-cards {
+  gap: 6px;
+  .profile-trade-card {
+    padding: 7px 10px;
+    h3 { font-size: 12px; margin-bottom: 4px; }
+    .profile-figure-value { font-size: 17px; white-space: nowrap; }
+  }
 }
 .profile-tariff-heading {
   display: flex;
@@ -208,6 +215,11 @@
   .profile-comparison-label { margin: 0 0 3px; font-size: 13px; font-weight: 600; }
   .profile-comparison-note { padding-bottom: 6px; border-bottom: 1px solid #d2e2ef; }
 }
+.profile-need-duty {
+  grid-column: 1 / -1; margin: 0; padding-top: 6px; border-top: 1px solid @ungrey-border;
+  color: @ungrey-text; font-size: 11px; line-height: 1.35;
+  strong { color: @ink-duty; }
+}
 .profile-compare-ratio {
   display: flex; flex-direction: column; align-self: center;
   gap: 3px; padding-inline-end: 10px; border-inline-end: 1px solid #d2e2ef;
@@ -308,6 +320,27 @@
   &:focus-visible { box-shadow: inset 0 0 0 2px @unblue; }
 }
 .si-partners { display: flex; flex-direction: column; }
+.si-partner-row.rank {
+  grid-template-areas: "rank name value" ". bar bar";
+  row-gap: 4px; padding: 4px 0; border-radius: 4px;
+  .rk { grid-area: rank; }
+  .nm { grid-area: name; display: flex; align-items: center; gap: 6px; padding-left: 0; }
+  .rank-flag { flex: 0 0 17px; width: 17px; max-height: 13px; object-fit: contain; }
+  .vl {
+    grid-area: value; display: flex; gap: 6px; align-items: baseline; justify-content: flex-end;
+    strong { font-size: 12.5px; font-weight: 650; color: @ungrey-dark; }
+    small { font-size: 11px; color: @ungrey-text; }
+  }
+  .bar {
+    grid-area: bar; position: static; height: 3px; margin-right: 6px;
+    border-radius: 2px; background: @rule-soft;
+    i { background: var(--c); border-radius: inherit; }
+  }
+  &:hover, &:focus-visible {
+    background: @unblue-bg;
+    .bar i { background: var(--c); }
+  }
+}
 
 // Detail by HS code: a table as in a printed report, no frame
 .hs-table-wrap {

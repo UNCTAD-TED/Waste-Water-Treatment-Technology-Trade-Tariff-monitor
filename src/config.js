@@ -38,7 +38,7 @@ export const CONFIG = {
         region: {
             label: 'Region',
             items: [{ id: 'Africa', label: 'Africa', color: '#a35f2a' }, { id: 'Americas', label: 'Americas', color: '#89ae37' },
-                { id: 'Asia', label: 'Asia', color: '#8b2868' }, { id: 'Europe', label: 'Europe', color: '#235bc8' },
+                { id: 'Asia', label: 'Asia', color: '#c43235' }, { id: 'Europe', label: 'Europe', color: '#235bc8' },
                 { id: 'Oceania', label: 'Oceania', color: '#10b1ca' }],
             none: { id: null, label: 'No region recorded', color: '#aea29a' },
         },
@@ -84,8 +84,7 @@ export const VIEW3D = {
     textureWidth: 4096,
     maxArcs: 40,
     topArcs: 15,              // 'Top' view: largest duty corridors into highest-need importers
-    regionArcs: 14,           // 'By region' view: exporter → importing-region corridors
-    hoverArcs: 8,             // supplier arcs drawn when hovering an economy
+    flowMapLimit: 10,
     circleMaxRadius: 9,       // scene units (world ≈ 550 wide) for the largest duty payer
     circleMinRadius2d: 1.6,   // 2D view: smallest circle, so small heavily taxed economies stay visible
     perPersonMaxRadius: 6,    // the story's imports-per-person circles (one per economy: smaller, so Europe stays readable)
@@ -146,10 +145,9 @@ export const STATE = {
     lens: 'tariffs',         // 'tariffs' | 'flows' | 'water' ('story' while the story draws the map)
     storyNodes: 'duty',      // the story's circles: 'duty' (duties paid, coloured by tariff) | 'perPerson' (imports per person)
     flowInto: 'high',        // Trade flows: into the highest-need economies or all
-    flowShow: 'corridors',   // Trade flows: the largest corridors or by importing region
     focusDir: 'imp',         // the focused economy's suppliers ('imp') or markets ('exp')
     raceWho: 'suppliers',    // Over time: 'suppliers' | 'buyers'
-    raceOf: 'high',          // Over time: of the highest-need economies or all
+    raceOf: 'all',           // Trends: 'all' | 'high'
     bubble: 'duty',          // Compare: bubble size = 'duty' | 'imports'
     colorBy: 'tariff',       // Compare: bubble colour = 'tariff' | 'region' | 'dev'
 
@@ -157,6 +155,7 @@ export const STATE = {
     countries: {}, products: null, tariffs: {}, water: {}, walls: {}, flowsByYear: {}, trend: null,
     // derived
     tariffView: {},          // iso -> {value, year, n}
+    mapTariffView: {},       // rates reported in the selected year
     filteredFlows: [],
     allFlows: [],
     nodeStats: {},

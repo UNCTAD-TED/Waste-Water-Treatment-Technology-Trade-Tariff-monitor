@@ -99,7 +99,6 @@ export const Story = {
         Map3D.resize();
         Map3D.setEmphasis(null);
         Map3D.setNodesVisible(true);
-        Map3D.setHoverArcs([]);
         Map3D.setFocus(STATE.focusedIso);
         this._saved = null;
     },

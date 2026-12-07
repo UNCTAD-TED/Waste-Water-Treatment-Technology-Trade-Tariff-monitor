@@ -26,7 +26,7 @@
     .panel-country-meta-row { min-height: 26px; }
     #panel-country-name {
       margin: 0;
-      font: 500 19px/1.22 @font-family;
+      font: 500 18px/1.22 @font-family;
       color: @unblue-dark;
       overflow-wrap: anywhere;
     }
@@ -44,6 +44,15 @@
   }
   // The profile CSV belongs to the selected economy.
   &.scope #panel-export-btn { display: none; }
+  &.scope .panel-header {
+    display: flex; align-items: center; gap: 9px;
+    .panel-country-name-row { min-width: 0; }
+    .panel-country-meta-row {
+      flex: none; min-height: 16px; padding-inline-start: 9px;
+      border-inline-start: 1px solid @ungrey-border;
+    }
+    #panel-country-meta { font-variant-numeric: tabular-nums; }
+  }
   .panel-header {
     margin-inline: 16px;
     padding-inline: 0;

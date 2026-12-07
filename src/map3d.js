@@ -427,7 +427,7 @@ export const Map3D = {
         const changed = this._syncMapProjection();
         if (changed) this.drawGround();
         this._fitFrustum(width, height);
-        for (const { line, casing } of [...this.arcObjects, ...(this.hoverArcObjects || [])]) {
+        for (const { line, casing } of this.arcObjects) {
             line.material.resolution.set(width, height);
             casing.material.resolution.set(width, height);
         }
@@ -543,9 +543,12 @@ export const Map3D = {
     // lenses whose data are circles or arcs). null = no data (hatched).
     groundMode: 'need',
     groundColor(iso) {
-        if (this.groundMode === 'plain') return iso ? CONFIG.need.plain : null;
+        if (this.groundMode === 'plain') {
+            if (STATE.lens === 'flows' && iso) return iso === STATE.focusedIso ? '#83b8d7' : '#e5e1dc';
+            return iso ? CONFIG.need.plain : null;
+        }
         if (this.groundMode === 'tariff') {
-            const t = iso ? STATE.tariffView?.[iso]?.value : null;
+            const t = (STATE.lens === 'tariffs' ? STATE.mapTariffView : STATE.tariffView)[iso]?.value;
             return t != null ? (STATE.lens === 'tariffs' ? tariffMapColor(t) : tariffColor(t)) : null;
         }
         const need = iso ? STATE.water[iso]?.without : null;
@@ -1013,10 +1016,6 @@ export const Map3D = {
 
     // ── Trade arcs + nodes ───────────────────────────────────────────
     _pos(d, end) {
-        if (end === 'to' && d.toLonLat) {
-            const p = this._projectLonLat(d.toLonLat);
-            return p ? new THREE.Vector3(p[0] * S, 0.2, p[1] * S) : null;
-        }
         return this.scenePos(end === 'to' ? d.importer : d.exporter, 0.2);
     },
 
@@ -1058,7 +1057,8 @@ export const Map3D = {
 
     _drawArcs(flows, group, orderBase = 10) {
         const mval = (d) => d.value;          // arc width = trade value (export price)
-        const wScale = d3.scaleSqrt().domain([0, d3.max(flows, mval) || 1]).range([VIEW3D.arcMinWidth, VIEW3D.arcMaxWidth]);
+        const widths = STATE.lens === 'flows' ? [2.5, 5.5] : [VIEW3D.arcMinWidth, VIEW3D.arcMaxWidth];
+        const wScale = d3.scaleSqrt().domain([0, d3.max(flows, mval) || 1]).range(widths);
         // small first so big arcs sit on top
         return flows.slice().sort((a, b) => mval(a) - mval(b))
             .map((d, i) => this._buildArc(d, wScale(mval(d)), orderBase + 2 * i, group))
@@ -1070,7 +1070,6 @@ export const Map3D = {
         this.invalidate();
         this._clearArcs(this.arcObjects, this.arcGroup);
         this.arcObjects = this._drawArcs(flows, this.arcGroup);
-        this.setHoverArcs([]);
         disposeMeshes(this.nodeGroup, this.nodeGroup.children.slice());
 
         const minR = STATE.view === '2d' ? VIEW3D.circleMinRadius2d : 0.7;
@@ -1105,20 +1104,11 @@ export const Map3D = {
         }
     },
 
-    // Temporary supplier arcs for the hovered economy (not hit-testable)
-    setHoverArcs(flows) {
-        this.invalidate();
-        this.hoverArcGroup ||= (() => { const g = new THREE.Group(); this.scene.add(g); return g; })();
-        this._clearArcs(this.hoverArcObjects || [], this.hoverArcGroup);
-        this.hoverArcObjects = flows.length ? this._drawArcs(flows, this.hoverArcGroup, 600) : [];
-    },
-
     // Dashed route accents convey direction without redrawing the map.
     _syncArcMotion() {
         let arcs = null;
         if (STATE.tab === 'map' && STATE.lens !== 'story') {
-            if (STATE.focusedIso && this.arcObjects.length) arcs = this.arcObjects;
-            else if (this.hoverArcObjects?.length && STATE.lens === 'flows') arcs = this.hoverArcObjects;
+            if ((STATE.focusedIso || STATE.lens === 'flows') && this.arcObjects.length) arcs = this.arcObjects;
         }
         const reduced = prefersReducedMotion();
         if (this._animatedArcs === arcs && this._arcMotionReduced === reduced) return false;

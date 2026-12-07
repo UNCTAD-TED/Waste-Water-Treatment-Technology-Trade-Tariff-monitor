@@ -17,6 +17,23 @@
 // 3D: the ruler beside the legend, so the two stay low and leave the walls in sight
 body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-end; }
 
+.map-layer-dock { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+#lens-group {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: @veil;
+  border: 1px solid @ungrey-border;
+  border-radius: 7px;
+  .lens-btn {
+    display: flex; align-items: center; gap: 7px; text-align: left;
+    min-height: 29px; padding: 4px 8px; background: transparent; border-radius: 4px;
+    &:hover { background: @unblue-bg; }
+    &.active { color: #fff; background: @unblue-dark; }
+    svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  }
+}
+
 // Legend: one block per mark, collapsible to its title
 .legend {
   position: relative;
@@ -153,7 +170,7 @@ body.view-2d #wall-scale { display: none !important; }
   white-space: nowrap; pointer-events: none; user-select: none;
   text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
 }
-.lbl-node { transform: translate(8px, -2px); }
+.lbl-node { font-size: 10px; transform: translate(8px, -2px); }
 // Highest tariffs: the name, and the figure in the tariff ink, on a white halo (no box)
 .lbl-wall {
   font-size: 11.5px; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 0 6px #fff;
