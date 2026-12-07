@@ -12,7 +12,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { CONFIG, STATE, VIEW3D, fmtPct, fmtUSD, tariffColor, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, TARIFF_SCALE } from './config.js';
 import { prefersReducedMotion } from './motion.js';
 
 const S = VIEW3D.worldScale;
@@ -431,7 +431,7 @@ export const Map3D = {
 
     needColor: d3.scaleLinear().domain(CONFIG.need.domain).range(CONFIG.need.colors).clamp(true),
 
-    // Ground fill for the active lens: 'need' (purple ramp), 'tariff' (the median-centred tariff scale) or 'plain' (land only, for
+    // Ground fill for the active lens: 'need' (cream to brick), 'tariff' (the median-centred tariff scale) or 'plain' (land only, for
     // lenses whose data are circles or arcs). null = no data (hatched).
     groundMode: 'need',
     groundColor(iso) {
@@ -833,7 +833,7 @@ export const Map3D = {
             <svg width="64" height="${base + 4}" aria-hidden="true">
                 <defs><linearGradient id="wsg" x1="0" y1="1" x2="0" y2="0">${grad}</linearGradient></defs>
                 <rect x="4" y="${base - H}" width="8" height="${H}" fill="url(#wsg)" opacity="0.9"/>
-                <line x1="4" x2="12" y1="${base - H}" y2="${base - H}" stroke="#9b1830" stroke-width="1.5"/>
+                <line x1="4" x2="12" y1="${base - H}" y2="${base - H}" stroke="${CONFIG.tariff.colors.at(-1)}" stroke-width="1.5"/>
                 <line x1="18" x2="18" y1="${y(CONFIG.tariff.cap)}" y2="${base}" stroke="#6e6259"/>
                 ${labels}
             </svg>`;
@@ -883,27 +883,6 @@ export const Map3D = {
     },
 
     // ── Trade arcs + nodes ───────────────────────────────────────────
-    // Diverging domain centred on the world-average effective rate (set by main.js on every update)
-    setArcMidpoint(mid) {
-        const cap = Math.max(CONFIG.arcRate.cap, mid * 2);
-        this.arcMid = mid;
-        this.arcDomain = [0, mid * 0.5, mid, mid + (cap - mid) * 0.4, cap];
-        this.arcRateColor = d3.scaleLinear().domain(this.arcDomain).range(CONFIG.arcRate.colors).clamp(true);
-        this.routeRateColor = d3.scaleLinear().domain(this.arcDomain).range(CONFIG.routeRateColors).clamp(true);
-    },
-
-    // Effective duty rate on a corridor (%), null when the importer has no tariff data
-    arcRate(d) {
-        const v = d.valueKnown ?? d.value;
-        return d.duty == null || !v ? null : d.duty / v * 100;
-    },
-
-    arcColorOf(d) {
-        if (STATE.arcColor === 'ns') return CONFIG.flowColors[d.flowCategory];
-        const r = this.arcRate(d);
-        return r == null ? CONFIG.routeRateColors[0] : this.routeRateColor(r);
-    },
-
     _pos(d, end) {
         if (end === 'to' && d.toLonLat) {
             const p = unitProj(d.toLonLat);
@@ -929,7 +908,7 @@ export const Map3D = {
         const curve = new THREE.QuadraticBezierCurve3(A, mid, B);
         const pts = curve.getPoints(64);
         const { width, height } = this.container.getBoundingClientRect();
-        const base = hex(this.arcColorOf(d));
+        const base = hex(CONFIG.routeColor);
         const geo = new LineGeometry();
         geo.setPositions(pts.flatMap(p => [p.x, p.y, p.z]));
         // Tint opaque Line2 strokes rather than letting overlapping joins compound transparency.
@@ -997,19 +976,6 @@ export const Map3D = {
         }
     },
 
-    // Duty rate and amount at the midpoint of the hovered route.
-    _stepLabel(d) {
-        if (d === this._stepFlow) return;
-        this._stepFlow = d;
-        this._removeLabels('step');
-        if (!d || d.duty == null) return;
-        const a = [...this.arcObjects, ...(this.hoverArcObjects || [])].find(o => o.flow === d);
-        if (!a) return;
-        const p = a.curve.getPoint(0.5);
-        const r = this.arcRate(d);
-        this._addLabel('step', `+${r.toFixed(1)}% <span>+${fmtUSD(d.duty)}</span>`, p, 'lbl-step');
-    },
-
     // Temporary supplier arcs for the hovered economy (not hit-testable)
     setHoverArcs(flows) {
         this.invalidate();
@@ -1023,7 +989,7 @@ export const Map3D = {
         let arcs = null;
         if (STATE.tab === 'map' && STATE.lens !== 'story') {
             if (STATE.focusedIso && this.arcObjects.length) arcs = this.arcObjects;
-            else if (this.hoverArcObjects?.length && (STATE.lens === 'flows' || STATE.lens === 'duties')) arcs = this.hoverArcObjects;
+            else if (this.hoverArcObjects?.length && STATE.lens === 'flows') arcs = this.hoverArcObjects;
         }
         const reduced = prefersReducedMotion();
         if (this._animatedArcs === arcs && this._arcMotionReduced === reduced) return false;
@@ -1124,7 +1090,6 @@ export const Map3D = {
             const hit = this._hitTest(e);
             this.setHover(hit?.type === 'country' ? hit.iso : null);
             const arcHit = hit?.type === 'arc';
-            this._stepLabel(arcHit ? hit.flow : null);
             this.invalidate();
             for (const a of this.arcObjects) {
                 const on = arcHit && a.flow === hit.flow;

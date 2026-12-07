@@ -2,7 +2,7 @@
 // Only what differs from the default view is written (lens Tariffs, 2D, the Map view).
 import { CONFIG, STATE } from './config.js';
 
-const LENSES = ['tariffs', 'duties', 'flows', 'water'];
+const LENSES = ['tariffs', 'flows', 'water'];
 const TABS = ['map', 'race', 'compare'];      // old t=products / t=table links open on the map
 
 export const DeepLink = {
@@ -24,7 +24,8 @@ export const DeepLink = {
         // old 'Map shows' choices land on the Trade flows lens with the matching options
         const old = { top: ['high', 'corridors'], region: ['all', 'regions'], all: ['all', 'corridors'] }[l.flowView];
         if (old) { STATE.lens = 'flows'; [STATE.flowInto, STATE.flowShow] = old; }
-        if (LENSES.includes(l.lens)) STATE.lens = l.lens;
+        if (l.lens === 'duties') STATE.lens = 'tariffs'; // old duty views keep their economy and open the country profile
+        else if (LENSES.includes(l.lens)) STATE.lens = l.lens;
         if (TABS.includes(l.tab)) STATE.tab = l.tab;
         if (l.into === 'all' || l.into === 'high') STATE.flowInto = l.into;
         if (l.show === 'regions' || l.show === 'corridors') STATE.flowShow = l.show;

@@ -18,7 +18,7 @@ console.log(await page.evaluate(async () => {
     let a = performance.now(); await D.loadYear(2012); out.loadYear = Math.round(performance.now() - a);
     S.year = 2012;
     t('buildFlows', () => D.buildFlows());
-    t('worldRate', () => Map3D.setArcMidpoint(D.worldEffectiveRate()));
+    t('worldRate', () => D.worldEffectiveRate());
     t('filterFlows', () => D.filterFlows());
     t('setFlows', () => Map3D.setFlows(S.filteredFlows, S.nodeStats, []));
     t('legend', () => App.renderLegend());

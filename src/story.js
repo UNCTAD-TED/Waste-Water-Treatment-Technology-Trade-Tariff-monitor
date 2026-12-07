@@ -72,7 +72,7 @@ export const Story = {
         // the story draws the map itself (lens 'story': need on the ground, circles = duties coloured by tariff)
         Object.assign(STATE, {
             year: CONFIG.defaultYear, product: 'all', duty: 'MFN', region: 'Global', importerNeed: 'all', lens: 'story', tab: 'map',
-            flowMetric: 'duty', arcColor: 'rate', focusedIso: null, selectedExporters: new Set(), selectedImporters: new Set(),
+            flowMetric: 'duty', focusedIso: null, selectedExporters: new Set(), selectedImporters: new Set(),
         });
         Map3D.setGroundMode('need');
         Map3D.setFocus(null);
@@ -289,8 +289,8 @@ export const Story = {
                 kind: 'walls', title: 'The tariff walls', html: `
                 <h2>Where water is least safe, the median tariff is ${num(f.hi, 'pct1', pct(f.hi))}, against ${pct(f.lo)} where it is safest</h2>
                 <p class="st-why">Unlike rainfall or geography, a tariff is a policy choice.</p>
-                <p>Each economy is walled in by its ${MFN} tariff on this equipment: the higher the wall, the higher the tariff,
-                    <span class="c-hi">red</span> above the ${pct(f.median)} median and <span class="c-lo">blue</span> below.
+                <p>Taller walls show higher ${MFN} tariffs on this equipment.
+                    The colour deepens from <span class="c-lo">light slate</span> to <span class="c-hi">deep plum</span> as tariffs rise. The median is ${pct(f.median)}.
                     ${inTen} of the people without safely managed drinking water live where the tariff is above the median.</p>
                 <div class="st-chart st-stairs">${this._stairs(f)}</div>
                 <p class="st-foot">Source: UNCTAD calculations based on WITS/TRAINS (latest MFN tariffs, ${f.tYear} for ${f.nTYear * 2 > f.nTariff ? 'most' : f.nTYear} economies)
@@ -407,14 +407,13 @@ export const Story = {
         });
     },
 
-    // The median tariff where access is best and where it is least: two walls (the quarters in between are in the note),
-    // red above the median economy and blue below, as the parts chart
+    // The tariffs for the two water-access groups use the same scale as the map.
     _stairs(f) {
         const bars = [['Best access', f.lo], ['Least access', f.hi]];
         const max = f.hi * 1.08;
         return `<div class="sb-row">${bars.map(([l, v]) => `<div class="sb">
-                <span class="sb-v" style="color:${v > f.median ? '#ab1d37' : '#1f72ad'}">${pct(v)}</span>
-                <span class="sb-bar"><i style="height:${(v / max * 100).toFixed(1)}%;background:${CONFIG.tariff.colors[v > f.median ? 2 : 0]}"></i></span>
+                <span class="sb-v ${v > f.median ? 'c-hi' : 'c-lo'}">${pct(v)}</span>
+                <span class="sb-bar"><i style="height:${(v / max * 100).toFixed(1)}%;background:${tariffColor(v)}"></i></span>
                 <span class="sb-l">${l}</span></div>`).join('')}</div>`;
     },
 
@@ -441,10 +440,9 @@ export const Story = {
 
     // Spare parts against their machines, where access is least and where it is best (tariff colours: above / below the median)
     _partsBars(f) {
-        const col = (v) => CONFIG.tariff.colors[v > f.median ? 2 : 0];
         const max = Math.max(...f.pm.parts, ...f.pm.machines);
         const group = (head, k) => `<div class="ld-h">${head}</div>${this._bars([
-            ['Machines', f.pm.machines[k], pct(f.pm.machines[k])], ['Spare parts', f.pm.parts[k], pct(f.pm.parts[k]), 'on']], col, () => '', max)}`;
+            ['Machines', f.pm.machines[k], pct(f.pm.machines[k])], ['Spare parts', f.pm.parts[k], pct(f.pm.parts[k]), 'on']], tariffColor, () => '', max)}`;
         return group('Where access to safe drinking water is least', 1) + group('Where it is best', 0);
     },
 

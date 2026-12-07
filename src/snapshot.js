@@ -1,7 +1,7 @@
 // PNG export of the map: WebGL canvas + labels, a title, the legend and the sources.
 // The explorer exports its whole map with the view's figures; a story chapter exports the part of the map beside its
 // text (cropLeft / cropBottom) with its headline and its "why it matters" line.
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, fmtUSD } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
 
@@ -63,10 +63,10 @@ export function downloadMapPNG(opts = {}) {
             + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '')];
     m.font = `400 9.5px ${FONT}`;
     const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `SMEP Programme · smepprogramme.org · version ${CONFIG.release}`];
-    const HEAD = 22 + title.length * 27 + sub.length * 17 + (opts.title ? 10 : 26);
+    const HEAD = 32 + title.length * 27 + sub.length * 17;
     // the arcs' key only when arcs are drawn, the per-person circles' key only when they are; either takes a second
     // legend line when the first is full
-    const arcs = (STATE.filteredFlows?.length || 0) > 0;
+    const arcs = Map3D.arcObjects.length > 0;
     const perPerson = STATE.lens === 'story' && Map3D.nodeGroup?.visible && STATE.storyNodes === 'perPerson';
     const line2 = (arcs || perPerson) && cw < 1180;
     const FOOT = 40 + foot.length * 13 + (line2 ? 16 : 0);
@@ -86,10 +86,6 @@ export function downloadMapPNG(opts = {}) {
     ctx.fillStyle = opts.title ? '#004990' : 'rgba(0,0,0,0.6)'; ctx.font = `${opts.title ? 600 : 400} 13px ${FONT}`;
     y -= 6;
     for (const l of sub) { ctx.fillText(l, 20, y); y += 17; }
-    if (!opts.title) {
-        ctx.fillStyle = '#8a4300'; ctx.font = `600 12.5px ${FONT}`;
-        ctx.fillText(`Estimated import duties at MFN rates: ${fmtUSD(STATE.scopeDuty || 0)} · of which by the highest-need importers: ${fmtUSD(Data.dutyHighNeed())}`, 20, y);
-    }
 
     // Map (the cropped part of the WebGL canvas)
     ctx.drawImage(gl, left * k, top * k, cw * k, ch * k, 0, HEAD, cw, ch);
@@ -146,18 +142,9 @@ export function downloadMapPNG(opts = {}) {
         label('Circles: imports per person'); sw(CONFIG.arcRate.colors[2], 9); x += 4;
         txt(`size, capped at $${VIEW3D.perPersonCap}; economies of ${VIEW3D.perPersonMinPop / 1e6} million people or more`);
     } else if (STATE.lens === 'story' && Map3D.nodeGroup?.visible) tariffKey('Circles: size = duties, colour = MFN tariff');
-    else if (STATE.lens === 'duties') label('Circles: size = duties paid, colour = duties on every $100');
     if (arcs) {
         if (line2) { y += 16; x = 20; }
         label('Arcs: width = trade');
-        if (STATE.arcColor === 'rate') {
-            txt('colour = duty rate 0%');
-            const dom = Map3D.arcDomain, max = dom[dom.length - 1];
-            const ag = ctx.createLinearGradient(x, 0, x + 60, 0);
-            CONFIG.routeRateColors.forEach((col, i) => ag.addColorStop(dom[i] / max, col));
-            ctx.fillStyle = ag; ctx.fillRect(x, y - 6, 60, 4); x += 64;
-            txt(`${+max.toFixed(1)}%+`);
-        }
     }
     y += 20;
     ctx.font = `400 9.5px ${FONT}`; ctx.fillStyle = '#6e6259';

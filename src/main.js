@@ -5,7 +5,7 @@ import '@fontsource/inter/latin-700.css';
 import './styles/styles.less';
 import './styles/wwt.less';
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, HS_SHORT, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
 import { RegionConfig } from './regions.js';
@@ -25,10 +25,9 @@ const VIEWS = { race: Race, compare: Compare };
 
 // What each lens of the map draws: one question, one encoding (see README "Screen layout")
 //   tariffs  ground = MFN tariff (3D: walls on the need ground) · dots only for economies too small to see
-//   duties   plain ground · circles = duties paid, colour = duties on every $100 imported
 //   flows    plain ground · arcs from supplier to importer, as wide as the trade
 //   water    ground = share without safely managed drinking water · dots for small economies
-const LENSES = ['tariffs', 'duties', 'flows', 'water'];
+const LENSES = ['tariffs', 'flows', 'water'];
 
 const App = {
     async init() {
@@ -323,8 +322,7 @@ const App = {
         const L = STATE.lens;
         if (L === 'story') return;
         const flows = L === 'flows';
-        STATE.flowMetric = flows ? 'value' : 'duty';
-        STATE.arcColor = 'rate';
+        STATE.flowMetric = 'value';
         STATE.thresholdMode = 'auto';
         STATE.importerNeed = flows && STATE.flowInto === 'high' && STATE.flowShow === 'regions' ? 'high' : 'all';
         STATE.flowView = !flows ? 'importers' : STATE.flowShow === 'regions' ? 'region' : STATE.flowInto === 'high' ? 'top' : 'all';
@@ -332,7 +330,7 @@ const App = {
 
     _groundMode() {
         if (STATE.lens === 'story') return Map3D.groundMode;
-        return { tariffs: 'tariff', duties: 'plain', flows: 'plain', water: 'need' }[STATE.lens];
+        return { tariffs: 'tariff', flows: 'plain', water: 'need' }[STATE.lens];
     },
 
     // Circles for the active lens: [{ iso, size, color }]
@@ -349,9 +347,6 @@ const App = {
                 const t = STATE.tariffView[iso]?.value;
                 return { iso, size: s.duty, color: t == null ? '#aea29a' : tariffColor(t) };
             });
-        }
-        if (L === 'duties') {
-            return Object.entries(stats).filter(([, s]) => s.duty > 0).map(([iso, s]) => ({ iso, size: s.duty, color: Map3D.arcRateColor(s.duty / s.value * 100) }));
         }
         if (L === 'tariffs') {
             return Object.entries(STATE.tariffView).filter(([iso]) => small(iso) && Data.inScope(iso)).map(([iso, t]) => ({ iso, size: 1, color: tariffColor(t.value) }));
@@ -377,10 +372,10 @@ const App = {
         if (flows || STATE.tab === 'map') {
             await Data.loadYear(STATE.year);
             Data.buildFlows();
-            Map3D.setArcMidpoint(Data.worldEffectiveRate());
             Data.filterFlows();
             const lens = STATE.lens;
-            Map3D.setFlows(STATE.filteredFlows, this._nodes(), this._nodeLabelIsos(), {
+            const drawRoutes = lens === 'flows' || lens === 'story';
+            Map3D.setFlows(drawRoutes ? STATE.filteredFlows : [], this._nodes(), drawRoutes ? this._nodeLabelIsos() : [], {
                 uniform: lens === 'tariffs' || lens === 'water',
                 maxR: lens === 'story' && STATE.storyNodes === 'perPerson' ? VIEW3D.perPersonMaxRadius : VIEW3D.circleMaxRadius,
             });
@@ -436,12 +431,12 @@ const App = {
             return `<span class="lg-swatch" style="background:${Map3D.needColor(mid)}" title="${v}–${CONFIG.need.domain[i + 1]}%"></span>`;
         }).join('');
         const noData = `<span class="lg-grp"><span class="lg-swatch lg-nodata" title="No data"></span>${lbl('no data')}</span>`;
-        const need = (head = 'Population without safely managed drinking water') => `<div class="legend-section" title="Share of the population not using safely managed drinking-water services (WHO/UNICEF JMP 2024, SDG 6.1.1): an improved source on premises, available when needed and free from contamination.">
+        const need = (head = 'Population without safely managed drinking water') => `<div class="legend-section" title="Share of the population without safely managed drinking water (WHO/UNICEF JMP 2024, SDG 6.1.1). Darker brick means a larger share lacks access.">
                 <div class="lg-h">${head}</div>
                 <div class="lg-row">${lbl('0%')}<span class="lg-ramp">${needStops}</span>${lbl('100%')}${noData}</div>
             </div>`;
         const wallGrad = `linear-gradient(90deg, ${t.colors.map((c, i) => `${c} ${ts.domain[i] / t.cap * 100}%`).join(', ')})`;
-        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Blue = below the median, red = above.`;
+        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Darker plum shows higher tariffs.`;
         const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
                 <span class="lg-scale-lbl lg-tariff-median">median ${fmtPct(ts.median)}</span>`;
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
@@ -450,11 +445,6 @@ const App = {
         if (L === 'tariffs') {
             html = `<div class="legend-section" title="Simple-average MFN tariff on ${goods}, using the latest available tariff year for each economy. The colour caps at ${t.cap}%. Dots mark small economies.">
                 <div class="lg-row lg-tariff-row"><span class="lg-h">MFN tariff:</span>${tariffRow}${noData}</div></div>`;
-        } else if (L === 'duties') {
-            html = `<div class="legend-section" title="Estimated duties paid by each importer in ${STATE.year} (trade value × its MFN tariff on each product; intra-EU trade duty-free)">
-                <div class="lg-h">Circles: duties paid, ${STATE.year}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><span class="legend-node lg-circle-key"></span>${lbl('size = estimated duties paid')}</span></div>
-                <div class="lg-row">${lbl('colour = duties on every $100 imported:')}</div><div class="lg-row">${this._arcRateLegendHTML()}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
             const focus = STATE.focusedIso;
@@ -465,8 +455,7 @@ const App = {
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
                 <div class="lg-h">${title}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeRateColors[2]}" stroke-width="2.5" stroke-linecap="round"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
-                <div class="lg-row">${lbl('Blue shade: estimated duties per $100')}</div><div class="lg-row">${this._arcRateLegendHTML(CONFIG.routeRateColors)}</div>
+                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeColor}" stroke-width="2.5" stroke-linecap="round"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {
             html = need();
@@ -474,62 +463,23 @@ const App = {
         $('legend-content').innerHTML = html;
     },
 
-    // Colour key for duty rates (duties ÷ trade value)
-    _arcRateLegendHTML(colors = CONFIG.arcRate.colors) {
-        const dom = Map3D.arcDomain, mid = Map3D.arcMid;
-        const max = dom[dom.length - 1];
-        const grad = `linear-gradient(90deg, ${colors.map((c, i) => `${c} ${dom[i] / max * 100}%`).join(', ')})`;
-        return `<span class="lg-scale-lbl">$0</span>
-            <span class="lg-arcrate-wrap"><span class="lg-arcrate" style="background:${grad}"></span><span class="lg-arcmid-tick" style="left:${mid / max * 100}%"></span></span><span class="lg-scale-lbl">$${+max.toFixed(0)}+</span>
-            <span class="lg-scale-lbl" title="The tick marks the world average (trade-weighted, all corridors with tariff data)">world $${mid.toFixed(2)}</span>`;
-    },
-
     // ── Tooltip ────────────────────────────────────────────────────────
     showTooltip(hit, e) {
         const tip = $('tooltip');
         if (hit?.type !== 'arc') this._scheduleHoverArcs(hit?.type === 'country' ? hit.iso : null);
-        if (!hit || !e) { tip.style.display = 'none'; return; }
-        let html = '';
+        if (hit?.type !== 'country' || !e) { tip.style.display = 'none'; return; }
         const prod = Data.productLabel();
-        if (hit.type === 'country') {
-            const iso = hit.iso;
-            const c = STATE.countries[iso];
-            const w = STATE.water[iso];
-            const t = STATE.tariffView[iso];
-            const tot = Data.countryTotals(iso);
-            const per = Data.dutyPer100([iso]);
-            html = `<div class="tt-title">${c?.name || iso}</div>
+        const iso = hit.iso;
+        const c = STATE.countries[iso];
+        const w = STATE.water[iso];
+        const t = STATE.tariffView[iso];
+        const tot = Data.countryTotals(iso);
+        tip.innerHTML = `<div class="tt-title">${c?.name || iso}</div>
                 <div class="tt-sub">${[c?.region, c?.dev === 'north' ? 'Developed' : 'Developing', c?.ldc ? 'LDC' : null, c?.sids ? 'SIDS' : null].filter(Boolean).join(' · ')}</div>
                 <div class="tt-row"><span>Without safely managed water</span><b class="tt-need">${w ? fmtPct(w.without) : 'no data'}</b></div>
                 <div class="tt-row"><span>MFN tariff${t ? ` (${t.year})` : ''}</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
                 <div class="tt-row"><span>Imports ${STATE.year}</span><b>${tot ? fmtUSD(tot.imp) : '—'}</b></div>
-                <div class="tt-row"><span>Est. duties paid</span><b class="tt-duty">${tot?.duty != null ? fmtUSD(tot.duty) : 'no data'}</b></div>
-                <div class="tt-row"><span>…on every $100 imported</span><b class="tt-duty">${per ? `$${per.per100.toFixed(2)}` : '—'}</b></div>
                 <div class="tt-foot">${prod} · click for its profile</div>`;
-        } else if (hit.type === 'arc' && hit.flow.importerRegion) {
-            const d = hit.flow;
-            html = `<div class="tt-title">${Data.name(d.exporter)} → ${d.importerRegion}</div>
-                <div class="tt-sub">${d.n} importing economies</div>
-                <div class="tt-row"><span>Trade ${STATE.year}</span><b>${fmtUSD(d.value)}</b></div>
-                <div class="tt-row"><span>Est. duties paid</span><b class="tt-duty">${fmtUSD(d.duty)}</b></div>
-                <div class="tt-row"><span>…on every $100</span><b class="tt-duty">${d.valueKnown ? `$${(d.duty / d.valueKnown * 100).toFixed(2)}` : '—'}</b></div>
-                <div class="tt-foot">${prod} · click to zoom to ${d.importerRegion}</div>`;
-        } else if (hit.type === 'arc') {
-            const d = hit.flow;
-            const t = STATE.tariffView[d.importer];
-            const w = STATE.water[d.importer];
-            html = `<div class="tt-title">${Data.name(d.exporter)} → ${Data.name(d.importer)}</div>
-                <div class="tt-sub">${CONFIG.flowLabels[d.flowCategory]}</div>
-                <div class="tt-row"><span>Trade ${STATE.year}</span><b>${fmtUSD(d.value)}</b></div>
-                <div class="tt-row"><span>Est. duties paid</span><b class="tt-duty">${d.duty != null ? fmtUSD(d.duty) : 'no tariff data'}</b></div>
-                <div class="tt-row"><span>…on every $100</span><b class="tt-duty">${d.duty != null && d.value ? `$${(d.duty / d.value * 100).toFixed(2)}` : '—'}</b></div>
-                ${STATE.countries[d.exporter]?.eu && STATE.countries[d.importer]?.eu ? '<div class="tt-row"><span>Intra-EU trade</span><b>duty-free</b></div>' : ''}
-                <div class="tt-row"><span>Importer's MFN tariff (simple avg.)</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
-                <div class="tt-row"><span>Importer: without safely managed water</span><b class="tt-need">${w ? fmtPct(w.without) : 'no data'}</b></div>
-                ${this._mixHTML(d)}
-                <div class="tt-foot">${prod} · click to open ${Data.name(d.importer)}</div>`;
-        }
-        tip.innerHTML = html;
         tip.style.display = 'block';
         const area = $('map-container').getBoundingClientRect();
         const tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -540,32 +490,15 @@ const App = {
         tip.style.top = `${Math.max(8, y)}px`;
     },
 
-    // Pointing at an economy previews its largest suppliers (Duties paid and Trade flows lenses)
+    // Pointing at an economy in Trade flows previews its largest suppliers.
     _scheduleHoverArcs(iso) {
         clearTimeout(this._hoverTimer);
         if (iso === this._hoverArcIso) return;
         this._hoverTimer = setTimeout(() => {
             this._hoverArcIso = iso;
-            const show = iso && iso !== STATE.focusedIso && (STATE.lens === 'duties' || STATE.lens === 'flows') && !STATE.focusedIso;
+            const show = iso && STATE.lens === 'flows' && !STATE.focusedIso;
             Map3D.setHoverArcs(show ? Data.supplierFlows(iso) : []);
         }, iso ? 140 : 250);
-    },
-
-    // "What is shipped" block in the arc tooltip: explains the corridor's effective rate
-    _mixHTML(d) {
-        const mix = Data.corridorMix(d);
-        if (!mix || mix.count < 2) return '';     // single product: the rate is simply the importer's rate
-        const rows = mix.top.map(r => `<tr>
-                <td><span class="mix-name">${HS_SHORT[r.hs] || r.hs}</span> <span class="mix-hs">${r.hs}</span></td>
-                <td class="ar"><span class="mix-bar" style="width:${Math.max(2, r.share * 0.4).toFixed(0)}px"></span>${r.share.toFixed(0)}%</td>
-                <td class="ar mix-rate" style="color:${r.rate == null ? '#aea29a' : Map3D.arcRateColor(r.rate)}">${r.rate == null ? '—' : fmtPct(r.rate, r.rate % 1 ? 1 : 0)}${r.imputed ? '*' : ''}</td>
-            </tr>`).join('');
-        return `<div class="tt-mix">
-                <div class="tt-mix-head">What is shipped <span>share · ${Data.name(d.importer)}'s MFN rate</span></div>
-                <table>${rows}</table>
-                ${mix.rest > 0 ? `<div class="tt-mix-note">+ ${mix.rest} more HS line${mix.rest > 1 ? 's' : ''}</div>` : ''}
-                ${mix.top.some(r => r.imputed) ? `<div class="tt-mix-note">* no rate reported; ${Data.name(d.importer)}'s average used</div>` : ''}
-            </div>`;
     },
 
     onMapClick(hit) {

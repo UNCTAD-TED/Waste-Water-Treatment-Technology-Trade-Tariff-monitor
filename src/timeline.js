@@ -106,10 +106,9 @@ export const Timeline = {
                 ${cur ? `<circle cx="${x(STATE.year)}" cy="${y(cur.v)}" r="4"/>` : ''}
             </g>
             <g class="tl-hov" style="display:none"><line y1="${M.top - 4}" y2="${H - M.bottom}"/><circle r="3"/></g>
-            ${s && right > 12 ? `<g class="tl-now" transform="translate(${W - right + 14},${M.top + 4})">
-                <text class="tl-now-y" y="6">${STATE.year}</text>
-                <text class="tl-now-v" y="24">${fmtUSD(cur?.v || 0)}</text>
-                <text class="tl-now-l" y="38">${this._change(s.values, cur)}</text>
+            ${s && right > 12 ? `<g class="tl-now" transform="translate(${W - right + 14},${H / 2})">
+                <text class="tl-now-v" y="-2">${fmtUSD(cur?.v || 0)}</text>
+                <text class="tl-now-l" y="14">${this._change(s.values, cur)}</text>
             </g>` : ''}`);
         this._s = s; this._y = y;
     },
@@ -117,14 +116,18 @@ export const Timeline = {
     // Change against the previous year, in words
     _change(values, cur) {
         const i = values.indexOf(cur);
-        if (i <= 0 || !values[i - 1].v) return `first year shown`;
-        const pct = (cur.v / values[i - 1].v - 1) * 100;
-        return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}% on ${values[i - 1].y}`;
+        if (i <= 0) return 'First year shown';
+        const previous = values[i - 1];
+        if (!previous.v) return '';
+        const pct = Math.round((cur.v / previous.v - 1) * 1000) / 10;
+        const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+        const direction = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+        return `(<tspan class="tl-change ${direction}">${sign}${Math.abs(pct).toFixed(1)}%</tspan> from ${previous.y})`;
     },
 
     _hover(year) {
         const g = this.svg.select('.tl-hov');
-        if (year == null || !this._s || year === STATE.year) { g.style('display', 'none'); this.svg.select('.tl-now').classed('peek', false); this._peek(null); return; }
+        if (year == null || !this._s || year === STATE.year) { g.style('display', 'none'); this._peek(null); return; }
         const d = this._s.values.find(v => v.y === year);
         g.style('display', null);
         g.select('line').attr('x1', this.x(year)).attr('x2', this.x(year));
@@ -137,9 +140,9 @@ export const Timeline = {
         const now = this.svg.select('.tl-now');
         if (now.empty() || !this._s) return;
         const cur = d || this._s.values.find(v => v.y === STATE.year);
-        now.classed('peek', !!d);
-        now.select('.tl-now-y').text(cur.y);
         now.select('.tl-now-v').text(fmtUSD(cur.v));
-        now.select('.tl-now-l').text(d ? 'click to choose this year' : this._change(this._s.values, cur));
+        const caption = now.select('.tl-now-l');
+        if (d) caption.text(`${d.y} · click to select`);
+        else caption.html(this._change(this._s.values, cur));
     },
 };

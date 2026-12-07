@@ -2,8 +2,7 @@
 
 // ── Country panel contents (src/panel.js) ────────────────────────────────────
 // Emphasis by colour and weight, not boxes: figures in a two-column ledger ruled by hairlines, lists that read as bar charts
-// (a pale bar behind the name), rarely needed detail behind a chevron. Data inks follow the map: need purple, tariff red/blue
-// around the median economy, duties the darkest step of the yellow duty ramp.
+// (a pale bar behind the name), rarely needed detail behind a chevron. Water need is shown in brick and tariffs in slate to plum.
 
 // What the economy is: words separated by dots. The groups UNCTAD follows are navy.
 .tags { display: flex; flex-wrap: wrap; row-gap: 1px; }
@@ -43,6 +42,36 @@
   }
 }
 
+.si-duty-suppliers {
+  max-height: 178px;
+  margin-top: 4px;
+  overflow: auto;
+  border-block: 1px solid @rule-soft;
+  scrollbar-width: thin;
+
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  table { width: 100%; border-spacing: 0; font-size: 11px; line-height: 1.3; }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: @unblue-bg-alt;
+    color: @ungrey-text;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  th, td {
+    padding: 6px 4px;
+    border-bottom: 1px solid @rule-soft;
+    text-align: right;
+    vertical-align: top;
+  }
+  th:first-child { text-align: left; }
+  th:not(:first-child), td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tbody .btn-line { padding: 0; font-size: inherit; text-align: left; white-space: normal; }
+  tbody tr:last-child > * { border-bottom: 0; }
+}
+
 .profile-comparison {
   display: grid;
   gap: 4px;
@@ -66,10 +95,9 @@
 .si-narrative-box { margin: 2px 0 16px; font-size: 13px; line-height: 1.55; color: @ungrey-dark; b { font-weight: 700; } }
 .si-flag {
   display: inline-flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: @ungrey-dark;
-  &::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: @un-tariff-red; }
+  &::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: @ink-hi; }
   &.si-flag-soft::before { background: @ink-need; }
 }
-@un-tariff-red: #eb1f48;
 
 .si-section { margin-bottom: 16px; }
 .si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 700; color: @ungrey-dark; }
@@ -115,17 +143,14 @@
 // A caveat in words (ochre text, never a coloured box): e.g. imports known only from the exporters' reports
 .si-caveat { margin-top: 6px; font-size: 11.5px; line-height: 1.45; color: @caveat; font-weight: 600; }
 
-// Tariffs by technology: MFN (red) and applied (pale red) bars per technology group
-.gb-legend { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: @ungrey-text; }
-.gb-key { display: inline-block; width: 10px; height: 6px; border-radius: 1px;
-  &.mfn { background: @un-tariff-red; } &.ahs { background: #f6a4b5; margin-left: 6px; } }
+// MFN comparison and technology bars use the same ramp as the map.
 .gb-row {
   display: grid; grid-template-columns: minmax(0, 132px) 1fr; gap: 8px; align-items: center; padding: 3px 0;
   &.active .gb-name { color: @unblue-dark; font-weight: 700; }
   .gb-name { font-size: 12.5px; color: @ungrey-dark; line-height: 1.2; }
   .gb-bars { display: flex; flex-direction: column; gap: 2px; }
   .gb-line { display: flex; align-items: center; gap: 5px; height: 11px; }
-  .gb-bar { height: 6px; border-radius: 1px; min-width: 1px; &.mfn { background: @un-tariff-red; } &.ahs { background: #f6a4b5; } &.lo { background: #2f86c4; } }
+  .gb-bar { height: 6px; border-radius: 1px; min-width: 1px; box-shadow: inset 0 0 0 1px fade(@ink-hi, 20%); }
   .gb-val { font-size: 11px; color: @ungrey-text; font-variant-numeric: tabular-nums; }
   .gb-na { font-size: 11px; color: @ungrey; }
 }
@@ -145,9 +170,6 @@
   &:focus-visible { box-shadow: inset 0 0 0 2px @unblue; }
 }
 .si-partners { display: flex; flex-direction: column; }
-// Keys under a list: a small square of the colour before its words
-.mk-l { display: flex; flex-wrap: wrap; gap: 1px 12px; font-size: 11px; color: @ungrey-text; margin: 4px 0 0 24px;
-  span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: color-mix(in srgb, var(--c) 45%, #fff); } }
 
 // Rarely needed detail: a chevron, the title in navy, a hint of what is inside
 details.sec { border-top: 1px solid @ungrey-border; border-bottom: 1px solid @ungrey-border; margin: 4px 0 12px; }

@@ -16,16 +16,14 @@ export const METHODOLOGY_HTML = `
 
 <section class="method-section">
     <h3 class="method-section-title">What the explorer shows</h3>
-    <p class="method-note">One variable, one hue, in every view: <strong>need</strong> (share of the population without safely managed drinking water) in UN purple,
-    the <strong>tariff</strong> in UN red above and UN blue below the median economy, and <strong>duty</strong> circles in yellow to brown. <strong>Trade routes</strong> use a separate blue scale. The map has four lenses,
-    each answering one question with one encoding:</p>
+    <p class="method-note">The map shows <strong>water need</strong> in cream, amber, orange and brick, and <strong>tariffs</strong> from light slate to deep plum.
+    Blue <strong>trade routes</strong> are sized by trade value. The map has three lenses:</p>
     <dl class="method-dl">
-        <dt>Tariffs</dt><dd>Each economy coloured by its simple-average MFN tariff on the selected goods.</dd>
-        <dt>Duties paid</dt><dd>One circle per importer: <strong>size</strong> = estimated duties paid this year, <strong>colour</strong> = duties on every $100 it imported. Pointing at an economy draws its largest supplier corridors.</dd>
+        <dt>Tariffs</dt><dd>Each economy is coloured by its simple-average MFN tariff on the selected goods. Darker plum shows a higher tariff. The tick on the scale marks the median economy.</dd>
         <dt>Trade flows</dt><dd>Arcs from supplier to importer: the 15 largest corridors into the highest-need economies, the 40 largest into all economies, or each supplier's trade with an importing region. With an economy selected: its suppliers or its markets.</dd>
-        <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Hatched: no WHO/UNICEF estimate.</dd>
+        <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Darker brick shows a larger share. Hatching marks economies without a WHO/UNICEF estimate.</dd>
     </dl>
-    <p class="method-note">The other views: <strong>Over time</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy.</p>
+    <p class="method-note">The other views are <strong>Over time</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy and its estimated import duties by supplier.</p>
 </section>
 
 <section class="method-section">
@@ -100,7 +98,7 @@ export const METHODOLOGY_HTML = `
 </section>
 
 <section class="method-section">
-    <h3 class="method-section-title">Estimated duties paid (arcs and KPIs)</h3>
+    <h3 class="method-section-title">Estimated import duties</h3>
     <dl class="method-dl">
         <dt>Formula</dt>
         <dd>For each exporter → importer corridor: Σ over the selected HS codes of <em>trade value × importer's tariff rate</em>.
@@ -113,9 +111,9 @@ export const METHODOLOGY_HTML = `
         <dt>Interpretation</dt>
         <dd>A static, first-order estimate of the extra cost on water treatment equipment. It does not account for exemptions for public utilities or donor projects, for smuggling, or for imports that the tariff prevents.</dd>
         <dt>Arc encoding</dt>
-        <dd>Every route runs from supplier to importer. Line width represents trade value and the shade of blue represents the estimated duty rate over the whole route. On highlighted routes, dashes move in the direction of trade. Hover a route for the exact rate, estimated duty and product mix.</dd>
-        <dt>Why arcs into the same economy differ</dt>
-        <dd>The importer sets a rate per HS code; each supplier ships a different mix of codes. The corridor's effective rate is the trade-weighted mix of the importer's rates, so, for example, a supplier shipping mostly water-purifying machinery (HS 842121) to Ethiopia faces 30%, while one shipping mostly control panels (HS 853710) faces 5%. With a single HS code selected, all arcs into one economy share its rate (except duty-free intra-EU trade). The arc tooltip lists the main products, their share and the importer's rate for each.</dd>
+        <dd>Every route runs from supplier to importer. Line width represents trade value. On highlighted routes, dashes move in the direction of trade.</dd>
+        <dt>Duties by supplier</dt>
+        <dd>The country profile shows annual imports, estimated duties and duty per $100 imported for each supplier. The effective rate can differ by supplier because each sends a different mix of products. With a single HS code selected, covered imports share its rate, except for duty-free intra-EU trade.</dd>
         <dt>Compare (need against tariff)</dt>
         <dd>Each bubble is an economy with both a water-need and a tariff estimate; size = estimated duties paid (or imports), colour = tariff on the map's scale,
         or the region or level of development (developed, developing, least developed).
@@ -125,9 +123,6 @@ export const METHODOLOGY_HTML = `
         <dt>Over time</dt>
         <dd>A ranking of the economies that supply (or buy) the selected goods, by trade value, for each year 2010–2024; ▶ on the time line runs it. Tariffs are not shown over
         time: the data hold the latest year only, so duties for earlier years would be a counterfactual.</dd>
-        <dt>Arc colour</dt>
-        <dd>The duty rate on the corridor (duties ÷ trade value), on a scale anchored on the <strong>world average</strong> for the selected goods (e.g. $2.46 per $100 for all 16 goods, 2024):
-        lighter blue for lower rates and deeper blue for higher rates. The North/South category of a corridor is given in its tooltip.</dd>
     </dl>
 </section>
 

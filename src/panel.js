@@ -1,12 +1,14 @@
 // The profile (right): the world or the region in scope when no economy is selected, else the selected economy.
 // Always on screen on a desktop; a sheet on a phone.
 import * as d3 from 'd3';
-import { CONFIG, STATE, TARIFF_SCALE, fmtUSD, fmtPct } from './config.js';
+import { CONFIG, STATE, TARIFF_SCALE, tariffColor, fmtUSD, fmtPct } from './config.js';
 import { Data } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 // People, rounded as the UN reports them: 1.2 billion, 163 million, 0.8 million
 const fmtPeople = (v) => (v >= 1e9 ? `${(v / 1e9).toFixed(1)} billion` : v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)} million` : `${Math.round(v / 1e3)} thousand`);
+const tariffBar = (value, max) => value == null ? '<span class="gb-na">n/a</span>'
+    : `<span class="gb-bar" style="width:${(value / max * 100).toFixed(1)}%;background:${tariffColor(value)}"></span><span class="gb-val">${fmtPct(value)}</span>`;
 
 export const Panel = {
     init({ onClose, onSelect }) {
@@ -55,6 +57,7 @@ export const Panel = {
         const people = Data.peopleWithout(iso);
 
         let html = this._tradeBlock(iso, tot);
+        html += this._importDuties(iso, tot);
         html += this._summary('Tariffs and water access', [
             { cls: tcls(mfn), value: mfn ? fmtPct(mfn.value) : na('no data'), label: 'MFN tariff',
                 sub: mfn ? `World median ${fmtPct(TARIFF_SCALE.median)} · ${mfn.year} rate` : '' },
@@ -66,7 +69,6 @@ export const Panel = {
         html += this._compare(iso, mfn);
         html += this._trend(iso, idx);
         html += this._groupBars(iso);
-        html += this._suppliers(iso, tot);
         html += this._hsTable(iso);
         html += `<div class="si-foot">Goods: ${Data.productLabel()}. Tariffs: WITS/TRAINS simple averages. Trade: UN Comtrade, importer-reported with exporter mirror fallback.</div>`;
         $('panel-body').innerHTML = html;
@@ -163,14 +165,12 @@ export const Panel = {
             return { g, m: m?.value };
         });
         const max = Math.max(CONFIG.tariff.guides[1], d3.max(rows, r => r.m ?? 0) || 0);
-        const bar = (v, cls) => v == null ? '<span class="gb-na">n/a</span>'
-            : `<span class="gb-bar ${cls}" style="width:${(v / max * 100).toFixed(1)}%"></span><span class="gb-val">${fmtPct(v)}</span>`;
         const active = STATE.product;
         return `<div class="si-section">
             <div class="si-label">MFN tariffs by technology</div>
             ${rows.map(r => `<div class="gb-row${(active === r.g.id || (active === 'all' && r.g.id === 'all')) ? ' active' : ''}">
                 <div class="gb-name">${r.g.label}</div>
-                <div class="gb-bars"><div class="gb-line">${bar(r.m, 'mfn')}</div></div>
+                <div class="gb-bars"><div class="gb-line">${tariffBar(r.m, max)}</div></div>
             </div>`).join('')}
         </div>`;
     },
@@ -198,7 +198,7 @@ export const Panel = {
             <div class="si-label">MFN tariff compared</div>
             ${rows.map(([name, v, own]) => `<div class="gb-row${own ? ' active' : ''}">
                 <div class="gb-name">${name}</div>
-                <div class="gb-bars"><div class="gb-line"><span class="gb-bar ${v > TARIFF_SCALE.median ? 'mfn' : 'lo'}" style="width:${(v / max * 100).toFixed(1)}%"></span><span class="gb-val">${fmtPct(v)}</span></div></div>
+                <div class="gb-bars"><div class="gb-line">${tariffBar(v, max)}</div></div>
             </div>`).join('')}
             <div class="si-note">${Data.productLabel()}, simple averages; each median counts the EU once.</div>
         </div>`;
@@ -206,7 +206,6 @@ export const Panel = {
 
     _tradeBlock(iso, tot) {
         if (!tot) return '';
-        const per = Data.dutyPer100([iso]);
         // How much of the latest year's imports is known only from the exporters' reports (the economy did not report them)
         const mir = STATE.year === CONFIG.defaultYear ? STATE.countries[iso]?.mirror : null;
         const note = mir >= 0.1 && tot.imp
@@ -215,8 +214,6 @@ export const Panel = {
         return this._summary(`Trade in ${STATE.year}`, [
             { value: fmtUSD(tot.imp), label: 'Imports' },
             { value: fmtUSD(tot.exp), label: 'Exports' },
-            { cls: 'duty', id: 'panel-duty', value: tot.duty != null ? fmtUSD(tot.duty) : '—', label: 'Estimated import duties at MFN rates' },
-            { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : '—', label: 'Estimated duty per $100 imported' },
         ], note);
     },
 
@@ -265,26 +262,27 @@ export const Panel = {
         </div>`;
     },
 
-    // Largest suppliers: a list that reads as a bar chart, the share as a pale bar behind the name (tint = flow direction)
-    _suppliers(iso, tot) {
-        if (!tot || !tot.imp) return '';
-        const list = Object.entries(tot.suppliers).sort((a, b) => b[1] - a[1]).slice(0, 6);
-        const max = list.length ? list[0][1] / tot.imp * 100 : 100;
-        const cats = [...new Set(list.map(([p]) => Data.category(p, iso)))];
-        return `<div class="si-section">
-            <div class="si-label">Largest suppliers ${STATE.year}</div>
-            <div class="si-partners">
-            ${list.map(([p, v], i) => {
-                const cat = Data.category(p, iso);
-                const share = v / tot.imp * 100;
-                return `<div class="si-partner-row row rank" data-iso="${p}" role="button" tabindex="0" style="--c:${CONFIG.flowColors[cat]}" title="${CONFIG.flowLabels[cat]} · est. duty on imports from ${Data.name(p)}: ${fmtUSD(tot.supplierDuty[p] || 0)} · click to open">
-                    <span class="bar"><i style="width:${(share / max * 100).toFixed(1)}%"></i></span>
-                    <span class="rk">${i + 1}</span><span class="nm">${Data.name(p)}</span><span class="vl">${fmtUSD(v)} · ${share.toFixed(0)}%</span>
-                </div>`;
-            }).join('')}
-            </div>
-            <div class="mk-l">${cats.map(k => `<span style="--c:${CONFIG.flowColors[k]}">${CONFIG.flowLabels[k]}</span>`).join('')}</div>
-        </div>`;
+    _importDuties(iso, tot) {
+        if (!tot) return '';
+        const per = Data.dutyPer100([iso]);
+        const suppliers = Object.entries(tot.suppliers).sort((a, b) => b[1] - a[1]);
+        const rows = suppliers.map(([supplier, value]) => {
+            const duty = tot.duty == null ? null : tot.supplierDuty[supplier];
+            return `<tr><th scope="row"><button class="btn-line" type="button" data-iso="${supplier}">${Data.name(supplier)}</button></th>
+                <td>${fmtUSD(value)}</td><td>${duty != null ? fmtUSD(duty) : '—'}</td>
+                <td>${duty != null ? `$${(duty / value * 100).toFixed(2)}` : '—'}</td></tr>`;
+        }).join('');
+        const detail = suppliers.length ? `<div class="si-duty-suppliers" tabindex="0" role="region" aria-label="Import duties by supplier">
+            <table aria-label="Import duties by supplier">
+                <thead><tr><th scope="col">Supplier</th><th scope="col">Imports</th><th scope="col">Est. duty</th><th scope="col">Per $100</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+        <p class="si-note">${suppliers.length} ${suppliers.length === 1 ? 'supplier' : 'suppliers'} ranked by import value.${tot.duty == null ? ' No tariff data available.' : ''}</p>` : '';
+        return this._summary(`Import duties in ${STATE.year}`, [
+            { cls: 'duty', id: 'panel-duty', value: tot.duty != null ? fmtUSD(tot.duty) : '—', label: 'Estimated import duties at MFN rates' },
+            { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : '—', label: 'Estimated duty per $100 imported' },
+        ], detail);
     },
 
     _hsTable(iso) {

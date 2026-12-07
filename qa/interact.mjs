@@ -57,18 +57,7 @@ ok(await page.textContent('#panel-need-high') === '6.4%' && await page.textConte
 ok(await page.getByText('Estimated import duties at MFN rates', { exact: true }).isVisible(), 'the profile labels duties as estimates at MFN rates');
 ok(await arcsIn() === 0, `Tariffs lens draws no arcs (${await arcsIn()})`);
 
-// Duties paid: circles sized by duties, plain ground; pointing at an economy previews its suppliers
-await lens('duties');
-ok(page.url().includes('l=duties') && await S(() => window.Map3D.groundMode === 'plain' && window.Map3D.nodeGroup.children.filter(m => m.userData.iso).length > 100),
-    'Duties paid lens: plain ground, one circle per paying importer, l=duties in the link');
-{
-    const box0 = await page.locator('#map-container').boundingBox();
-    const sp0 = await S(() => window.Map3D.screenOf('IND'));
-    await page.mouse.move(box0.x + sp0.x, box0.y + sp0.y + 3);
-    await page.waitForTimeout(700);
-    ok(await S(() => window.Map3D.hoverArcObjects?.length || 0) > 0, 'Duties paid: pointing at India previews its supplier arcs');
-    await page.mouse.move(5, 5);
-}
+ok(await page.locator('.lens-btn[data-lens="duties"]').count() === 0, 'estimated duties are in profiles and no longer have a map lens');
 
 // Trade flows: into the highest-need economies (15 corridors), all economies (40), by region
 await lens('flows');
@@ -167,6 +156,8 @@ await lens('tariffs');
 await S(() => window.App.focusCountry('ETH'));
 await page.waitForTimeout(1500);
 ok(await page.textContent('#panel-country-name') === 'Ethiopia', 'profile opens for Ethiopia');
+ok(await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
+    'the country profile shows import duties by supplier by default');
 ok(/11\.5%/.test(await page.textContent('#panel-body')), 'profile shows the tariff');
 {
     const body = (await page.textContent('#panel-body')).replace(/\s+/g, ' ');
@@ -176,7 +167,7 @@ ok(/11\.5%/.test(await page.textContent('#panel-body')), 'profile shows the tari
     ok(/million people/.test(body), 'profile: people without safely managed drinking water');
 }
 await page.screenshot({ path: path.join(OUT, 'i1-ethiopia.png') });
-await page.waitForSelector('#panel-body svg[aria-label="Imports and exports trend"]', { timeout: 10000 });
+await page.waitForSelector('#panel-body .si-trend', { timeout: 10000 });
 ok(trendRequests === 1, `trend.json loaded once (${trendRequests} request)`);
 ok(flowYears.size < 15, `the map views do not load every year (${flowYears.size} of 15 flows files so far)`);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#panel-export-btn')]);
