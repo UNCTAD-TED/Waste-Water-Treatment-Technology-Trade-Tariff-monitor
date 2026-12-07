@@ -94,13 +94,14 @@ export async function downloadMapPNG(opts = {}) {
     const m = document.createElement('canvas').getContext('2d');
     const logoW = LOGO.complete && LOGO.naturalWidth ? Math.round(LOGO_H * LOGO.naturalWidth / LOGO.naturalHeight) : 0;
     m.font = `700 22px ${FONT}`;
-    const title = wrap(m, opts.title || 'Wastewater Treatment Technology: Trade & Tariff Monitor', cw - 40 - (logoW ? logoW + 24 : 0));
+    const textWidth = cw - 40 - (logoW ? logoW + 24 : 0);
+    const title = wrap(m, opts.title || 'Wastewater Treatment Technology: Trade & Tariff Monitor', textWidth);
     m.font = `600 13px ${FONT}`;
     const q = Data.needTariffQuartiles();
-    const sub = opts.title
-        ? wrap(m, opts.subtitle || '', cw - 40)
-        : [`${STATE.year} · ${Data.productLabel()} · ${STATE.region === 'Global' ? 'World' : STATE.region}`
-            + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '')];
+    const subtitle = opts.title ? opts.subtitle || ''
+        : `${STATE.year} · ${Data.productLabel()} · ${STATE.region === 'Global' ? 'World' : STATE.region}`
+            + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '');
+    const sub = wrap(m, subtitle, textWidth);
     m.font = `400 9.5px ${FONT}`;
     const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `SMEP Programme · smepprogramme.org · version ${CONFIG.release}`];
     const HEAD = 32 + title.length * 27 + sub.length * 17;

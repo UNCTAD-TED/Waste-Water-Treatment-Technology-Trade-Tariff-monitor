@@ -148,11 +148,18 @@ await page.waitForTimeout(1200);
 ok(await page.textContent('#panel-country-name') === 'Kenya' && page.url().includes('c=KEN'), 'search opens Kenya\'s profile (c=KEN)');
 const animatedRoutes = page.locator('.map3d-flow-motion path');
 const wrappedRouteCount = () => S(() => window.Map3D.arcObjects.length * window.Map3D.tiles.length);
+const waitForRoutes = (end) => page.waitForFunction((end) => {
+    const paths = [...document.querySelectorAll('.map3d-flow-motion path')];
+    return paths.length > 0 && paths.every(path => path.dataset[end] === 'KEN' && path.hasAttribute('d')
+        && path.getAnimations().some(a => a.playState === 'running'));
+}, end);
+await waitForRoutes('importer');
 ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0 && await animatedRoutes.count() === await wrappedRouteCount()
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.importer === 'KEN'
         && path.getAttribute('stroke') === '#205980' && path.getAnimations().some(a => a.playState === 'running'))),
     'Every visible route into Kenya carries blue animation on the Tariffs map');
-await page.click('#dir-group [data-dir="exp"]'); await page.waitForTimeout(500);
+await page.click('#dir-group [data-dir="exp"]');
+await waitForRoutes('exporter');
 ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.exporter === 'KEN')),
     'Switching to exports animates routes out of Kenya and records direction in the link');
@@ -240,12 +247,18 @@ await dl3.saveAs(pngPath);
 ok(fs.statSync(pngPath).size > 100000, `PNG export written (${Math.round(fs.statSync(pngPath).size / 1024)} KB)`);
 
 // Hover picking on the tariff map
-await page.click('#view-reset'); await page.waitForTimeout(1500);
+await page.click('#view-reset');
+await page.waitForFunction(() => {
+    const { camera, controls, ground } = window.Map3D;
+    return camera.zoom === 1 && Math.abs(controls.target.x) < 0.01
+        && Math.abs(controls.target.z - ground.position.z) < 0.01;
+});
 {
     const box = await page.locator('#map-container').boundingBox();
     const sp = await S(() => window.Map3D.screenOf('TCD'));
     await page.mouse.move(box.x + sp.x, box.y + sp.y + 4);
-    await page.waitForTimeout(700);
+    await page.waitForFunction(() => document.querySelector('#tooltip .tt-title')?.textContent === 'Chad'
+        && getComputedStyle(document.getElementById('tooltip')).display !== 'none');
     const tt = await page.textContent('#tooltip');
     ok(await S(() => getComputedStyle(document.getElementById('tooltip')).display !== 'none') && /Chad/.test(tt), 'tooltip picks the right country (Chad)');
     await page.screenshot({ path: path.join(OUT, 'i2-hover.png') });
