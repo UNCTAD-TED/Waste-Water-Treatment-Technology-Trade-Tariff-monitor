@@ -634,7 +634,7 @@ const App = {
         if (!h) return `<div class="tt-row"><span>Supplier concentration</span><b>${STATE.hhi ? 'too little trade' : '—'}</b></div>`;
         return `<div class="tt-row"><span>Supplier concentration (HHI)</span><b class="tt-hhi">${h.hhi.toFixed(2)}</b></div>
             <div class="tt-sub">${CONFIG.hhi.labels[Data.hhiBand(h.hhi)]}: like buying from ${h.eq < 10 ? h.eq.toFixed(1) : Math.round(h.eq)} equal suppliers;
-                largest, ${Data.name(h.top)}, ${Math.round(h.topShare * 100)}% of ${h.n} suppliers' trade</div>`;
+                largest supplier ${Data.name(h.top)} (${Math.round(h.topShare * 100)}%), ${h.n} suppliers in all</div>`;
     },
 
     onMapClick(hit) {
