@@ -165,9 +165,10 @@ economies, as the explorer does.
 
 ## Tuning the look
 
-The map colours are defined in `src/config.js`. Water need uses cream to deep brick, tariffs use light slate to deep plum with a
-median tick, and routes use blue with width proportional to trade value.
-The explorer uses a flat map. Its Tariffs lens colours each economy by MFN tariff. The story uses 3D walls in its tariff chapters.
+The map colours are defined in `src/config.js`. Water need uses cream to deep brick. Tariffs use peach to crimson with a median tick.
+Routes use blue with width proportional to trade value.
+The explorer uses a flat world map that wraps east to west as you drag. Scrolling zooms around the pointer and the minimum zoom
+is 1×. The Tariffs lens colours each economy by MFN tariff. The Story retains its 3D walls in the tariff chapters.
 
 - `VIEW3D.elevationDeg` (default 52°), `topViewElevationDeg` (80°), `frames` (3D framing), `wallMaxHeight`, `defaultZoom` (flat map)
 - `CONFIG.tariff.colors / domain / cap` (wall colour ramp and height cap)

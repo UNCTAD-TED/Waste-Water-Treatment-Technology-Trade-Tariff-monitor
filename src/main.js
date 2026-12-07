@@ -374,7 +374,7 @@ const App = {
             Data.buildFlows();
             Data.filterFlows();
             const lens = STATE.lens;
-            const drawRoutes = lens === 'flows' || lens === 'story';
+            const drawRoutes = lens === 'flows' || lens === 'story' || !!STATE.focusedIso;
             Map3D.setFlows(drawRoutes ? STATE.filteredFlows : [], this._nodes(), drawRoutes ? this._nodeLabelIsos() : [], {
                 uniform: lens === 'tariffs' || lens === 'water',
                 maxR: lens === 'story' && STATE.storyNodes === 'perPerson' ? VIEW3D.perPersonMaxRadius : VIEW3D.circleMaxRadius,
@@ -436,7 +436,7 @@ const App = {
                 <div class="lg-row">${lbl('0%')}<span class="lg-ramp">${needStops}</span>${lbl('100%')}${noData}</div>
             </div>`;
         const wallGrad = `linear-gradient(90deg, ${t.colors.map((c, i) => `${c} ${ts.domain[i] / t.cap * 100}%`).join(', ')})`;
-        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Darker plum shows higher tariffs.`;
+        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Pale peach shows lower tariffs and deeper red shows higher tariffs.`;
         const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
                 <span class="lg-scale-lbl lg-tariff-median">median ${fmtPct(ts.median)}</span>`;
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
@@ -512,7 +512,7 @@ const App = {
         } else if (hit.type === 'arc') this.focusCountry(hit.flow.importer, { move: false });
     },
 
-    // Select an economy: its profile on the right, its outline (and in Trade flows its corridors) on the map
+    // Select an economy: its profile on the right, its outline and corridors on the map.
     focusCountry(iso, { move = true, globalScope = false } = {}) {
         const prev = STATE.focusedIso;
         const resetRegion = globalScope && STATE.region !== 'Global';

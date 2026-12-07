@@ -24,7 +24,8 @@
 }
 // each option row only where it applies
 #flows-opts, #race-opts, #compare-opts { display: none; }
-body.tab-map.lens-flows #flows-opts { display: flex; }
+body.tab-map.lens-flows #flows-opts,
+body.tab-map.has-focus #flows-opts { display: flex; }
 body:not(.has-focus) #dir-group { display: none; }
 body.has-focus #into-group, body.has-focus #show-group { display: none; }
 body.tab-race #race-opts { display: flex; }

@@ -290,7 +290,7 @@ export const Story = {
                 <h2>Where water is least safe, the median tariff is ${num(f.hi, 'pct1', pct(f.hi))}, against ${pct(f.lo)} where it is safest</h2>
                 <p class="st-why">Unlike rainfall or geography, a tariff is a policy choice.</p>
                 <p>Taller walls show higher ${MFN} tariffs on this equipment.
-                    The colour deepens from <span class="c-lo">light slate</span> to <span class="c-hi">deep plum</span> as tariffs rise. The median is ${pct(f.median)}.
+                    <span class="c-lo">Pale peach</span> shows lower tariffs and <span class="c-hi">deeper red</span> shows higher tariffs. The median is ${pct(f.median)}.
                     ${inTen} of the people without safely managed drinking water live where the tariff is above the median.</p>
                 <div class="st-chart st-stairs">${this._stairs(f)}</div>
                 <p class="st-foot">Source: UNCTAD calculations based on WITS/TRAINS (latest MFN tariffs, ${f.tYear} for ${f.nTYear * 2 > f.nTariff ? 'most' : f.nTYear} economies)

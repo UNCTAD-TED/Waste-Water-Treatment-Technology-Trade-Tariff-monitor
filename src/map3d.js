@@ -1,5 +1,5 @@
-// map3d.js — 2.5D "map table": Equal Earth ground texture (need choropleth),
-// per-country tariff border walls, 3D trade arcs, nodes and labels.
+// The explorer uses a north-up cylindrical world that wraps east–west.
+// The Story retains the Equal Earth ground and preprojected 3D tariff walls.
 //
 // Coordinate system: d3.geoEqualEarth with scale 1 / translate 0 gives "unit"
 // coordinates (x east, y south — d3 screen convention). Scene: X = x·S, Z = y·S,
@@ -12,6 +12,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, TARIFF_SCALE } from './config.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -22,6 +24,13 @@ const unitProj = d3.geoEqualEarth().scale(1).translate([0, 0]).rotate([-CONFIG.g
 // Extent of the Equal Earth sphere in unit coordinates (+2 % margin)
 const UX = 2.7064 * 1.02, UY = 1.3174 * 1.02;
 const deg = Math.PI / 180;
+const FLAT_NORTH = -84 * deg;
+const FLAT_SOUTH = 78 * deg;
+const FLAT_Y = (FLAT_SOUTH + FLAT_NORTH) / 2;
+const FLAT_HALF_H = (FLAT_SOUTH - FLAT_NORTH) / 2;
+const WORLD = 2 * Math.PI * S;
+const flatUnitProj = d3.geoEquirectangular().scale(1).translate([0, 0]);
+const wrapX = (x) => THREE.MathUtils.euclideanModulo(x + WORLD / 2, WORLD) - WORLD / 2;
 
 const hex = (c) => new THREE.Color(c);
 const WHITE = new THREE.Color(0xffffff);
@@ -79,6 +88,26 @@ const WALL_FRAG = `
         gl_FragColor = vec4(col, a);
     }`;
 
+const DOT_VERT = `
+    varying vec2 vDotUv;
+    void main() {
+        vDotUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`;
+
+const DOT_FRAG = `
+    uniform vec3 uFill;
+    uniform float uRadius;
+    varying vec2 vDotUv;
+    void main() {
+        float distanceToCenter = length(vDotUv - vec2(0.5));
+        float feather = fwidth(distanceToCenter) * 0.7;
+        float fill = 1.0 - smoothstep(uRadius - feather, uRadius + feather, distanceToCenter);
+        float alpha = 1.0 - smoothstep(0.43 - feather, 0.43 + feather, distanceToCenter);
+        gl_FragColor = vec4(mix(vec3(1.0), uFill, fill), alpha);
+        #include <colorspace_fragment>
+    }`;
+
 // The TopoJSON was built for planar rendering; d3-geo is spherical and treats a
 // ring with the "wrong" winding as the whole globe minus the polygon. Reverse
 // any polygon whose spherical area exceeds a hemisphere.
@@ -90,6 +119,30 @@ function rewind(f) {
     if (g.type === 'Polygon') g.coordinates = fix(g.coordinates);
     else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map(fix);
     return f;
+}
+
+// Capture projected lines, including splits made by d3 at the antimeridian.
+function projectedLines(feature, projection) {
+    const lines = [];
+    let line;
+    d3.geoPath(projection, {
+        moveTo(x, y) { line = [[x * S, y * S]]; lines.push(line); },
+        lineTo(x, y) { line.push([x * S, y * S]); },
+        closePath() { line.push(line[0]); },
+    })(feature);
+    return lines.filter(points => points.length > 1);
+}
+
+// Wrapped meshes share geometry and material with their central copy.
+function disposeMeshes(group, meshes) {
+    const geometries = new Set(), materials = new Set();
+    for (const mesh of meshes) {
+        group.remove(mesh);
+        geometries.add(mesh.geometry);
+        materials.add(mesh.material);
+    }
+    geometries.forEach(g => g?.dispose());
+    materials.forEach(m => m?.dispose());
 }
 
 export const Map3D = {
@@ -175,6 +228,19 @@ export const Map3D = {
 
     _clampTarget() {
         const t = this.controls.target;
+        if (this._flatProjection) {
+            const cam = this.camera;
+            // Preserve the latitude padding visible in the full-world frame. It
+            // gives pointer-centred zoom vertical room from the first wheel tick.
+            const frame = Math.max(FLAT_HALF_H * S, cam.top / this.controls.minZoom);
+            const half = Math.max(0, frame - cam.top / cam.zoom);
+            const mid = FLAT_Y * S;
+            const x = wrapX(t.x), z = THREE.MathUtils.clamp(t.z, mid - half, mid + half);
+            cam.position.x += x - t.x;
+            cam.position.z += z - t.z;
+            t.set(x, 0, z);
+            return;
+        }
         let mx = UX * S, mz = UY * S;
         if (STATE.lens !== 'story') {
             const cam = this.camera;
@@ -195,8 +261,9 @@ export const Map3D = {
         const aspect = w / Math.max(h, 1);
         const elev = VIEW3D.elevationDeg * deg;
         const story = STATE.lens === 'story';
-        const needW = UX * S;                                            // half width
-        const needH = story ? (UY * S * Math.sin(elev) + VIEW3D.wallMaxHeight * Math.cos(elev)) * 1.04 : UY * S;
+        const needW = (this._flatProjection ? Math.PI : UX) * S;
+        const needH = this._flatProjection ? FLAT_HALF_H * S
+            : story ? (UY * S * Math.sin(elev) + VIEW3D.wallMaxHeight * Math.cos(elev)) * 1.04 : UY * S;
         let halfW = needW, halfH = needW / aspect;
         if (halfH < needH) { halfH = needH; halfW = halfH * aspect; }
         this.controls.minZoom = story ? 0.5 : VIEW3D.defaultZoom;
@@ -215,8 +282,9 @@ export const Map3D = {
     resetView(animate = true) {
         const polar = (90 - this.viewElev()) * deg;
         const r = 1500;
-        const pos = new THREE.Vector3(0, r * Math.cos(polar), r * Math.sin(polar));
-        this._flyTo(new THREE.Vector3(), pos, VIEW3D.defaultZoom, animate);
+        const target = new THREE.Vector3(0, 0, this._flatProjection ? FLAT_Y * S : 0);
+        const pos = target.clone().add(new THREE.Vector3(0, r * Math.cos(polar), r * Math.sin(polar)));
+        this._flyTo(target, pos, VIEW3D.defaultZoom, animate);
     },
 
     zoomBy(factor) {
@@ -232,7 +300,7 @@ export const Map3D = {
 
     // Current camera elevation: the 2D view is top-down, 'Top' is 80°, default 3D is 52°
     viewElev() {
-        if (this.mode === '2d') return 89.9;
+        if (this.mode === '2d') return this._flatProjection ? 90 : 89.9;
         return this.flat ? VIEW3D.topViewElevationDeg : VIEW3D.elevationDeg;
     },
 
@@ -260,6 +328,7 @@ export const Map3D = {
     // '2d': flat top-down map, walls hidden (tariff is carried by the importer circles) · '3d': tariff walls
     setMode(mode, animate = true) {
         this.invalidate();
+        this._syncMapProjection();
         this.mode = mode;
         this.wallGroup.visible = mode !== '2d';
         this.guideGroup.visible = mode !== '2d';
@@ -269,7 +338,7 @@ export const Map3D = {
     },
 
     focusLonLat(lon, lat, zoom, animate = true) {
-        const [x, y] = unitProj([lon, lat]);
+        const [x, y] = this._projectLonLat([lon, lat]);
         const target = new THREE.Vector3(x * S, 0, y * S);
         const off = this.camera.position.clone().sub(this.controls.target);
         this._flyTo(target, target.clone().add(off), zoom, animate);
@@ -278,7 +347,7 @@ export const Map3D = {
     // Centre a real lon/lat in the part of the map not covered on the left (text column) or at the bottom (sheet),
     // seen from the given elevation with north up. The camera flies there (the tilt animates with it).
     frameLonLat(lon, lat, zoom, padLeftPx = 0, padBottomPx = 0, animate = true, ms = 1400, elevationDeg = this.viewElev()) {
-        const [x, y] = unitProj([lon, lat]);
+        const [x, y] = this._projectLonLat([lon, lat]);
         const p = new THREE.Vector3(x * S, 0, y * S);
         const { width } = this.container.getBoundingClientRect();
         const polar = (90 - elevationDeg) * deg;
@@ -299,7 +368,7 @@ export const Map3D = {
         const edge = d3.range(13).flatMap((i) => {
             const lon = w + (e - w) * i / 12, lat = s + (n - s) * i / 12;
             return [[lon, s], [lon, n], [w, lat], [e, lat]];
-        }).map(p => unitProj(p));
+        }).map(p => this._projectLonLat(p));
         const [x0, x1] = d3.extent(edge, p => p[0] * S), [z0, z1] = d3.extent(edge, p => p[1] * S);
         const elev = this.viewElev();
         const sin = Math.sin(elev * deg), cos = Math.cos(elev * deg);
@@ -320,7 +389,8 @@ export const Map3D = {
     // Zoom at which the whole world fits a box of the given size (px) inside the map
     fitZoom(wPx, hPx, elevationDeg = this.viewElev()) {
         const { width, height } = this.container.getBoundingClientRect();
-        const worldW = 2 * UX * S, worldH = 2 * UY * S * Math.max(0.3, Math.sin(elevationDeg * deg));
+        const worldW = this._flatProjection ? WORLD : 2 * UX * S;
+        const worldH = 2 * (this._flatProjection ? FLAT_HALF_H : UY) * S * Math.max(0.3, Math.sin(elevationDeg * deg));
         const zx = (this.camera.right - this.camera.left) / width * wPx / worldW;
         const zy = (this.camera.top - this.camera.bottom) / height * hPx / worldH;
         return Math.min(zx, zy);
@@ -347,10 +417,16 @@ export const Map3D = {
     _flyTo(target, pos, zoom, animate, ms = 900) {
         const c = this.controls, cam = this.camera;
         this._fly?.stop();
+        if (this._flatProjection) {
+            const dx = wrapX(target.x - c.target.x) + c.target.x - target.x;
+            target.x += dx;
+            pos.x += dx;
+        }
         zoom = THREE.MathUtils.clamp(zoom, c.minZoom, c.maxZoom);
         if (!animate || prefersReducedMotion()) {
             c.target.copy(target); cam.position.copy(pos); cam.zoom = zoom;
             cam.updateProjectionMatrix(); this._clampTarget(); c.update();
+            cam.updateMatrixWorld();
             this.invalidate();
             return;
         }
@@ -373,42 +449,16 @@ export const Map3D = {
         if (!width || !height) return;
         this.renderer.setSize(width, height);
         this.labelRenderer.setSize(width, height);
+        const changed = this._syncMapProjection();
+        if (changed) this.drawGround();
         this._fitFrustum(width, height);
         for (const a of [...this.arcObjects, ...(this.hoverArcObjects || [])]) for (const l of [...a.lines, ...a.casings]) l.material.resolution.set(width, height);
         for (const ls of Object.values(this._outlines || {})) (ls || []).forEach(l => l.material.resolution.set(width, height));
+        for (const line of this._flatBorders || []) line.material.resolution.set(width, height);
     },
 
     // ── Ground: need choropleth drawn once to a canvas texture ────────
     _buildGround() {
-        const W = VIEW3D.textureWidth;
-        const k = W / (2 * UX);
-        const H = Math.round(2 * UY * k);
-        this.tex = { W, H, k };
-        this.texProj = d3.geoEqualEarth().scale(k).translate([W / 2, H / 2]);
-        this.texProjReal = d3.geoEqualEarth().scale(k).translate([W / 2, H / 2]).rotate([-CONFIG.geoLonOffset, 0]);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = W; canvas.height = H;
-        this.groundCanvas = canvas;
-        this.groundTexture = new THREE.CanvasTexture(canvas);
-        this.groundTexture.colorSpace = THREE.SRGBColorSpace;
-        this.groundTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-
-        const geo = new THREE.PlaneGeometry(2 * UX * S, 2 * UY * S);
-        geo.rotateX(-Math.PI / 2);
-        const mat = new THREE.MeshBasicMaterial({ map: this.groundTexture, transparent: true, depthWrite: false });
-        this.ground = new THREE.Mesh(geo, mat);
-        this.ground.renderOrder = -1;
-        this.groundGroup.add(this.ground);
-
-        // Picking canvas: one flat colour per country (index + 1)
-        const pc = document.createElement('canvas');
-        const PW = 2048, PH = Math.round(PW * H / W);
-        pc.width = PW; pc.height = PH;
-        this.pick = { canvas: pc, ctx: pc.getContext('2d', { willReadFrequently: true }), W: PW, H: PH,
-            proj: d3.geoEqualEarth().scale(PW / (2 * UX)).translate([PW / 2, PH / 2]),
-            projReal: d3.geoEqualEarth().scale(PW / (2 * UX)).translate([PW / 2, PH / 2]).rotate([-CONFIG.geoLonOffset, 0]) };
-
         // UNCTAD's map data: 'economies-color' is the layer to colour (each economy merged with the special areas whose
         // colour-code is its own, e.g. Arunachal Pradesh with India). Areas without a colour-code (Jammu and Kashmir, Abyei,
         // disputed islands) keep a C-code there and are drawn neutral; Aksai Chin is drawn in China's colour, striped.
@@ -420,8 +470,110 @@ export const Map3D = {
             dotted: topojson.feature(STATE.topo, STATE.topo.objects['dotted-borders']),
             dashDotted: topojson.feature(STATE.topo, STATE.topo.objects['dash-dotted-borders']),
         };
+        this._groundSets = {};
+        this._flatOutlines = new Map();
+        this._flatRawProjection = d3.geoEquirectangular().scale(1).translate([0, 0]).rotate([CONFIG.geoLonOffset, 0])
+            .clipExtent([[-Math.PI, FLAT_NORTH], [Math.PI, FLAT_SOUTH]]);
+        this._syncMapProjection();
         this.drawGround();
+    },
+
+    _makeSurface(flat) {
+        const halfW = flat ? Math.PI : UX, halfH = flat ? FLAT_HALF_H : UY;
+        const width = Math.min(flat ? VIEW3D.textureWidth * 1.5 : VIEW3D.textureWidth, this.renderer.capabilities.maxTextureSize);
+        const height = Math.round(width * halfH / halfW);
+        const projection = (w, h, real) => {
+            if (!flat) return d3.geoEqualEarth().scale(w / (2 * UX)).translate([w / 2, h / 2])
+                .rotate(real ? [-CONFIG.geoLonOffset, 0] : [0, 0]);
+            const scale = w / (2 * Math.PI);
+            return d3.geoEquirectangular().scale(scale).translate([w / 2, -FLAT_NORTH * scale])
+                .rotate(real ? [0, 0] : [CONFIG.geoLonOffset, 0]).clipExtent([[0, 0], [w, h]]);
+        };
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        const geo = new THREE.PlaneGeometry(2 * halfW * S, 2 * halfH * S).rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+        const ground = new THREE.Mesh(geo, mat);
+        if (flat) ground.position.z = FLAT_Y * S;
+        ground.renderOrder = -1;
+        const group = new THREE.Group();
+        const tiles = this._addWrapped(ground, group);
+        this.groundGroup.add(group);
+
+        // Picking texture: one flat colour per country, shared by adjacent tiles.
+        const pc = document.createElement('canvas');
+        const PW = 2048, PH = Math.round(PW * height / width);
+        pc.width = PW; pc.height = PH;
+        const pick = { canvas: pc, ctx: pc.getContext('2d', { willReadFrequently: true }), W: PW, H: PH,
+            proj: projection(PW, PH, false), projReal: projection(PW, PH, true) };
+
+        if (flat) this._buildFlatBorders(group);
+        return { group, active: {
+            ground, tiles, pick, tex: { W: width, H: height }, groundCanvas: canvas, groundTexture: texture,
+            texProj: projection(width, height, false), texProjReal: projection(width, height, true),
+        } };
+    },
+
+    _syncMapProjection() {
+        const flat = STATE.lens !== 'story';
+        if (this._flatProjection === flat || !this._groundSets) return false;
+        this._flatProjection = flat;
+        this._fly?.stop();
+        if (this._activeGround) this._activeGround.group.visible = false;
+        const surface = this._groundSets[flat] ||= this._makeSurface(flat);
+        this._activeGround = surface;
+        surface.group.visible = true;
+        Object.assign(this, surface.active);
         this._drawPick();
+        this._outline('focus', this.focusIso, 0x004990, 3);
+        this._outline('hover', this.hoverIso, 0x004990, 2.2);
+        this.container.dataset.projection = flat ? 'cylindrical' : 'equal-earth';
+        return true;
+    },
+
+    _projectLonLat(lonLat) {
+        return this._flatProjection ? flatUnitProj(lonLat) : unitProj(lonLat);
+    },
+
+    _tileOffsets() {
+        return this._flatProjection ? [0, -WORLD, WORLD] : [0];
+    },
+
+    // Adjacent copies share their resources with the central world.
+    _addWrapped(object, group) {
+        return this._tileOffsets().map(offset => {
+            const copy = offset ? object.clone() : object;
+            if (offset) copy.userData = object.userData;
+            copy.position.x += offset;
+            group.add(copy);
+            return copy;
+        });
+    },
+
+    _buildFlatBorders(group) {
+        const positions = [];
+        for (const line of projectedLines(this.borders.plain, this._flatRawProjection)) {
+            for (let i = 1; i < line.length; i++) {
+                positions.push(line[i - 1][0], 0.1, line[i - 1][1], line[i][0], 0.1, line[i][1]);
+            }
+        }
+        const geo = new LineSegmentsGeometry().setPositions(positions);
+        // The plain layer contains both coastlines and ordinary land boundaries.
+        const addStroke = (color, linewidth, opacity, renderOrder) => {
+            const material = new LineMaterial({ color: hex(color), linewidth, transparent: true, opacity, depthWrite: false, alphaToCoverage: true });
+            material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+            const lines = new LineSegments2(geo, material);
+            lines.renderOrder = renderOrder;
+            return this._addWrapped(lines, group)[0];
+        };
+        this._flatBorders = [
+            addStroke('#8294a5', 1.15, 0.8, 0),
+            addStroke(CONFIG.need.border, 0.44, 0.88, 0.1),
+        ];
     },
 
     isoOfFeature(f) {
@@ -445,7 +597,9 @@ export const Map3D = {
     },
 
     setGroundMode(mode, force = false) {
-        if (mode === this.groundMode && this._groundInStory === (STATE.lens === 'story') && !force) return;
+        const changed = this._syncMapProjection();
+        if (changed) this._fitFrustum(this.container.clientWidth, this.container.clientHeight);
+        if (!changed && mode === this.groundMode && this._groundInStory === (STATE.lens === 'story') && !force) return;
         this.groundMode = mode;
         this.drawGround();
     },
@@ -476,13 +630,13 @@ export const Map3D = {
         if (story) {
             ctx.beginPath(); path({ type: 'Sphere' });
             ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.beginPath(); d3.geoPath(this.texProjReal, ctx)(d3.geoGraticule10());
+            ctx.strokeStyle = 'rgba(0,73,144,0.07)'; ctx.lineWidth = 2; ctx.stroke();
         }
-        ctx.beginPath(); d3.geoPath(this.texProjReal, ctx)(d3.geoGraticule10());
-        ctx.strokeStyle = 'rgba(0,73,144,0.07)'; ctx.lineWidth = 2; ctx.stroke();
 
         const focusRegion = STATE.region !== 'Global' ? STATE.region : null;
         const emph = this.emphasis;
-        const hatch = this.noDataPattern(ctx, 1.6);
+        const hatch = this.noDataPattern(ctx, this._flatProjection ? 1.6 * W / VIEW3D.textureWidth : 1.6);
         for (const f of this.features) {
             const code = String(f.properties.code);
             const special = !/^\d+$/.test(code);
@@ -508,12 +662,21 @@ export const Map3D = {
         }
         ctx.globalAlpha = 1;
 
-        // UN-standard borders: white, disputed lines dashed/dotted
+        // UN-standard disputed dashes keep the same pattern over solid fills and hatching.
         const strokeLayer = (fc, dash) => {
             ctx.beginPath(); path(fc);
-            ctx.setLineDash(dash); ctx.strokeStyle = CONFIG.need.border; ctx.lineWidth = 2.2; ctx.stroke();
+            const scale = this._flatProjection ? W / VIEW3D.textureWidth : 1;
+            ctx.setLineDash(dash.map(length => scale * length));
+            if (this._flatProjection) {
+                ctx.strokeStyle = '#8294a5';
+                ctx.lineWidth = 4.2 * scale;
+                ctx.stroke();
+            }
+            ctx.strokeStyle = CONFIG.need.border;
+            ctx.lineWidth = (this._flatProjection ? 1.3 : 2.2) * scale;
+            ctx.stroke();
         };
-        strokeLayer(this.borders.plain, []);
+        if (!this._flatProjection) strokeLayer(this.borders.plain, []);
         strokeLayer(this.borders.dashed, [9, 6]);
         strokeLayer(this.borders.dotted, [2, 5]);
         strokeLayer(this.borders.dashDotted, [9, 5, 2, 5]);
@@ -747,20 +910,29 @@ export const Map3D = {
         this.invalidate();
         this._outlines ||= {};
         const old = this._outlines[kind];
-        if (old) { old.forEach(l => { this.scene.remove(l); l.geometry.dispose(); l.material.dispose(); }); }
+        if (old) disposeMeshes(this.scene, old);
         this._outlines[kind] = null;
-        if (!iso || !this.wallRings[iso]) return;
+        if (!iso) return;
+        const rings = this._flatProjection ? this._flatOutline(iso) : this.wallRings[iso];
+        if (!rings?.length) return;
         const { width: w, height: h } = this.container.getBoundingClientRect();
-        this._outlines[kind] = this.wallRings[iso].map(ring => {
+        this._outlines[kind] = rings.flatMap(ring => {
             const g = new LineGeometry();
             g.setPositions(ring.flatMap(([x, z]) => [x, 0.15, z]));
             const m = new LineMaterial({ color, linewidth: width });
             m.resolution.set(w, h);
             const l = new Line2(g, m);
             l.renderOrder = 4;
-            this.scene.add(l);
-            return l;
+            return this._addWrapped(l, this.scene);
         });
+    },
+
+    _flatOutline(iso) {
+        if (!this._flatOutlines.has(iso)) {
+            const feature = this.features.find(f => this.isoOfFeature(f) === iso);
+            this._flatOutlines.set(iso, feature ? projectedLines(feature, this._flatRawProjection) : []);
+        }
+        return this._flatOutlines.get(iso);
     },
 
     setFocus(iso, relatedIsos = null) {
@@ -842,16 +1014,18 @@ export const Map3D = {
     // ── Labels ────────────────────────────────────────────────────────
     _addLabel(kind, html, position, cls) {
         this.invalidate();
-        const el = document.createElement('div');
-        el.className = `map3d-label ${cls || ''}`;
-        el.innerHTML = html;
-        const o = new CSS2DObject(el);
-        o.position.copy(position);
-        o.userData.kind = kind;
-        o.userData.rank = this.labels.length;
-        this.scene.add(o);
-        this.labels.push(o);
-        return o;
+        for (const offset of this._tileOffsets()) {
+            const el = document.createElement('div');
+            el.className = `map3d-label ${cls || ''}`;
+            el.innerHTML = html;
+            const o = new CSS2DObject(el);
+            o.position.copy(position);
+            o.position.x += offset;
+            o.userData.kind = kind;
+            o.userData.rank = this.labels.length;
+            this.scene.add(o);
+            this.labels.push(o);
+        }
     },
 
     _removeLabels(kind) {
@@ -866,7 +1040,7 @@ export const Map3D = {
     scenePos(iso, y = 0) {
         const c = STATE.countries[iso]?.coords;
         if (!c) return null;
-        const p = unitProj(c);
+        const p = this._projectLonLat(c);
         return p ? new THREE.Vector3(p[0] * S, y, p[1] * S) : null;
     },
 
@@ -885,20 +1059,21 @@ export const Map3D = {
     // ── Trade arcs + nodes ───────────────────────────────────────────
     _pos(d, end) {
         if (end === 'to' && d.toLonLat) {
-            const p = unitProj(d.toLonLat);
+            const p = this._projectLonLat(d.toLonLat);
             return p ? new THREE.Vector3(p[0] * S, 0.2, p[1] * S) : null;
         }
         return this.scenePos(end === 'to' ? d.importer : d.exporter, 0.2);
     },
 
     _clearArcs(list, group) {
-        for (const a of list) for (const l of [...a.lines, ...a.casings]) { group.remove(l); l.geometry.dispose(); l.material.dispose(); }
+        for (const a of list) disposeMeshes(group, [...a.lines, ...a.casings]);
     },
 
     // A smooth, constant-width route from exporter to importer.
     _buildArc(d, w, order, group, quiet) {
         const A = this._pos(d, 'from'), B = this._pos(d, 'to');
         if (!A || !B) return null;
+        if (this._flatProjection) B.x = A.x + wrapX(B.x - A.x);
         const chord = A.distanceTo(B);
         const dir = B.clone().sub(A).normalize();
         const perp = new THREE.Vector3(-dir.z, 0, dir.x);          // clockwise bend (SHC convention)
@@ -923,8 +1098,9 @@ export const Map3D = {
         cmat.resolution.set(width, height);
         const casing = new Line2(geo.clone(), cmat);
         casing.renderOrder = order;
-        group.add(casing, line);
-        return { lines: [line], casings: [casing], curve, flow: d, width: w };
+        const casings = this._addWrapped(casing, group);
+        const lines = this._addWrapped(line, group);
+        return { lines, casings, curve, flow: d, width: w };
     },
 
     _drawArcs(flows, group, orderBase = 10) {
@@ -943,7 +1119,7 @@ export const Map3D = {
         this._clearArcs(this.arcObjects, this.arcGroup);
         this.arcObjects = this._drawArcs(flows, this.arcGroup);
         this.setHoverArcs([]);
-        this.nodeGroup.children.slice().forEach(o => { this.nodeGroup.remove(o); o.geometry?.dispose(); o.material?.dispose(); });
+        disposeMeshes(this.nodeGroup, this.nodeGroup.children.slice());
 
         const minR = STATE.view === '2d' ? VIEW3D.circleMinRadius2d : 0.7;
         const rScale = d3.scaleSqrt().domain([0, d3.max(nodes, n => n.size) || 1]).range([minR, maxR]);
@@ -951,6 +1127,21 @@ export const Map3D = {
             const p = this.scenePos(n.iso, 0.25);
             if (!p) return;
             const r = uniform ? VIEW3D.circleUniformRadius : rScale(n.size);
+            if (this._flatProjection) {
+                const width = (r + 0.45) / 0.43;
+                const marker = new THREE.Mesh(new THREE.PlaneGeometry(width, width).rotateX(-Math.PI / 2),
+                    new THREE.ShaderMaterial({
+                        uniforms: { uFill: { value: hex(n.color) }, uRadius: { value: r / width } },
+                        vertexShader: DOT_VERT, fragmentShader: DOT_FRAG, transparent: true, depthWrite: false,
+                    }));
+                marker.position.copy(p);
+                marker.renderOrder = 5 + i * 0.001;
+                marker.userData.iso = n.iso;
+                const k = this._nodeScale ?? 1;
+                marker.scale.set(k, 1, k);
+                this._addWrapped(marker, this.nodeGroup);
+                return;
+            }
             const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2),
                 new THREE.MeshBasicMaterial({ color: hex(n.color), transparent: true, opacity: 0.92, depthWrite: false }));
             disc.position.copy(p);
@@ -966,7 +1157,7 @@ export const Map3D = {
             line.position.copy(p).setY(0.27);
             line.renderOrder = 5.6 + i * 0.001;
             const k = this._nodeScale ?? 1;
-            for (const m of [disc, ring, line]) { m.scale.set(k, 1, k); this.nodeGroup.add(m); }
+            for (const m of [disc, ring, line]) { m.scale.set(k, 1, k); this._addWrapped(m, this.nodeGroup); }
         });
 
         this._removeLabels('node');
@@ -1000,7 +1191,7 @@ export const Map3D = {
         const strongest = arcs?.slice(-6).reverse() ?? [];
         const endpoints = new Map();
         const accent = '#205980';
-        this._flowPaths = strongest.map(({ curve, flow, width }, i) => {
+        this._flowPaths = strongest.flatMap(({ curve, flow, width }, i) => this._tileOffsets().map(offset => {
             const path = document.createElementNS(SVG_NS, 'path');
             path.dataset.exporter = flow.exporter;
             path.dataset.importer = flow.importer;
@@ -1011,14 +1202,16 @@ export const Map3D = {
             path.setAttribute('stroke-dasharray', '9 10');
             this.flowMotion.appendChild(path);
             for (const [point, iso] of [[curve.v0, flow.exporter], [curve.v2, flow.importer]]) {
-                endpoints.set(point.toArray().join(','), { point, focused: iso === STATE.focusedIso });
+                const shifted = point.clone();
+                shifted.x += offset;
+                endpoints.set(shifted.toArray().map(v => v.toFixed(5)).join(','), { point: shifted, focused: iso === STATE.focusedIso });
             }
             const animation = reduced ? null : path.animate([
                 { strokeDashoffset: '0px' },
                 { strokeDashoffset: '-19px' },
             ], { duration: 1450, delay: -i * 165, iterations: Infinity });
-            return { curve, path, animation };
-        });
+            return { curve, path, animation, offset };
+        }));
         this._flowRings = [...endpoints.values()].map(({ point, focused }) => {
             const circle = document.createElementNS(SVG_NS, 'circle');
             circle.setAttribute('r', focused ? '5.5' : '3.8');
@@ -1038,8 +1231,8 @@ export const Map3D = {
             const v = point.clone().project(this.camera);
             return [((v.x + 1) * width / 2).toFixed(2), ((1 - v.y) * height / 2).toFixed(2)];
         };
-        const coords = (point) => project(point).join(' ');
-        for (const { curve, path } of this._flowPaths) {
+        for (const { curve, path, offset } of this._flowPaths) {
+            const coords = (point) => project(new THREE.Vector3(point.x + offset, point.y, point.z)).join(' ');
             path.setAttribute('d', `M${coords(curve.v0)} Q${coords(curve.v1)} ${coords(curve.v2)}`);
         }
         for (const { point, circle } of this._flowRings) {
@@ -1068,14 +1261,15 @@ export const Map3D = {
         this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
         this.raycaster.setFromCamera(this.pointer, this.camera);
         this.raycaster.camera = this.camera;
-        const arcs = this.raycaster.intersectObjects(this.arcObjects.flatMap(a => a.lines), false);
+        const interactiveRoutes = STATE.lens === 'flows' || STATE.lens === 'story';
+        const arcs = interactiveRoutes ? this.raycaster.intersectObjects(this.arcObjects.flatMap(a => a.lines), false) : [];
         if (arcs.length) {
             const top = arcs.sort((a, b) => b.object.renderOrder - a.object.renderOrder)[0];
             return { type: 'arc', flow: top.object.userData.flow };
         }
         const nodes = this.raycaster.intersectObjects(this.nodeGroup.children.filter(o => o.userData.iso), false);
         if (nodes.length) return { type: 'country', iso: nodes[0].object.userData.iso };
-        const g = this.raycaster.intersectObject(this.ground, false);
+        const g = this.raycaster.intersectObjects(this.tiles, false);
         if (g.length) {
             const iso = this.isoAtUV(g[0].uv);
             if (iso) return { type: 'country', iso };
@@ -1145,6 +1339,7 @@ export const Map3D = {
     screenOf(iso) {
         const p = this.scenePos(iso);
         if (!p) return null;
+        if (this._flatProjection) p.x = this.controls.target.x + wrapX(p.x - this.controls.target.x);
         const v = p.project(this.camera);
         const { width, height } = this.container.getBoundingClientRect();
         return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height };

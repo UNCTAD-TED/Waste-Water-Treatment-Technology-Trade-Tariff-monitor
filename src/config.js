@@ -17,8 +17,8 @@ export const CONFIG = {
     need: {
         domain: [0, 20, 40, 60, 80, 100],
         colors: ['#fff2d3', '#fbd47e', '#f5ab48', '#e77a32', '#c94b29', '#932e23'],
-        noData: '#f7f5f3',   // base of the 'no data' hatch (see noDataHatch) — must never look like a low value
-        noDataLine: '#cbc3bd',
+        noData: '#f0eeeb',   // separate neutral hatch for missing estimates
+        noDataLine: '#a9a4a0',
         neutral: '#dcd6d0',  // areas whose final status has not been agreed (no colour-code in the UN map data): no economy's colour
         plain: '#e9e5e1',    // land when the lens draws its data as circles or arcs
         border: '#ffffff',   // UN cartographic standard: white borders
@@ -49,12 +49,12 @@ export const CONFIG = {
         },
     },
 
-    // MFN tariffs: a sequential slate-to-plum ramp with the median economy as its second stop.
+    // MFN tariffs: light peach to crimson, with the median economy as the second stop.
     // In 3D, wall height still shows the capped simple-average tariff (%).
     tariff: {
         cap: 20,                                   // % at which the wall stops growing
         guides: [5, 10, 20],                       // reference levels drawn on the ruler / focus rings
-        colors: ['#f0f0f3', '#cbc8d8', '#876e9d', '#50345e'],   // zero · median · above median · cap
+        colors: ['#f6d1c7', '#f69d87', '#e84130', '#8e1326'],   // zero · median · above median · cap
     },
 
 };

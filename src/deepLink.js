@@ -44,8 +44,8 @@ export const DeepLink = {
         if (STATE.lens === 'flows') {
             if (STATE.flowInto !== 'high') p.set('fi', STATE.flowInto);
             if (STATE.flowShow !== 'corridors') p.set('fs', STATE.flowShow);
-            if (STATE.focusedIso && STATE.focusDir !== 'imp') p.set('fd', STATE.focusDir);
         }
+        if (STATE.focusedIso && STATE.focusDir !== 'imp') p.set('fd', STATE.focusDir);
         if (STATE.tab === 'race') {
             if (STATE.raceWho !== 'suppliers') p.set('rw', STATE.raceWho);
             if (STATE.raceOf !== 'high') p.set('ro', STATE.raceOf);

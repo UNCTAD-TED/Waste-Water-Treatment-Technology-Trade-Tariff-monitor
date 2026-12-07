@@ -93,6 +93,7 @@ await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
     });
     await page.click('#view-reset');
     await page.waitForFunction(() => window.Map3D.camera.zoom === 1);
+    const center = await camera();
     const map = await page.locator('#map-container').boundingBox();
     const x = map.x + map.width / 2, y = map.y + map.height / 2;
     const pan = async (dx) => {
@@ -105,15 +106,17 @@ await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 600);
     await pan(150);
-    ok(await camera().then(c => c.zoom === 1 && c.x === 0 && c.z === 0),
-        'the full world stays centered at 1× after zooming out and dragging');
+    ok(await camera().then(c => c.zoom === 1 && Math.abs(c.x - center.x) > 0.01 && Math.abs(c.z - center.z) < 0.01),
+        'the map pans horizontally at the 1× zoom floor');
+    await page.click('#view-reset');
+    await page.waitForFunction(() => Math.abs(window.Map3D.controls.target.x) < 0.01);
     await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
     await pan(-150);
     const panned = await camera();
     ok(panned.zoom > 1 && panned.x > 0, 'zooming in allows horizontal panning');
     await page.click('#view-reset');
     await page.waitForFunction(() => window.Map3D.camera.zoom === 1);
-    ok(await camera().then(c => c.x === 0 && c.z === 0), 'Reset restores the full world at 1×');
+    ok(await camera().then(c => Math.abs(c.x - center.x) < 0.01 && Math.abs(c.z - center.z) < 0.01), 'Reset restores the full world at 1×');
 }
 
 // Names: the official UN (M49) ones, on map labels too; the search finds them without accents or curly apostrophes
@@ -136,17 +139,24 @@ await page.waitForTimeout(200);
 ok(/Côte d’Ivoire/.test(await page.textContent('#search-list')), 'search finds "Côte d’Ivoire" typed as "cote d\'iv"');
 await page.fill('#search-input', '');
 
-// Find an economy → its profile; in Trade flows, its suppliers or its markets
+// Find an economy → its profile and animated routes; imports or exports on any map lens
 await page.fill('#search-input', 'Ken');
 await page.waitForTimeout(200);
 ok(/Kenya/.test(await page.textContent('#search-list')), 'search lists Kenya for "Ken"');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(1200);
 ok(await page.textContent('#panel-country-name') === 'Kenya' && page.url().includes('c=KEN'), 'search opens Kenya\'s profile (c=KEN)');
-await lens('flows');
-ok(await page.isVisible('#dir-group') && await arcsIn() > 0 && await S(() => window.__STATE.filteredFlows.every(d => d.importer === 'KEN')), `Trade flows: Kenya's suppliers (${await arcsIn()} arcs)`);
+const animatedRoutes = page.locator('.map3d-flow-motion path');
+ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0
+    && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.importer === 'KEN'
+        && path.getAttribute('stroke') === '#205980' && path.getAnimations().some(a => a.playState === 'running'))),
+    'Kenya’s profile shows blue animated import routes on the Tariffs map');
 await page.click('#dir-group [data-dir="exp"]'); await page.waitForTimeout(500);
-ok(page.url().includes('fd=exp') && await S(() => window.__STATE.filteredFlows.every(d => d.exporter === 'KEN')), 'Its markets: Kenya\'s exports');
+ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
+    && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.exporter === 'KEN')),
+    'Switching to exports animates routes out of Kenya and records direction in the link');
+await lens('flows');
+ok(await page.isVisible('#dir-group') && await arcsIn() > 0, 'Trade flows retains the country routes');
 await page.click('#dir-group [data-dir="imp"]');
 await page.click('#panel-close-btn'); await page.waitForTimeout(500);
 ok(await page.textContent('#panel-country-name') === 'World', 'closing the economy gives the world profile back');
