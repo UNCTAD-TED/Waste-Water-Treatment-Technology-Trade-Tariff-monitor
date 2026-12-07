@@ -98,11 +98,33 @@ await page.selectOption('#region-select', 'Global');
 await page.selectOption('#product-select', 'all');
 await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
 {
-    await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
-    const own = await S(() => window.Map3D.camera.zoom);
+    const camera = () => S(() => {
+        const { camera, controls } = window.Map3D;
+        return { zoom: camera.zoom, x: controls.target.x, z: controls.target.z };
+    });
     await page.click('#view-reset');
-    await page.waitForFunction(zoom => window.Map3D.camera.zoom < zoom && !window.Map3D.moved, own);
-    ok(await S(() => window.__STATE.view === '2d'), 'Reset frames the flat map again');
+    await page.waitForFunction(() => window.Map3D.camera.zoom === 1);
+    const map = await page.locator('#map-container').boundingBox();
+    const x = map.x + map.width / 2, y = map.y + map.height / 2;
+    const pan = async (dx) => {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y, { steps: 6 });
+        await page.mouse.up();
+    };
+    await page.click('#view-zoom-out');
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 600);
+    await pan(150);
+    ok(await camera().then(c => c.zoom === 1 && c.x === 0 && c.z === 0),
+        'the full world stays centered at 1× after zooming out and dragging');
+    await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
+    await pan(-150);
+    const panned = await camera();
+    ok(panned.zoom > 1 && panned.x > 0, 'zooming in allows horizontal panning');
+    await page.click('#view-reset');
+    await page.waitForFunction(() => window.Map3D.camera.zoom === 1);
+    ok(await camera().then(c => c.x === 0 && c.z === 0), 'Reset restores the full world at 1×');
 }
 
 // Names: the official UN (M49) ones, on map labels too; the search finds them without accents or curly apostrophes

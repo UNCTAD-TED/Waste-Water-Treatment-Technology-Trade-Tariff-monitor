@@ -99,6 +99,7 @@ export const Map3D = {
     arcObjects: [],
     hoverIso: null,
     focusIso: null,
+    mode: '2d',
 
     init(container, handlers = {}) {
         this.container = container;
@@ -153,7 +154,6 @@ export const Map3D = {
         c.dampingFactor = 0.12;
         c.screenSpacePanning = false;
         c.zoomToCursor = true;
-        c.minZoom = 0.5;            // low enough for the story to fit the world beside its text column
         c.maxZoom = 14;
         c.minPolarAngle = VIEW3D.polarRangeDeg[0] * deg;
         c.maxPolarAngle = VIEW3D.polarRangeDeg[1] * deg;
@@ -162,17 +162,19 @@ export const Map3D = {
         c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
         c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
         c.addEventListener('change', () => this._clampTarget());
-        // `moved`: the reader has panned or zoomed since the last framing, so a change of mode keeps their view
-        const at = () => `${c.target.x}|${c.target.z}|${this.camera.zoom}`;
-        let from = null;
-        c.addEventListener('start', () => { from = at(); });
-        c.addEventListener('end', () => { if (at() !== from) this.moved = true; });
+        c.addEventListener('start', () => this._fly?.stop());
         this.controls = c;
     },
 
     _clampTarget() {
         const t = this.controls.target;
-        const mx = UX * S, mz = UY * S;
+        let mx = UX * S, mz = UY * S;
+        if (STATE.lens !== 'story') {
+            const cam = this.camera;
+            // At full extent the world stays centered. Zooming in opens room to pan.
+            mx = Math.max(0, mx - cam.right / cam.zoom);
+            mz = Math.max(0, mz - cam.top / cam.zoom);
+        }
         const cx = THREE.MathUtils.clamp(t.x, -mx, mx), cz = THREE.MathUtils.clamp(t.z, -mz, mz);
         if (cx !== t.x || cz !== t.z || t.y !== 0) {
             const dx = cx - t.x, dz = cz - t.z;
@@ -185,12 +187,16 @@ export const Map3D = {
     _fitFrustum(w, h) {
         const aspect = w / Math.max(h, 1);
         const elev = VIEW3D.elevationDeg * deg;
+        const story = STATE.lens === 'story';
         const needW = UX * S;                                            // half width
-        const needH = (UY * S * Math.sin(elev) + VIEW3D.wallMaxHeight * Math.cos(elev)) * 1.04;
+        const needH = story ? (UY * S * Math.sin(elev) + VIEW3D.wallMaxHeight * Math.cos(elev)) * 1.04 : UY * S;
         let halfW = needW, halfH = needW / aspect;
         if (halfH < needH) { halfH = needH; halfW = halfH * aspect; }
+        this.controls.minZoom = story ? 0.5 : VIEW3D.defaultZoom;
+        this.camera.zoom = Math.max(this.controls.minZoom, this.camera.zoom);
         Object.assign(this.camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
         this.camera.updateProjectionMatrix();
+        this._clampTarget();
     },
 
     // Narrow / portrait screens: the frustum is width-limited, so zoom in to use the height.
@@ -199,14 +205,22 @@ export const Map3D = {
         return width / Math.max(height, 1) < 1 ? 1.5 : 1;   // region zoom multiplier
     },
 
-    resetView(animate = true, elevationDeg = this.viewElev()) {
-        const polar = (90 - elevationDeg) * deg;
+    resetView(animate = true) {
+        const polar = (90 - this.viewElev()) * deg;
         const r = 1500;
-        const narrow = this.mobileZoomFactor() > 1;
-        const [x, y] = narrow ? unitProj([18, 8]) : [0, 0];
-        const target = new THREE.Vector3(x * S, 0, y * S);
-        const pos = target.clone().add(new THREE.Vector3(0, r * Math.cos(polar), r * Math.sin(polar)));
-        this._flyTo(target, pos, VIEW3D.defaultZoom * (narrow ? 3.2 : 1), animate);
+        const pos = new THREE.Vector3(0, r * Math.cos(polar), r * Math.sin(polar));
+        this._flyTo(new THREE.Vector3(), pos, VIEW3D.defaultZoom, animate);
+    },
+
+    zoomBy(factor) {
+        const cam = this.camera;
+        const zoom = THREE.MathUtils.clamp(cam.zoom * factor, this.controls.minZoom, this.controls.maxZoom);
+        if (zoom === cam.zoom) return;
+        this._fly?.stop();
+        cam.zoom = zoom;
+        cam.updateProjectionMatrix();
+        this._clampTarget();
+        this.invalidate();
     },
 
     // Current camera elevation: the 2D view is top-down, 'Top' is 80°, default 3D is 52°
@@ -224,6 +238,8 @@ export const Map3D = {
         // Top-down views keep north up (no azimuth rotation)
         this.controls.minAzimuthAngle = this.mode === '2d' ? 0 : -VIEW3D.azimuthRangeDeg * deg;
         this.controls.maxAzimuthAngle = this.mode === '2d' ? 0 : VIEW3D.azimuthRangeDeg * deg;
+        this.controls.enableRotate = !locked;
+        this.controls.touches.TWO = locked ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE;
         const t = this.controls.target.clone();
         const pos = t.clone().add(new THREE.Vector3(0, 1500 * Math.cos(polar), 1500 * Math.sin(polar)));
         this._flyTo(t, pos, this.camera.zoom, animate);
@@ -323,20 +339,22 @@ export const Map3D = {
 
     _flyTo(target, pos, zoom, animate, ms = 900) {
         const c = this.controls, cam = this.camera;
+        this._fly?.stop();
+        zoom = THREE.MathUtils.clamp(zoom, c.minZoom, c.maxZoom);
         if (!animate || prefersReducedMotion()) {
             c.target.copy(target); cam.position.copy(pos); cam.zoom = zoom;
-            cam.updateProjectionMatrix(); c.update();
+            cam.updateProjectionMatrix(); this._clampTarget(); c.update();
             this.invalidate();
             return;
         }
         const t0 = c.target.clone(), p0 = cam.position.clone(), z0 = cam.zoom;
-        if (this._fly) this._fly.stop();
         this._fly = d3.timer((el) => {
             const k = d3.easeCubicInOut(Math.min(1, el / ms));
             c.target.lerpVectors(t0, target, k);
             cam.position.lerpVectors(p0, pos, k);
             cam.zoom = z0 + (zoom - z0) * k;
             cam.updateProjectionMatrix();
+            this._clampTarget();
             this.invalidate();
             if (k >= 1) this._fly.stop();
         });
@@ -420,7 +438,7 @@ export const Map3D = {
     },
 
     setGroundMode(mode, force = false) {
-        if (mode === this.groundMode && !force) return;
+        if (mode === this.groundMode && this._groundInStory === (STATE.lens === 'story') && !force) return;
         this.groundMode = mode;
         this.drawGround();
     },
@@ -445,11 +463,13 @@ export const Map3D = {
         const { W, H } = this.tex;
         const ctx = this.groundCanvas.getContext('2d');
         const path = d3.geoPath(this.texProj, ctx);
+        const story = this._groundInStory = STATE.lens === 'story';
         ctx.clearRect(0, 0, W, H);
 
-        // Ocean inside the Equal Earth outline + graticule
-        ctx.beginPath(); path({ type: 'Sphere' });
-        ctx.fillStyle = '#ffffff'; ctx.fill();
+        if (story) {
+            ctx.beginPath(); path({ type: 'Sphere' });
+            ctx.fillStyle = '#ffffff'; ctx.fill();
+        }
         ctx.beginPath(); d3.geoPath(this.texProjReal, ctx)(d3.geoGraticule10());
         ctx.strokeStyle = 'rgba(0,73,144,0.07)'; ctx.lineWidth = 2; ctx.stroke();
 
@@ -492,8 +512,10 @@ export const Map3D = {
         strokeLayer(this.borders.dashDotted, [9, 5, 2, 5]);
         ctx.setLineDash([]);
 
-        ctx.beginPath(); path({ type: 'Sphere' });
-        ctx.strokeStyle = 'rgba(0,73,144,0.18)'; ctx.lineWidth = 2.5; ctx.stroke();
+        if (story) {
+            ctx.beginPath(); path({ type: 'Sphere' });
+            ctx.strokeStyle = 'rgba(0,73,144,0.18)'; ctx.lineWidth = 2.5; ctx.stroke();
+        }
         this.groundTexture.needsUpdate = true;
         this.invalidate();
     },
@@ -1063,7 +1085,7 @@ export const Map3D = {
     _tick() {
         if (this.controls.update()) this._dirty = true;          // camera moved (incl. damping)
         // Node discs grow only with √zoom so they stay readable without swamping small countries
-        const ns = Math.min(1, 1 / Math.sqrt(this.camera.zoom / VIEW3D.defaultZoom));
+        const ns = Math.min(1, 1 / Math.sqrt(this.camera.zoom / VIEW3D.nodeScaleZoom));
         if (ns !== this._nodeScale) {
             this._nodeScale = ns;
             for (const o of this.nodeGroup.children) o.scale.set(ns, 1, ns);

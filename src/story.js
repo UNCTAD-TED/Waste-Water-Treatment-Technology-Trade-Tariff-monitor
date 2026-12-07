@@ -90,13 +90,13 @@ export const Story = {
         const s = this._saved || {};
         document.body.classList.remove('story');
         delete document.body.dataset.chapter;
-        Map3D.resize();
         Object.assign(STATE, {
             year: s.year ?? CONFIG.defaultYear, product: s.product ?? 'all', duty: 'MFN', region: s.region ?? 'Global',
             lens: s.lens && s.lens !== 'story' ? s.lens : 'tariffs', tab: s.tab ?? 'map',
             importerNeed: 'all', focusedIso: s.focusedIso ?? null, storyNodes: 'duty',
             selectedExporters: s.exp ?? new Set(), selectedImporters: s.imp ?? new Set(),
         });
+        Map3D.resize();
         Map3D.setEmphasis(null);
         Map3D.setNodesVisible(true);
         Map3D.setHoverArcs([]);

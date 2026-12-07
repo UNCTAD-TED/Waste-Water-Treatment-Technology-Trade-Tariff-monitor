@@ -157,15 +157,8 @@ const App = {
         bind('.color-btn', (b) => { STATE.colorBy = b.dataset.color; this.update({ walls: false, flows: false }); });
 
         // Map tools
-        const zoomBy = (k) => {
-            const cam = Map3D.camera;
-            cam.zoom = Math.max(Map3D.controls.minZoom, Math.min(Map3D.controls.maxZoom, cam.zoom * k));
-            cam.updateProjectionMatrix();
-            Map3D.invalidate();
-            Map3D.moved = true;
-        };
-        $('view-zoom-in').addEventListener('click', () => zoomBy(1.35));
-        $('view-zoom-out').addEventListener('click', () => zoomBy(1 / 1.35));
+        $('view-zoom-in').addEventListener('click', () => Map3D.zoomBy(1.35));
+        $('view-zoom-out').addEventListener('click', () => Map3D.zoomBy(1 / 1.35));
         $('view-reset').addEventListener('click', () => this._flyToRegion(STATE.region, true));
         $('view-png').addEventListener('click', () => downloadMapPNG());
 
@@ -296,7 +289,6 @@ const App = {
 
     // The camera for what is in scope: a region, or the world ('Global')
     _flyToRegion(region, animate) {
-        Map3D.moved = false;
         const r = RegionConfig.regions[region] || RegionConfig.regions.Global;
         if (region === 'Global') Map3D.resetView(animate);
         else Map3D.focusLonLat(r.center[0], r.center[1], r.scale * Map3D.mobileZoomFactor(), animate);

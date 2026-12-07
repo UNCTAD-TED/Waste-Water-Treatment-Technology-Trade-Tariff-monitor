@@ -114,7 +114,8 @@ export const VIEW3D = {
     arcStepExaggeration: 4,   // extra width after the step = width × rate × this (tariffs of 1–12 % are invisible at 1×)
     labelTopTariff: 6,        // number of highest walls labelled by default
     transitionMs: 650,
-    defaultZoom: 1.1,
+    defaultZoom: 1,           // full-world explorer view and zoom floor
+    nodeScaleZoom: 1.1,       // zoom above which map nodes begin to shrink
 };
 
 // Short product names for tooltips (HS 2022 descriptions are too long to scan)
