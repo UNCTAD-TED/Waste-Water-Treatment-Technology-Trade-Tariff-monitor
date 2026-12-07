@@ -33,6 +33,25 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   .lg-hint { font-size: 11.5px; color: @ungrey-text; }
   .lg-stat { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
   .lg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; margin-top: 3px; min-height: 14px; }
+  .lg-tariff-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: 0;
+    .lg-h { flex: none; }
+    .lg-tariff-wrap { flex: 0 1 56px; min-width: 36px; max-width: 56px; }
+    .lg-grp { margin-left: 3px; }
+    .lg-nodata { margin-left: 0; }
+  }
+  @media (max-width: (@bp-md - 1px)) {
+    &:has(.lg-tariff-row):not(.min) { padding-right: 36px; }
+    .lg-tariff-row {
+      gap: 3px;
+      .lg-tariff-wrap { min-width: 32px; max-width: 42px; }
+      .lg-tariff-median { display: none; }
+      .lg-grp { gap: 4px; margin-left: 2px; }
+      .lg-swatch { width: 12px; }
+    }
+  }
   .lg-x {
     position: absolute; right: 3px; top: 3px; width: 22px; height: 20px; padding: 0;
     border: 0; background: none; color: @ungrey-text; cursor: pointer; font: 400 15px/1 @font-family;

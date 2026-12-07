@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wastewater Treatment Technology: Trade &amp; Tariff Monitor</title>
-    <meta name="description" content="UNCTAD dashboard: trade in water and wastewater treatment technology, MFN tariffs and the population without safely managed drinking water.">
-    <link rel="icon" href="assets/favicon.png" type="image/png">
+    <meta name="description" content="SMEP dashboard for trade in water and wastewater treatment technology, MFN tariffs and the population without safely managed drinking water.">
+    <link rel="icon" href="assets/smep-logo.png" type="image/png">
     <!-- Link previews (social media, chat apps): absolute URLs, set at build time from SITE_URL (vite.config.js) -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="UN Trade and Development (UNCTAD)">
+    <meta property="og:site_name" content="SMEP Programme">
     <meta property="og:title" content="Where water is least safe, the tools to make it safe face the highest tariffs">
-    <meta property="og:description" content="7 in 10 people without safely managed drinking water live where tariffs on water treatment equipment are above the world median. UNCTAD dashboard for the UN 2026 Water Conference.">
+    <meta property="og:description" content="7 in 10 people without safely managed drinking water live where tariffs on water treatment equipment are above the world median. Explore the SMEP Trade &amp; Tariff Monitor.">
     <meta property="og:url" content="%SITE_URL%">
     <meta property="og:image" content="%SITE_URL%og-image.png">
     <meta property="og:image:width" content="1200">
@@ -26,8 +26,6 @@
         <header class="st-top">
             <div class="header-brands">
                 <a class="smep-link" href="https://smepprogramme.org/" target="_blank" rel="noopener"><img class="smep-logo" src="assets/smep-logo.png" alt="SMEP Programme" width="300" height="217"></a>
-                <a class="logo-link" href="https://unctad.org" target="_blank" rel="noopener" title="UNCTAD: unctad.org (opens in a new tab)"><picture><source media="(max-width: 767px)" srcset="assets/unctad-logo-small-en.png" width="240" height="150">
-                    <img class="header-logo" src="assets/unctad-logo-en.png" alt="UN Trade and Development (UNCTAD)" width="1267" height="270"></picture></a>
             </div>
             <span class="st-sp"></span>
             <button class="btn-line" type="button" data-st-method>Methodology</button>
@@ -39,14 +37,12 @@
         <p class="st-disclaimer">The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations.</p>
     </section>
 
-    <!-- ── Header: partner logos, title, filters and page actions ── -->
+    <!-- ── Header: SMEP logo, title and page actions ── -->
     <header id="main-header" class="explorer-header">
         <div class="header-inner">
             <div class="header-title">
                 <div class="header-brands">
                     <a class="smep-link" href="https://smepprogramme.org/" target="_blank" rel="noopener"><img class="smep-logo" src="assets/smep-logo.png" alt="SMEP Programme" width="300" height="217"></a>
-                    <a class="logo-link" href="https://unctad.org" target="_blank" rel="noopener" title="UNCTAD: unctad.org (opens in a new tab)"><picture><source media="(max-width: 767px)" srcset="assets/unctad-logo-small-en.png" width="240" height="150">
-                        <img class="header-logo" src="assets/unctad-logo-en.png" alt="UN Trade and Development (UNCTAD)" width="1267" height="270"></picture></a>
                 </div>
                 <div class="header-text">
                     <h3><span>Wastewater Treatment Technology</span> <span class="header-subtitle">Trade &amp; Tariff Monitor <span class="header-period">(2010&ndash;2024)</span></span></h3>
@@ -132,9 +128,9 @@
                             <button class="show-btn btn-toggle" data-show="corridors" title="The largest corridors, one arc each">Largest corridors</button>
                             <button class="show-btn btn-toggle" data-show="regions" title="Each supplier's trade with an importing region, as one arc">By region</button>
                         </div>
-                        <div class="tb-seg" id="dir-group" role="group" aria-label="The selected economy's suppliers or markets">
-                            <button class="dir-btn btn-toggle" data-dir="imp" title="Where the selected economy's imports come from">Its suppliers</button>
-                            <button class="dir-btn btn-toggle" data-dir="exp" title="Where the selected economy's exports go">Its markets</button>
+                        <div class="tb-seg" id="dir-group" role="group" aria-label="Trade direction">
+                            <button class="dir-btn btn-toggle" data-dir="imp" title="Where the selected economy's imports come from">Imports</button>
+                            <button class="dir-btn btn-toggle" data-dir="exp" title="Where the selected economy's exports go">Exports</button>
                         </div>
                     </div>
                     <div class="tb-fld sub-fld" id="race-opts">
@@ -244,7 +240,7 @@
 
     <footer id="map-footer">
         <div class="footer-top">
-            <p>&copy; 2026 UNCTAD <span aria-hidden="true">&middot;</span> <span id="release"></span></p>
+            <p>SMEP Programme <span aria-hidden="true">&middot;</span> <span id="release"></span></p>
             <nav class="footer-nav" aria-label="Dashboard information">
                 <span aria-hidden="true">|</span>
                 <button id="footer-method" class="footer-link" type="button">Source &amp; Methodology <span aria-hidden="true">↗</span></button>

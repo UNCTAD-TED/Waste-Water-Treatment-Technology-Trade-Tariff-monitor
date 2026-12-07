@@ -441,15 +441,16 @@ const App = {
                 <div class="lg-row">${lbl('0%')}<span class="lg-ramp">${needStops}</span>${lbl('100%')}${noData}</div>
             </div>`;
         const wallGrad = `linear-gradient(90deg, ${t.colors.map((c, i) => `${c} ${ts.domain[i] / t.cap * 100}%`).join(', ')})`;
-        const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
-                ${lbl(`median ${fmtPct(ts.median)}`, `The tick marks the median economy (${fmtPct(ts.median, 2)}) for the selected goods. Blue = below the median, red = above.`)}`;
+        const tariffScaleNote = `The tick marks the median tariff (${fmtPct(ts.median, 2)}) for the selected goods. Blue = below the median, red = above.`;
+        const tariffRow = `${lbl('0%')}<span class="lg-tariff-wrap" role="img" aria-label="${tariffScaleNote}" title="${tariffScaleNote}"><span class="lg-wall" style="background:${wallGrad}"></span><span class="lg-arcmid-tick" style="left:${ts.mid / t.cap * 100}%"></span></span>${lbl(`${t.cap}%+`)}
+                <span class="lg-scale-lbl lg-tariff-median">median ${fmtPct(ts.median)}</span>`;
         const rate = this._arcRateLegendHTML();
         const goods = Data.productLabel().replace(/ \(\d+ HS codes\)$/, '');
         const L = STATE.lens;
         let html;
         if (L === 'tariffs') {
             html = `<div class="legend-section" title="Simple-average MFN tariff of each economy on ${goods}, capped at ${t.cap}% in the colour. Dots mark economies too small to see.">
-                <div class="lg-h">MFN tariff on ${goods.charAt(0).toLowerCase() + goods.slice(1)}</div><div class="lg-row">${tariffRow}${noData}</div></div>`;
+                <div class="lg-row lg-tariff-row"><span class="lg-h">MFN tariff:</span>${tariffRow}${noData}</div></div>`;
         } else if (L === 'duties') {
             html = `<div class="legend-section" title="Estimated duties paid by each importer in ${STATE.year} (trade value × its MFN tariff on each product; intra-EU trade duty-free)">
                 <div class="lg-h">Circles: duties paid, ${STATE.year}</div>
@@ -457,12 +458,15 @@ const App = {
                 <div class="lg-row">${lbl('colour = duties on every $100 imported:')}</div><div class="lg-row">${rate}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
-            const what = STATE.focusedIso ? `${STATE.focusDir === 'exp' ? 'markets' : 'suppliers'} of ${Data.name(STATE.focusedIso)}`
-                : STATE.flowShow === 'regions' ? 'suppliers to each importing region' : `largest corridors into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
+            const focus = STATE.focusedIso;
+            const direction = STATE.focusDir === 'exp' ? 'Exports from' : 'Imports to';
+            const title = focus ? `${direction} ${Data.name(focus)} · ${n} ${n === 1 ? 'route' : 'routes'}`
+                : STATE.flowShow === 'regions' ? `${n} routes to importing regions`
+                    : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
-                <div class="lg-h">Arcs: ${n} ${what}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M1 5 H17" stroke="${CONFIG.arcRate.colors[0]}" stroke-width="2.5"/><path d="M17 5 H33" stroke="${CONFIG.arcRate.colors[3]}" stroke-width="5.5"/></svg>${lbl('supplier → importer, as wide as the trade')}</span></div>
+                <div class="lg-h">${title}</div>
+                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M1 5 H17" stroke="${CONFIG.arcRate.colors[0]}" stroke-width="2.5"/><path d="M17 5 H33" stroke="${CONFIG.arcRate.colors[3]}" stroke-width="5.5"/></svg>${lbl('Supplier → importer · width shows trade value')}</span></div>
                 <div class="lg-row">${lbl('colour where the tariff is added: duty rate')}</div><div class="lg-row">${rate}</div>
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {

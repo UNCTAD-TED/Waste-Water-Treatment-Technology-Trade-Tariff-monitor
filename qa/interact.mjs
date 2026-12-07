@@ -336,9 +336,9 @@ await page.keyboard.press('Escape');
 // Version, link previews, the data package
 ok(/Version 1\.0/.test(await page.textContent('#release')), 'footer shows the release');
 {
-    const logos = await S(() => [...document.querySelectorAll('a.logo-link')].map(a => ({ href: a.href, target: a.target, rel: a.rel, logo: !!a.querySelector('img[alt*="UNCTAD"]') })));
-    ok(logos.length === 2 && logos.every(l => l.href === 'https://unctad.org/' && l.target === '_blank' && /noopener/.test(l.rel) && l.logo),
-        'the UNCTAD logo (story and explorer) links to unctad.org in a new tab');
+    const logos = await S(() => Array.from(document.querySelectorAll('.header-brands a'), a => ({ href: a.href, target: a.target, rel: a.rel, logo: !!a.querySelector('img[alt="SMEP Programme"]') })));
+    ok(logos.length === 2 && logos.every(l => l.href === 'https://smepprogramme.org/' && l.target === '_blank' && /noopener/.test(l.rel) && l.logo),
+        'the SMEP logo (story and explorer) links to smepprogramme.org in a new tab');
 }
 {
     const og = await S(async () => {

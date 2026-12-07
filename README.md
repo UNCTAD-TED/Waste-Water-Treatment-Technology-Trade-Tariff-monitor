@@ -1,4 +1,4 @@
-# UNCTAD Wastewater Treatment Technology: Trade & Tariff Monitor
+# SMEP Wastewater Treatment Technology: Trade & Tariff Monitor
 
 A 2.5D dashboard showing that economies with the least access to safely managed drinking water apply the highest tariffs on water and
 wastewater treatment (WWT) equipment, together with bilateral trade in that equipment.

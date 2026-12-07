@@ -10,10 +10,10 @@ const SOURCES = 'Sources: UNCTAD calculations based on UN Comtrade (importer-rep
     + 'latest year), WHO/UNICEF JMP 2024 and UN World Population Prospects 2024. Duties = trade value × the importer\'s MFN tariff per HS code '
     + '(intra-EU trade duty-free): an upper bound, as tariff preferences and duty exemptions are not counted.';
 const DISCLAIMER = 'The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations.';
-// UNCTAD's logo (as on unctad.org), drawn top right; loaded once, same origin, so the canvas stays exportable
+// Load the SMEP logo from the same origin so the canvas stays exportable.
 const LOGO = new Image();
-LOGO.src = 'assets/unctad-logo-en.png';
-const LOGO_H = 30;
+LOGO.src = 'assets/smep-logo.png';
+const LOGO_H = 46;
 
 // Words broken into lines that fit `w` pixels in the current font
 function wrap(ctx, text, w) {
@@ -62,7 +62,7 @@ export function downloadMapPNG(opts = {}) {
         : [`${STATE.year} · ${Data.productLabel()} · ${STATE.region === 'Global' ? 'World' : STATE.region}`
             + (q ? ` · Median MFN tariff ${q.highMedian.toFixed(1)}% in the highest-need quarter vs ${q.lowMedian.toFixed(1)}% in the lowest (the EU counted once)` : '')];
     m.font = `400 9.5px ${FONT}`;
-    const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `UN Trade and Development (UNCTAD) · unctad.org · version ${CONFIG.release}`];
+    const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `SMEP Programme · smepprogramme.org · version ${CONFIG.release}`];
     const HEAD = 22 + title.length * 27 + sub.length * 17 + (opts.title ? 10 : 26);
     // the arcs' key only when arcs are drawn, the per-person circles' key only when they are; either takes a second
     // legend line when the first is full
@@ -78,7 +78,7 @@ export function downloadMapPNG(opts = {}) {
 
     // Background + header
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch + HEAD + FOOT);
-    ctx.fillStyle = '#009edb'; ctx.fillRect(0, 0, cw, 4); ctx.fillRect(0, ch + HEAD + FOOT - 4, cw, 4);
+    ctx.fillStyle = '#233847'; ctx.fillRect(0, 0, cw, 4); ctx.fillRect(0, ch + HEAD + FOOT - 4, cw, 4);
     if (logoW) ctx.drawImage(LOGO, cw - 20 - logoW, 14, logoW, LOGO_H);
     let y = 34;
     ctx.fillStyle = '#000'; ctx.font = `700 22px ${FONT}`;

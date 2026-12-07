@@ -25,6 +25,7 @@ const deg = Math.PI / 180;
 
 const hex = (c) => new THREE.Color(c);
 const WHITE = new THREE.Color(0xffffff);
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function rampGLSL() {
     return `
@@ -112,6 +113,12 @@ export const Map3D = {
         this.renderer.setClearColor(0x000000, 0);
         container.appendChild(this.renderer.domElement);
         this.renderer.domElement.classList.add('map3d-canvas');
+
+        this.flowMotion = document.createElementNS(SVG_NS, 'svg');
+        this.flowMotion.classList.add('map3d-flow-motion');
+        this.flowMotion.setAttribute('aria-hidden', 'true');
+        Object.assign(this.flowMotion.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+        container.appendChild(this.flowMotion);
 
         this.labelRenderer = new CSS2DRenderer();
         this.labelRenderer.setSize(width, height);
@@ -908,8 +915,7 @@ export const Map3D = {
         for (const a of list) for (const l of [...a.lines, ...a.casings]) { group.remove(l); l.geometry.dispose(); l.material.dispose(); }
     },
 
-    // Static tapered arc: thin at the exporter, full width where the importer pays the duty.
-    // Built from short Line2 segments of increasing width (Line2 has no per-vertex width).
+    // A smooth curve from exporter to importer. The widths change only at the duty step.
     _buildArc(d, w, order, group) {
         const A = this._pos(d, 'from'), B = this._pos(d, 'to');
         if (!A || !B) return null;
@@ -931,12 +937,15 @@ export const Map3D = {
         const goods = hex(nsMode ? CONFIG.flowColors[d.flowCategory] : this.arcRateColor(0));
         const duty = hex(nsMode ? CONFIG.flowColors[d.flowCategory] : this.arcColorOf(d));
         const wAfter = nsMode ? w : w * (1 + Math.min(1.5, rate / 100 * VIEW3D.arcStepExaggeration));
-        const SEG = 16, per = pts.length / SEG, stepSeg = Math.round(SEG * VIEW3D.arcStepAt);
+        const step = Math.round((pts.length - 1) * VIEW3D.arcStepAt);
+        const blendEnd = step + 4;
+        const sections = nsMode ? [[pts, 0]] : [
+            [pts.slice(0, step + 1), 0],
+            [pts.slice(step, blendEnd + 1), 0.55],
+            [pts.slice(blendEnd), 1],
+        ];
         const lines = [], casings = [];
-        for (let k = 0; k < SEG; k++) {
-            const seg = pts.slice(Math.floor(k * per), Math.min(pts.length, Math.floor((k + 1) * per) + 1));
-            // one short blend segment so the change reads as a step, not a gradient
-            const t = k < stepSeg ? 0 : k === stepSeg ? 0.55 : 1;
+        for (const [seg, t] of sections) {
             const sw = Math.max(1, w + (wAfter - w) * t);
             const base = goods.clone().lerp(duty, t);
             const geo = new LineGeometry();
@@ -950,14 +959,14 @@ export const Map3D = {
             line.renderOrder = order + 1;
             line.userData.flow = d;
             // White casing keeps red arcs readable over red walls / wine-coloured ground
-            const cmat = new LineMaterial({ color: 0xffffff, linewidth: sw + 2.2, depthWrite: false, transparent: true, opacity: 1 });
+            const cmat = new LineMaterial({ color: 0xffffff, linewidth: sw + 1.6, depthWrite: false, transparent: true, opacity: 1 });
             cmat.resolution.set(width, height);
             const casing = new Line2(geo.clone(), cmat);
             casing.renderOrder = order;
             group.add(casing, line);
             lines.push(line); casings.push(casing);
         }
-        return { lines, casings, curve, flow: d };
+        return { lines, casings, curve, flow: d, width: w };
     },
 
     _drawArcs(flows, group, orderBase = 10) {
@@ -1029,6 +1038,54 @@ export const Map3D = {
         this.hoverArcObjects = flows.length ? this._drawArcs(flows, this.hoverArcGroup, 600) : [];
     },
 
+    // A few highlights follow the existing route centre-lines. Animate them in SVG
+    // so the Three.js map stays idle while the camera is still.
+    _syncArcMotion() {
+        let arcs = null;
+        if (STATE.tab === 'map' && !prefersReducedMotion()) {
+            const flows = STATE.lens === 'flows';
+            if (this.hoverArcObjects?.length && (flows || STATE.lens === 'duties')) arcs = this.hoverArcObjects;
+            else if (flows && STATE.focusedIso && this.arcObjects.length) arcs = this.arcObjects;
+        }
+        if (this._animatedArcs === arcs) return false;
+        this._animatedArcs = arcs;
+        for (const route of this._flowPaths ?? []) route.animation.cancel();
+        this.flowMotion.replaceChildren();
+        const strongest = arcs?.slice(-6).reverse() ?? [];
+        this._flowPaths = strongest.map(({ curve, flow, width }, i) => {
+            const path = document.createElementNS(SVG_NS, 'path');
+            path.dataset.exporter = flow.exporter;
+            path.dataset.importer = flow.importer;
+            path.setAttribute('pathLength', '100');
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', '#fff');
+            path.setAttribute('stroke-width', String(Math.min(1.8, Math.max(0.85, width * 0.42))));
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-dasharray', '4 96');
+            this.flowMotion.appendChild(path);
+            const animation = path.animate([
+                { strokeDashoffset: '0px', opacity: 0 },
+                { opacity: 0.8, offset: 0.12 },
+                { opacity: 0.8, offset: 0.82 },
+                { strokeDashoffset: '-100px', opacity: 0 },
+            ], { duration: 4300 + i * 230, delay: -i * 650, iterations: Infinity });
+            return { curve, path, animation };
+        });
+        return true;
+    },
+
+    _projectArcMotion() {
+        if (!this._flowPaths.length) return;
+        const { width, height } = this.container.getBoundingClientRect();
+        const project = (point) => {
+            const v = point.clone().project(this.camera);
+            return `${((v.x + 1) * width / 2).toFixed(2)} ${((1 - v.y) * height / 2).toFixed(2)}`;
+        };
+        for (const { curve, path } of this._flowPaths) {
+            path.setAttribute('d', `M${project(curve.v0)} Q${project(curve.v1)} ${project(curve.v2)}`);
+        }
+    },
+
     // ── Interaction ──────────────────────────────────────────────────
     _bindPointer() {
         const el = this.labelRenderer.domElement;
@@ -1091,10 +1148,15 @@ export const Map3D = {
             for (const o of this.nodeGroup.children) o.scale.set(ns, 1, ns);
             this._dirty = true;
         }
-        if (!this._dirty) return;
+        const arcMotionChanged = this._syncArcMotion();
+        if (!this._dirty) {
+            if (arcMotionChanged) this._projectArcMotion();
+            return;
+        }
         this._dirty = false;
         this.renderer.render(this.scene, this.camera);
         this.labelRenderer.render(this.scene, this.camera);
+        this._projectArcMotion();
         this._declutterLabels();
         this._updateRuler();
     },
