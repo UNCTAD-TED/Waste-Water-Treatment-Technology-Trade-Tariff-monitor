@@ -304,7 +304,7 @@ await page.click('#legend-toggle');
 ok(await page.isVisible('#legend-content'), 'legend opens again');
 
 // Methodology modal
-await page.click('#methodology-btn');
+await page.click('#footer-method');
 ok(await page.isVisible('#methodology-modal .method-section'), 'methodology modal opens');
 {
     const m = await page.textContent('#methodology-modal');

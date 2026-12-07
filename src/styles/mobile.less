@@ -90,15 +90,6 @@
     .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text; margin-bottom: 4px; }
   }
 
-  // Choices: plain words, the one that is on is navy with a short bar under it (as on the desktop)
-  .sheet-seg { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -10px; }
-  .btn-toggle-lg {
-    padding: 10px 10px 11px; font: 600 15px/1.2 @font-family; border: 0; border-radius: 0; color: @ungrey-text; cursor: pointer;
-    background: linear-gradient(@unblue, @unblue) no-repeat 10px 100% / 0 2px; transition: color 0.15s, background-size 0.2s;
-    &.active { color: @unblue-dark; background-size: calc(100% - 20px) 2px; }
-    &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
-  }
-
   .sheet-flows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .flow-label-lg {
     display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer;
@@ -114,10 +105,6 @@
     &:focus { border-bottom-color: @unblue-dark; }
   }
 
-  .sheet-links { display: flex; flex-direction: column; align-items: flex-start;
-    .btn-line { font-size: 15px; padding: 10px 0; min-height: 44px; } }
-  .sheet-source { margin: 4px 0 0; padding-top: 10px; border-top: 1px solid @ungrey-border; font-size: 11.5px; line-height: 1.45; color: @ungrey-text;
-    strong { color: @ungrey-dark; } }
 }
 
 // ── Country picker menus as sheets on a phone (countrySelector.js) ──

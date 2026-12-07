@@ -40,7 +40,7 @@
     </section>
 
     <!-- ── Header: partner logos, title, filters and page actions ── -->
-    <header id="main-header">
+    <header id="main-header" class="explorer-header">
         <div class="header-inner">
             <div class="header-title">
                 <div class="header-brands">
@@ -49,47 +49,45 @@
                         <img class="header-logo" src="assets/unctad-logo-en.png" alt="UN Trade and Development (UNCTAD)" width="1267" height="270"></picture></a>
                 </div>
                 <div class="header-text">
-                    <h3>Wastewater Treatment Technology: Trade &amp; Tariff Monitor</h3>
-                    <h4>Tariffs on the equipment, access to safe drinking water, 2010&ndash;2024</h4>
+                    <h3><span>Wastewater Treatment Technology</span> <span class="header-subtitle">Trade &amp; Tariff Monitor</span></h3>
                 </div>
-                <div class="header-actions">
-                    <div class="tb-fld" title="Region: frames the map and limits the figures to trade within it"><span class="tb-cap">Region</span>
-                        <select id="region-select" class="tb-sel" aria-label="Region">
-                            <option value="Global">World</option><option value="Africa">Africa</option><option value="Americas">Americas</option>
-                            <option value="Asia">Asia</option><option value="Europe">Europe</option><option value="Oceania">Oceania</option>
-                        </select></div>
-                    <div class="search" id="search">
-                        <input id="search-input" type="search" placeholder="Find an economy…" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
-                        <ul id="search-list" class="search-list hidden" role="listbox"></ul>
-                    </div>
-                    <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">Story</button>
-                    <button id="methodology-btn" class="btn-line" type="button">Methodology</button>
-                    <div class="picker-wrapper" id="export-wrapper">
-                        <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-expanded="false" title="Download the current view, or copy a link to it">Export<svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-                        <div id="export-menu" class="hidden" role="menu">
-                            <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
-                            <button class="export-opt" data-export="flows" role="menuitem">
-                                <span class="export-opt-title">Trade flows (CSV)</span>
-                                <span class="export-opt-sub">One row per corridor in scope · USD</span>
-                            </button>
-                            <button class="export-opt" data-export="countries" role="menuitem">
-                                <span class="export-opt-title">Country indicators (CSV)</span>
-                                <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
-                            </button>
-                            <button class="export-opt" data-export="png" role="menuitem">
-                                <span class="export-opt-title">Map image (PNG)</span>
-                                <span class="export-opt-sub">Current map with title, legend and sources</span>
-                            </button>
-                            <button class="export-opt" data-export="link" role="menuitem">
-                                <span class="export-opt-title" id="export-link-title">Copy link</span>
-                                <span class="export-opt-sub">A link that opens exactly this view</span>
-                            </button>
-                            <div class="export-menu-hdr"><span>All data</span></div>
-                            <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
-                                <span class="export-opt-title">Data package (ZIP)</span>
-                                <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
-                            </a>
-                        </div>
+                <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">Story <span aria-hidden="true">&rarr;</span></button>
+            </div>
+            <div class="header-actions" role="group" aria-label="Explorer controls">
+                <div class="tb-fld" title="Region: frames the map and limits the figures to trade within it"><span class="tb-cap">Region</span>
+                    <select id="region-select" class="tb-sel" aria-label="Region">
+                        <option value="Global">World</option><option value="Africa">Africa</option><option value="Americas">Americas</option>
+                        <option value="Asia">Asia</option><option value="Europe">Europe</option><option value="Oceania">Oceania</option>
+                    </select></div>
+                <div class="search" id="search">
+                    <input id="search-input" type="search" placeholder="Find economy" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
+                    <ul id="search-list" class="search-list hidden" role="listbox"></ul>
+                </div>
+                <div class="picker-wrapper" id="export-wrapper">
+                    <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-expanded="false" title="Download the current view, or copy a link to it">Export<svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                    <div id="export-menu" class="hidden" role="menu">
+                        <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
+                        <button class="export-opt" data-export="flows" role="menuitem">
+                            <span class="export-opt-title">Trade flows (CSV)</span>
+                            <span class="export-opt-sub">One row per corridor in scope · USD</span>
+                        </button>
+                        <button class="export-opt" data-export="countries" role="menuitem">
+                            <span class="export-opt-title">Country indicators (CSV)</span>
+                            <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
+                        </button>
+                        <button class="export-opt" data-export="png" role="menuitem">
+                            <span class="export-opt-title">Map image (PNG)</span>
+                            <span class="export-opt-sub">Current map with title, legend and sources</span>
+                        </button>
+                        <button class="export-opt" data-export="link" role="menuitem">
+                            <span class="export-opt-title" id="export-link-title">Copy link</span>
+                            <span class="export-opt-sub">A link that opens exactly this view</span>
+                        </button>
+                        <div class="export-menu-hdr"><span>All data</span></div>
+                        <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
+                            <span class="export-opt-title">Data package (ZIP)</span>
+                            <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -302,24 +300,6 @@
         </div>
         <div class="sheet-body">
             <div class="sheet-section">
-                <div class="section-label">Find an economy</div>
-                <div class="search" id="m-search">
-                    <input id="m-search-input" type="search" placeholder="Find an economy…" autocomplete="off" aria-label="Find an economy" aria-controls="m-search-list" aria-expanded="false">
-                    <ul id="m-search-list" class="search-list hidden" role="listbox"></ul>
-                </div>
-            </div>
-            <div class="sheet-section">
-                <div class="section-label">Region</div>
-                <div class="sheet-seg">
-                    <button class="region-btn btn-toggle-lg active" data-region="Global">World</button>
-                    <button class="region-btn btn-toggle-lg" data-region="Africa">Africa</button>
-                    <button class="region-btn btn-toggle-lg" data-region="Americas">Americas</button>
-                    <button class="region-btn btn-toggle-lg" data-region="Asia">Asia</button>
-                    <button class="region-btn btn-toggle-lg" data-region="Europe">Europe</button>
-                    <button class="region-btn btn-toggle-lg" data-region="Oceania">Oceania</button>
-                </div>
-            </div>
-            <div class="sheet-section">
                 <div class="section-label">Goods</div>
                 <select id="m-product-select" class="sheet-select" aria-label="Goods"></select>
             </div>
@@ -327,17 +307,6 @@
                 <div class="section-label">Year</div>
                 <select id="m-year-select" class="sheet-select" aria-label="Trade year"></select>
             </div>
-            <div class="sheet-section">
-                <div class="section-label">Download and share</div>
-                <div class="sheet-links">
-                    <button class="btn-line" data-export="flows" type="button">Trade flows (CSV)</button>
-                    <button class="btn-line" data-export="countries" type="button">Country indicators (CSV)</button>
-                    <button class="btn-line" data-export="png" type="button">Map image (PNG)</button>
-                    <button class="btn-line" id="m-link-btn" type="button">Copy link to this view</button>
-                    <button class="btn-line" id="m-methodology-btn" type="button">Methodology &amp; data sources</button>
-                </div>
-            </div>
-            <p class="sheet-source"><strong>Source:</strong> UNCTAD calculations based on UN Comtrade, WITS/TRAINS and WHO/UNICEF JMP 2024. The boundaries and names shown and the designations used on the map do not imply official endorsement or acceptance by the United Nations.</p>
         </div>
     </div>
 

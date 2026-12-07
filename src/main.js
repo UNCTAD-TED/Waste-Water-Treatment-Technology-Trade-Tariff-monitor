@@ -67,7 +67,6 @@ const App = {
         Race.init({ onSelect: select });
         Compare.init({ onSelect: select });
         initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso));
-        initSearch('m-search-input', 'm-search-list', (iso) => { this._pane('stage'); this.focusCountry(iso); });
 
         const link = DeepLink.read();
         Map3D.setMode(STATE.view, false);
@@ -111,7 +110,6 @@ const App = {
     _syncControls() {
         for (const id of ['year-select', 'm-year-select']) $(id).value = STATE.year;
         for (const id of ['product-select', 'm-product-select']) $(id).value = STATE.product;
-        document.querySelectorAll('.region-btn').forEach(b => b.classList.toggle('active', b.dataset.region === STATE.region));
         $('region-select').value = STATE.region;
         const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {
             const a = b.dataset[key] === val;
@@ -132,7 +130,7 @@ const App = {
         for (const l of LENSES) b.toggle(`lens-${l}`, STATE.lens === l);
         b.toggle('view-2d', STATE.view === '2d');
         b.toggle('has-focus', !!STATE.focusedIso);
-        $('mobile-filter-badge').textContent = (STATE.region !== 'Global') + (STATE.product !== 'all') || '';
+        $('mobile-filter-badge').textContent = Number(STATE.product !== 'all') + Number(STATE.year !== CONFIG.defaultYear) || '';
     },
 
     _bindControls() {
@@ -142,7 +140,6 @@ const App = {
         const onProduct = (e) => this.setProduct(e.target.value);
         $('product-select').addEventListener('change', onProduct);
         $('m-product-select').addEventListener('change', onProduct);
-        document.querySelectorAll('.region-btn').forEach(b => b.addEventListener('click', () => this.setRegion(b.dataset.region)));
         $('region-select').addEventListener('change', (e) => this.setRegion(e.target.value));
 
         const bind = (sel, fn) => document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
@@ -208,7 +205,7 @@ const App = {
             this._methodologyTrigger?.focus({ preventScroll: true });
             this._methodologyTrigger = null;
         };
-        bind('#methodology-btn, #footer-method', () => this._showMethodology());
+        $('footer-method').addEventListener('click', () => this._showMethodology());
         $('footer-sources').addEventListener('click', () => this._showMethodology($('methodology-sources')));
         bind('#story-btn, #footer-story', openStory);
         $('methodology-modal-close').addEventListener('click', closeMethodology);
@@ -225,17 +222,6 @@ const App = {
         $('mobile-filter-close').addEventListener('click', () => this._pane('stage'));
         $('mobile-filter-backdrop').addEventListener('click', () => this._pane('stage'));
         document.querySelectorAll('#tabbar [data-pane]').forEach(b => b.addEventListener('click', () => this._pane(b.dataset.pane)));
-        $('m-methodology-btn').addEventListener('click', () => {
-            this._pane('stage');
-            $('mobile-filter-btn').focus({ preventScroll: true });
-            this._showMethodology();
-        });
-        $('m-link-btn').addEventListener('click', async () => {
-            DeepLink.write();
-            const b = $('m-link-btn');
-            try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { b.textContent = 'Copy failed: use the address bar'; }
-            setTimeout(() => { b.textContent = 'Copy link to this view'; }, 2200);
-        });
     },
 
     _showMethodology(section) {
