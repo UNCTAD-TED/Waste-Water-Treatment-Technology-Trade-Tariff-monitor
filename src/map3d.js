@@ -1036,7 +1036,7 @@ export const Map3D = {
         const curve = new THREE.QuadraticBezierCurve3(A, mid, B);
         const pts = curve.getPoints(64);
         const { width, height } = this.container.getBoundingClientRect();
-        const base = hex(CONFIG.routeColor);
+        const base = hex(CONFIG.flowColors[d.flowCategory] || CONFIG.routeColor);
         const geo = new LineGeometry();
         geo.setPositions(pts.flatMap(p => [p.x, p.y, p.z]));
         // Tint opaque Line2 strokes rather than letting overlapping joins compound transparency.
@@ -1055,13 +1055,17 @@ export const Map3D = {
         return { line, casing, curve, flow: d, width: w };
     },
 
+    // Arc width = square root of the trade value (export price), the 98th percentile of the routes drawn at full width
+    // (as in the SHC monitor), so one very large route does not make all the others hairlines. `arcWidth` feeds the legend's key.
     _drawArcs(flows, group, orderBase = 10) {
-        const mval = (d) => d.value;          // arc width = trade value (export price)
-        const widths = STATE.lens === 'flows' ? [2.5, 5.5] : [VIEW3D.arcMinWidth, VIEW3D.arcMaxWidth];
-        const wScale = d3.scaleSqrt().domain([0, d3.max(flows, mval) || 1]).range(widths);
+        const mval = (d) => d.value;
+        const widths = STATE.lens === 'flows' ? VIEW3D.flowArcWidth : [VIEW3D.arcMinWidth, VIEW3D.arcMaxWidth];
+        const top = d3.quantile(flows.map(mval).sort(d3.ascending), 0.98) || 1;
+        const wScale = d3.scaleSqrt().domain([0, top]).range([widths[0] * 0.6, widths[1]]).clamp(true);
+        this.arcWidth = flows.length ? (v) => Math.max(widths[0], wScale(v)) : null;
         // small first so big arcs sit on top
         return flows.slice().sort((a, b) => mval(a) - mval(b))
-            .map((d, i) => this._buildArc(d, wScale(mval(d)), orderBase + 2 * i, group))
+            .map((d, i) => this._buildArc(d, this.arcWidth(mval(d)), orderBase + 2 * i, group))
             .filter(Boolean);
     },
 
@@ -1123,8 +1127,8 @@ export const Map3D = {
             path.dataset.exporter = flow.exporter;
             path.dataset.importer = flow.importer;
             path.setAttribute('fill', 'none');
-            path.setAttribute('stroke', accent);
-            path.setAttribute('stroke-width', String(Math.min(2.4, Math.max(1.4, width * 0.55))));
+            path.setAttribute('stroke', d3.color(CONFIG.flowColors[flow.flowCategory] || accent).darker(1.1).formatHex());
+            path.setAttribute('stroke-width', String(Math.min(3, Math.max(1.2, width * 0.45))));
             path.setAttribute('stroke-linecap', 'round');
             path.setAttribute('stroke-dasharray', '9 10');
             this.flowMotion.appendChild(path);

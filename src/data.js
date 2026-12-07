@@ -311,6 +311,7 @@ export const Data = {
             shown = flows.filter(d => (this.needOf(d.importer) ?? -1) >= q3 && this.mv(d) > 0)
                 .sort((a, b) => this.mv(b) - this.mv(a)).slice(0, VIEW3D.topArcs);
         }
+        if (flowMap) shown = shown.filter(d => STATE.flowFilters.has(d.flowCategory));   // the legend's direction switches
         if (flowMap) shown = shown.slice(0, VIEW3D.flowMapLimit);
         shown.forEach(d => { d.m = this.mv(d); });   // arc width measure for map3d
         STATE.filteredFlows = shown;

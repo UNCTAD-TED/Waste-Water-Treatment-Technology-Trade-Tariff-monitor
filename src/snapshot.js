@@ -195,7 +195,14 @@ export async function downloadMapPNG(opts = {}) {
     } else if (STATE.lens === 'story' && Map3D.nodeGroup?.visible) tariffKey('Circles: size = duties, colour = MFN tariff');
     if (arcs) {
         if (line2) { y += 16; x = 20; }
-        label('Arcs: width = trade');
+        label('Arcs: width = trade value');
+        // only the directions of trade drawn, in the screen legend's colours
+        const drawn = new Set(Map3D.arcObjects.map(a => a.flow.flowCategory));
+        for (const [cat, name] of Object.entries(CONFIG.flowLabels)) {
+            if (!drawn.has(cat)) continue;
+            ctx.fillStyle = CONFIG.flowColors[cat]; ctx.fillRect(x, y - 5, 14, 3); x += 17;
+            txt(name);
+        }
     }
     y += 20;
     ctx.font = `400 9.5px ${FONT}`; ctx.fillStyle = '#6e6259';

@@ -234,6 +234,15 @@ const App = {
         $('view-png').addEventListener('click', () => downloadMapPNG());
 
         // Legend: collapses to its title (remembered per viewer); phones start folded
+        // the routes' key doubles as a filter: one direction of trade on or off (at least one stays on)
+        $('legend-content').addEventListener('click', (e) => {
+            const b = e.target.closest('.lg-flow');
+            if (!b || b.disabled) return;
+            const f = STATE.flowFilters, cat = b.dataset.cat;
+            if (!f.has(cat)) f.add(cat);
+            else if (f.size > 1) f.delete(cat);
+            this.update({ walls: false });
+        });
         const lg = $('legend-panel'), lgBtn = $('legend-toggle'), LG_KEY = 'wwt.legendMin';
         const setLegend = (min) => {
             lg.classList.toggle('min', min);
@@ -519,12 +528,35 @@ const App = {
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
                 <div class="lg-h">${title}</div>
-                <div class="lg-row"><span class="lg-grp" style="margin-left:0"><svg class="lg-taper" width="34" height="10" aria-hidden="true"><path d="M2 5 H32" stroke="${CONFIG.routeColor}" stroke-width="3" stroke-linecap="round"/><path d="M2 5 H32" stroke="${CONFIG.routeAccent}" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 5"/></svg>${lbl('Moving dashes show direction | width shows trade value')}</span></div>
+                ${this._flowKey()}
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {
             html = need();
         }
         $('legend-content').innerHTML = html;
+    },
+
+    // The routes' key: one switch per direction of trade (colour, routes drawn, their value) and the line widths
+    _flowKey() {
+        const flows = STATE.filteredFlows, all = STATE.scopeFlows || [];
+        const rows = Object.entries(CONFIG.flowLabels).map(([cat, label]) => {
+            const on = STATE.flowFilters.has(cat);
+            const mine = flows.filter(d => d.flowCategory === cat);
+            const any = all.some(d => d.flowCategory === cat);
+            const stat = !on ? 'off' : mine.length ? `${mine.length} · ${fmtUSD(d3.sum(mine, d => d.value))}` : '—';
+            return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}"${any ? '' : ' disabled'} title="${on ? 'Hide' : 'Show'} routes ${label.toLowerCase()}">
+                <i style="background:${CONFIG.flowColors[cat]}"></i><span>${label}</span><b>${stat}</b></button>`;
+        }).join('');
+        const w = Map3D.arcWidth, top = d3.max(flows, d => d.value);
+        let widths = '';
+        if (w && top) {
+            const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return Math.max(1, Math.floor(v / p)) * p; };
+            const short = (v) => '$' + d3.format('~s')(v).replace('G', 'B');
+            const vals = [...new Set([nice(top), nice(top / 5), nice(top / 25)])].filter(v => v > 0);
+            widths = `<div class="lg-widths" aria-label="Line width shows trade value">${vals.map(v => `<span><svg width="30" height="12" aria-hidden="true"><path d="M2 6H28" stroke="#8a9aa8" stroke-width="${Math.min(11, w(v)).toFixed(1)}" stroke-linecap="round"/></svg>${short(v)}</span>`).join('')}</div>`;
+        }
+        return `<div class="lg-flows">${rows}</div>${widths}
+            <div class="lg-hint">Width shows trade value; dashes move from exporter to importer. Developed and developing economies as classified by UNCTAD.</div>`;
     },
 
     // ── Tooltip ────────────────────────────────────────────────────────
@@ -588,6 +620,6 @@ window.addEventListener('hashchange', () => location.reload());
 
 window.App = App;
 window.Map3D = Map3D;   // exposed for QA scripts
-window.__Data = Data; window.__STATE = STATE; window.__Timeline = Timeline; window.__Story = Story; window.__TARIFF_SCALE = TARIFF_SCALE;
+window.__Data = Data; window.__STATE = STATE; window.__CONFIG = CONFIG; window.__Timeline = Timeline; window.__Story = Story; window.__TARIFF_SCALE = TARIFF_SCALE;
 window.__Views = VIEWS;
 App.init();

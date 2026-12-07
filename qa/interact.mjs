@@ -63,11 +63,23 @@ ok(await arcsIn() === 0, `Tariffs lens draws no arcs (${await arcsIn()})`);
 
 ok(await page.locator('.lens-btn[data-lens="duties"]').count() === 0, 'estimated duties are in profiles and no longer have a map lens');
 
-// Trade flows: up to ten corridors into the highest-need economies or all economies
+// Trade flows: the 15 largest corridors into the highest-need economies, or the 25 largest into all economies
 await lens('flows');
-ok(await arcsIn() === 10 && await page.isVisible('#into-group'), `Trade flows: 10 largest corridors into the highest-need economies (${await arcsIn()})`);
+ok(await arcsIn() === 15 && await page.isVisible('#into-group'), `Trade flows: 15 largest corridors into the highest-need economies (${await arcsIn()})`);
 await page.click('#into-group [data-into="all"]'); await page.waitForTimeout(500);
-ok(await arcsIn() === 10 && page.url().includes('fi=all'), `Trade flows into all economies: 10 corridors (${await arcsIn()})`);
+ok(await arcsIn() === 25 && page.url().includes('fi=all'), `Trade flows into all economies: 25 corridors (${await arcsIn()})`);
+// each route takes the colour of its direction of trade (developed / developing, as in the SHC monitor), wider when larger
+ok(await S(() => window.Map3D.arcObjects.every(a => '#' + a.line.material.userData.base.getHexString() === window.__CONFIG.flowColors[a.flow.flowCategory])
+    && (() => { const a = window.Map3D.arcObjects.slice().sort((x, y) => x.flow.value - y.flow.value); return a[0].width < a[a.length - 1].width; })()),
+    'Trade flows: routes coloured by direction of trade, width growing with value');
+// the legend's direction rows switch routes off and on
+const southSouth = () => S(() => window.Map3D.arcObjects.filter(a => a.flow.flowCategory === 'south-south').length);
+const ss = await southSouth();
+await page.click('.lg-flow[data-cat="south-south"]'); await page.waitForTimeout(500);
+const ssOff = await southSouth();
+await page.click('.lg-flow[data-cat="south-south"]'); await page.waitForTimeout(500);
+ok(ss > 0 && ssOff === 0 && await southSouth() === ss && await page.locator('.lg-widths svg').count() >= 2,
+    `Trade flows legend: Developing → developing routes off and on (${ss} → ${ssOff} → ${await southSouth()}), width key drawn`);
 await page.click('#into-group [data-into="high"]'); await page.waitForTimeout(400);
 
 // Safe water: the need map, no arcs, no wall labels
@@ -159,8 +171,8 @@ const waitForRoutes = (end) => page.waitForFunction((end) => {
 await waitForRoutes('importer');
 ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0 && await animatedRoutes.count() === await routeCount()
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.importer === 'KEN'
-        && path.getAttribute('stroke') === '#205980' && path.getAnimations().some(a => a.playState === 'running'))),
-    'Every visible route into Kenya carries blue animation on the Tariffs map');
+        && /^#[0-9a-f]{6}$/.test(path.getAttribute('stroke')) && path.getAnimations().some(a => a.playState === 'running'))),
+    'Every visible route into Kenya carries moving dashes (in its direction-of-trade colour) on the Tariffs map');
 await page.click('#dir-group [data-dir="exp"]');
 await waitForRoutes('exporter');
 ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
@@ -328,7 +340,7 @@ await tab('compare');
 await Promise.all([page.waitForEvent('load'), S(() => { location.hash = 'y=2024&p=all&d=MFN&r=Global&f=top'; })]);
 await page.waitForFunction(() => window.__wwtReady === true, null, { timeout: 60000 });
 await page.waitForTimeout(800);
-ok(await S(() => window.__STATE.lens === 'flows') && await arcsIn() === 10, 'old link f=top opens Trade flows into the highest-need economies');
+ok(await S(() => window.__STATE.lens === 'flows') && await arcsIn() === 15, 'old link f=top opens Trade flows into the highest-need economies');
 await lens('tariffs');
 
 // Timeline, legend, methodology

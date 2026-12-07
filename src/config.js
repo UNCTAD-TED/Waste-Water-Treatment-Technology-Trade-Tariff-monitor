@@ -30,6 +30,13 @@ export const CONFIG = {
     },
     routeColor: '#67a1c9',
     routeAccent: '#205980',
+    // Trade routes take the colour of their direction between developed (North) and developing (South) economies,
+    // the SHC monitor's UNCTAD blue / green / yellow / purple; `dev` in countries.json decides the side.
+    flowColors: { 'north-south': '#009edb', 'south-north': '#72bf44', 'south-south': '#fbaf17', 'north-north': '#a066aa' },
+    flowLabels: {
+        'north-south': 'Developed → developing', 'south-north': 'Developing → developed',
+        'south-south': 'Developing → developing', 'north-north': 'Developed → developed',
+    },
 
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
@@ -80,11 +87,12 @@ export const VIEW3D = {
     wallOpacityTop: 0.62,
     arcMaxWidth: 4.2,         // px
     arcMinWidth: 0.9,
+    flowArcWidth: [1, 10],    // px, Trade flows lens: square-root of trade value, the 98th percentile of the routes drawn at the top
     arcLift: 0.32,            // apex height as share of chord length
     textureWidth: 4096,
     maxArcs: 40,
     topArcs: 15,              // 'Top' view: largest duty corridors into highest-need importers
-    flowMapLimit: 10,
+    flowMapLimit: 25,         // routes drawn in the Trade flows lens (the largest)
     circleMaxRadius: 9,       // scene units (world ≈ 550 wide) for the largest duty payer
     circleMinRadius2d: 1.6,   // 2D view: smallest circle, so small heavily taxed economies stay visible
     perPersonMaxRadius: 6,    // the story's imports-per-person circles (one per economy: smaller, so Europe stays readable)
