@@ -32,7 +32,7 @@ import sys
 import pandas as pd
 import pycountry
 import topojson_decode  # local helper (scripts/topojson_decode.py)
-from m49_regions import FALLBACK_REGION, LDC_EXTRA, M49_DEVELOPED  # local helper (scripts/m49_regions.py)
+from m49_regions import FALLBACK_REGION, LDC_EXTRA, LLDC, M49_DEVELOPED  # local helper (scripts/m49_regions.py)
 from shapely.geometry import Polygon, MultiPolygon, Point
 from shapely.ops import unary_union
 
@@ -116,6 +116,13 @@ def main():
     region_names = {k: v['name'] for k, v in cls['regions'].items()}
     developed = set(cls['development']['1500']['countries'])
     ldcs = set(cls['development']['1610']['countries']) | LDC_EXTRA
+    # UNCTAD's subregions (the finest level: Sub-Saharan Africa splits into Eastern, Middle, Southern and Western Africa)
+    sub_names = {}
+    for reg in cls['regions'].values():
+        for sr in reg.get('subregions', []):
+            sub_names[sr['code']] = (sr['name'], 1)
+            for ssr in sr.get('subsubregions', []):
+                sub_names[ssr['code']] = (ssr['name'], 2)
 
     # ── Trade ────────────────────────────────────────────────────────────────
     print('reading Comtrade ...')
@@ -241,14 +248,21 @@ def main():
             'm49': iso3_to_m49(iso), 'name': name, 'short': name,
             'coords': (meta.get(iso) or {}).get('coords'),
             'region': top, 'dev': 'north' if iso in developed or (iso not in cls['countries'] and iso in M49_DEVELOPED) else 'south',
-            'ldc': iso in ldcs or ldc_flag, 'sids': sids, 'eu': iso in eu_members,
+            'ldc': iso in ldcs or ldc_flag, 'sids': sids, 'eu': iso in eu_members, 'lldc': iso in LLDC,
         }
+        subs = sorted((sub_names[r] for r in regs if r in sub_names), key=lambda x: -x[1])
+        if subs:
+            countries[iso]['sub'] = subs[0][0]
         if iso in pop:
             countries[iso]['pop'] = pop[iso]
         if iso in mirror:
             countries[iso]['mirror'] = mirror[iso]
     dump('countries.json', countries)
     report['countries'] = len(countries)
+    report['groups'] = {'lldc': sum(v['lldc'] for v in countries.values()), 'sids': sum(v['sids'] for v in countries.values()),
+                        'ldc': sum(v['ldc'] for v in countries.values()), 'eu': sum(v['eu'] for v in countries.values()),
+                        'subregions': len({v['sub'] for v in countries.values() if v.get('sub')}),
+                        'without_subregion': sum(1 for v in countries.values() if not v.get('sub'))}
     report['countries_missing_coords'] = [k for k, v in countries.items() if not v['coords'] and k in active]
 
     dump('products.json', {

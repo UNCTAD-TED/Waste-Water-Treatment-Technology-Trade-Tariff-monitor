@@ -19,3 +19,7 @@ M49_DEVELOPED = set('AND FRO GIB IMN LIE MCO SMR VAT BMU SPM CCK CXR HMD NFK'.sp
 # Least developed countries missing from UNCTAD's list and from Comtrade's LDC flag (Tuvalu does not report to Comtrade).
 # The UN list has 44 (OHRLLS; Bangladesh, Lao PDR and Nepal are due to leave it on 24 November 2026 and are still counted).
 LDC_EXTRA = {'TUV'}
+
+# Landlocked developing countries (LLDCs): the UN list of 32 (UN-OHRLLS), for the Monitor's economic groups.
+LLDC = set('''AFG ARM AZE BTN BOL BWA BFA BDI CAF TCD SWZ ETH KAZ KGZ LAO LSO MWI MLI MNG NPL NER MKD PRY MDA RWA SSD TJK
+TKM UGA UZB ZMB ZWE'''.split())

@@ -1,5 +1,6 @@
 import * as d3 from 'd3';
 import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, HS_SHORT } from './config.js';
+import { Groups } from './groups.js';
 
 const getJSON = async (url) => {
     const r = await fetch(url);
@@ -287,6 +288,9 @@ export const Data = {
         const focus = STATE.focusedIso && !picked ? STATE.focusedIso : null;
         // the focused economy's own corridors: its suppliers (imports, the default) or its markets (exports)
         if (focus) flows = STATE.allFlows.filter(d => (STATE.focusDir === 'exp' ? d.exporter : d.importer) === focus);
+        // an economic group: the routes into its members (or out of them), trade between members included
+        const members = !focus && !picked && STATE.group ? Groups.members(STATE.group) : null;
+        if (members) flows = STATE.allFlows.filter(d => members.has(STATE.focusDir === 'exp' ? d.exporter : d.importer));
 
         STATE.scopeFlows = flows;
         STATE.totalScope = d3.sum(flows, d => this.mv(d));
@@ -295,7 +299,7 @@ export const Data = {
         STATE.scopeValueKnown = d3.sum(flows, d => (d.duty == null ? 0 : d.value));
 
         // A focus or a country pick shows the corridors using the automatic threshold.
-        const view = (focus || picked) ? 'all' : STATE.flowView;
+        const view = (focus || picked || members) ? 'all' : STATE.flowView;
         STATE.arcView = view;
         STATE.effectiveThreshold = 0;
         const flowMap = STATE.lens === 'flows';
@@ -413,6 +417,28 @@ export const Data = {
 
     // What is actually paid: imports and estimated duties of each importer with tariff data, all partners, this year / goods
     // (corridors into an importer without tariff data are left out of both, so duty ÷ value is a true rate)
+    // A set of economies in the active year and goods: imports into the members (from outside and from each other), their
+    // exports, the duties of members with tariff data, per member and per supplier; median MFN tariff with the EU counted once
+    groupStats(members) {
+        let imp = 0, inside = 0, exp = 0, duty = 0, covered = 0;
+        const byMember = {}, suppliers = {};
+        const rec = (iso) => (byMember[iso] ||= { imp: 0, exp: 0, duty: 0 });
+        for (const f of STATE.allFlows) {
+            const i = members.has(f.importer), e = members.has(f.exporter);
+            if (i) {
+                imp += f.value;
+                if (e) inside += f.value;
+                rec(f.importer).imp += f.value;
+                if (f.duty != null) { duty += f.duty; covered += f.value; rec(f.importer).duty += f.duty; }
+                suppliers[f.exporter] = (suppliers[f.exporter] || 0) + f.value;
+            }
+            if (e) { exp += f.value; rec(f.exporter).exp += f.value; }
+        }
+        const units = this.units([...members].filter(iso => STATE.tariffView[iso]).map(iso => ({ iso, tariff: STATE.tariffView[iso].value })));
+        return { imp, inside, exp, duty, covered, byMember, suppliers, n: members.size,
+            medianTariff: units.length ? d3.median(units, u => u.tariff) : null, people: this.peopleWithoutSum([...members]) };
+    },
+
     importerTotals() {
         if (this._totKey !== STATE.allFlows) { this._totKey = STATE.allFlows; this._tot = this.importerStats(STATE.allFlows); }
         return this._tot;

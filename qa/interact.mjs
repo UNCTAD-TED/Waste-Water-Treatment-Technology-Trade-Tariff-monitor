@@ -343,6 +343,39 @@ await page.waitForTimeout(800);
 ok(await S(() => window.__STATE.lens === 'flows') && await arcsIn() === 15, 'old link f=top opens Trade flows into the highest-need economies');
 await lens('tariffs');
 
+// Economic groups and breakdowns (as in the SHC monitor's picker): the picker lists the regions with their subregions and the
+// groups; a group's profile adds up its members (checked against the flows), the EU counted once in its median tariff
+await page.click('#scope-toggle'); await page.waitForTimeout(300);
+const pickerGroups = await page.locator('#search-list .scope-group').evaluateAll(gs => gs.map(g => g.firstElementChild.textContent));
+const subRows = await page.locator('#search-list .scope-sub').count();
+ok(pickerGroups.join('|') === 'Regions and subregions|Economic groups|Countries and territories' && subRows === validation.groups.subregions
+    && await page.locator('#search-list [role="option"]', { hasText: 'Landlocked developing countries (LLDCs)' }).count() === 1,
+    `picker: regions with their ${subRows} subregions, the economic groups, then the economies`);
+await page.locator('#search-list [role="option"]', { hasText: 'Least developed countries (LDCs)' }).click(); await page.waitForTimeout(1200);
+const ldc = await S(() => {
+    const m = window.__Groups.members('ldc');
+    const imp = window.__STATE.allFlows.filter(f => m.has(f.importer)).reduce((a, f) => a + f.value, 0);
+    return { n: m.size, imp, emph: window.Map3D.emphasis?.size, all: [...m].every(iso => window.__STATE.countries[iso].ldc) };
+});
+ok(page.url().includes('g=ldc') && await page.textContent('#panel-country-name') === 'Least developed countries (LDCs)' && ldc.all
+    && ldc.n === validation.groups.ldc && ldc.emph === ldc.n && await page.textContent('#panel-group-imp') === fmtB(ldc.imp),
+    `LDC group: ${ldc.n} members stand out on the map, imports ${await page.textContent('#panel-group-imp')} = the flows into them (g=ldc)`);
+ok(await page.locator('.bd-table').first().locator('tbody tr').count() >= 3 && await page.locator('.bd-table').nth(1).locator('tr[data-iso]').count() === 10,
+    'LDC group: broken down by region and by member (10 largest importers first)');
+await lens('flows');
+ok(await S(() => { const m = window.__Groups.members('ldc'); return window.__STATE.filteredFlows.length > 0 && window.__STATE.filteredFlows.every(f => m.has(f.importer)); }),
+    'LDC group: Trade flows draws only routes into the members');
+await lens('tariffs');
+// World -> region -> subregion through the breakdown rows
+await page.click('#panel-close-btn'); await page.waitForTimeout(1000);
+await page.locator('.bd-table tr[data-region="Africa"]').click(); await page.waitForTimeout(1500);
+await page.locator('.bd-table tr[data-group="sub:Eastern Africa"]').click(); await page.waitForTimeout(1500);
+ok(await S(() => window.__STATE.group === 'sub:Eastern Africa' && window.__STATE.region === 'Global') && await page.textContent('#panel-country-name') === 'Eastern Africa'
+    && page.url().includes('g=sub%3AEastern+Africa'),
+    'breakdown rows: World → Africa → Eastern Africa (a subregion group, in the link)');
+await page.click('#panel-close-btn'); await page.waitForTimeout(1000);
+ok(await S(() => window.__STATE.group === null && window.Map3D.emphasis === null) && !page.url().includes('g='), 'closing a group goes back to the world');
+
 // Timeline, legend, methodology
 await page.waitForSelector('#tl .tl-area', { timeout: 15000 });
 {

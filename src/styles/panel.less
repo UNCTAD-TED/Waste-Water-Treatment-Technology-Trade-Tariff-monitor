@@ -250,6 +250,28 @@
 }
 
 .si-section { margin-bottom: 16px; }
+// Breakdown tables (world → regions and groups, region → subregions, group → regions and members): a row opens what it names
+.bd-table {
+  width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed;
+  th, td { padding: 5px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid @rule-soft; }
+  thead th { font-size: 10.5px; font-weight: 600; color: @ungrey-text; white-space: normal; line-height: 1.2; vertical-align: bottom; }
+  th:first-child { width: 40%; text-align: left; font-weight: 500; color: @ungrey-dark; }
+  thead th:first-child { color: @ungrey-text; }
+  .bd-name { display: flex; align-items: center; gap: 5px; min-width: 0;
+    > span { overflow: hidden; text-overflow: ellipsis; }
+    small { flex: none; font-size: 10.5px; color: @ungrey-text; }
+    .rank-flag { width: 16px; height: 11px; object-fit: cover; flex: none; } }
+  .bd-imp { position: relative;
+    i { position: absolute; right: 4px; bottom: 2px; height: 3px; max-width: calc(100% - 8px); border-radius: 2px; background: #9cc4b6; }
+    span { position: relative; } }
+  .bd-t::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; background: var(--t, transparent); }
+  tr[role="button"] { cursor: pointer;
+    &:hover th, &:focus-visible th { color: @unblue-text; text-decoration: underline; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; } }
+}
+.gb-more { display: block; margin: -8px 0 14px auto; padding: 3px 0; border: 0; background: none; font: 500 12px @font-family; color: @unblue-text; cursor: pointer;
+  &:hover { text-decoration: underline; } }
+.profile-group-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: @ungrey-text; }
 .si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 600; color: @ungrey-dark; }
 .si-loading { font-size: 12px; color: @ungrey-text; }
 .si-trend-section {

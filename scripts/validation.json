@@ -38,6 +38,14 @@
   "tariff_countries": 196,
   "water_countries": 158,
   "countries": 243,
+  "groups": {
+    "lldc": 32,
+    "sids": 42,
+    "ldc": 44,
+    "eu": 27,
+    "subregions": 20,
+    "without_subregion": 64
+  },
   "countries_missing_coords": [],
   "countries_without_region": [],
   "walls": {

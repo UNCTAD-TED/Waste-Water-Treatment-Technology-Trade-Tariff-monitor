@@ -18,6 +18,7 @@ import { downloadMapPNG } from './snapshot.js';
 import { Timeline } from './timeline.js';
 import { Story } from './story.js';
 import { countryFlagUrl, initSearch } from './search.js';
+import { Groups } from './groups.js';
 import { Race } from './views/race.js';
 import { Compare } from './views/compare.js';
 
@@ -56,7 +57,10 @@ const App = {
 
         this._bindControls();
         $('methodology-body').innerHTML = METHODOLOGY_HTML;
-        Panel.init({ onClose: () => STATE.focusedIso ? this.focusCountry(null) : this.setRegion('Global'), onSelect: (iso) => this.focusCountry(iso) });
+        Panel.init({
+            onClose: () => STATE.focusedIso ? this.focusCountry(null) : STATE.group ? this.setGroup(null) : this.setRegion('Global'),
+            onSelect: (iso) => this.focusCountry(iso), onGroup: (id) => this.setGroup(id), onRegion: (r) => this.setRegion(r),
+        });
         Timeline.init({ onYear: (y) => this.setYear(y) });
         Story.init({
             onExplore: () => this.exploreFromStory(),
@@ -71,10 +75,11 @@ const App = {
         Compare.init({ onSelect: select });
         initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso, { globalScope: true }), {
             regions: Object.keys(RegionConfig.regions),
-            onRegion: (region) => this.setRegion(region),
+            groups: () => Groups.all(),
+            onRegion: (region) => region.startsWith('g:') ? this.setGroup(region.slice(2)) : this.setRegion(region),
             toggle: $('scope-toggle'),
             popover: $('scope-popover'),
-            selected: () => STATE.focusedIso || STATE.region,
+            selected: () => STATE.focusedIso || (STATE.group ? `g:${STATE.group}` : STATE.region),
         });
         const mobileControls = $('explorer-controls');
         const equipment = mobileControls.querySelector('.equipment-control');
@@ -91,10 +96,12 @@ const App = {
         phone.addEventListener('change', placeControls);
 
         const link = DeepLink.read();
+        if (STATE.group && !Groups.get(STATE.group)) STATE.group = null;      // a link's group that no longer exists
         Map3D.setMode(STATE.view, false);
         this._syncControls();
         await this.update({ animate: false });
         if (STATE.region !== 'Global') this._flyToRegion(STATE.region, false);
+        else if (STATE.group) this._flyToRegion(Groups.get(STATE.group).region || 'Global', false);
         if (link.focus && STATE.countries[link.focus]) this.focusCountry(link.focus);
         // First visit: the story. A link with a view in its hash goes straight to the explorer.
         if (firstVisit) await Story.open(storyAt ? +storyAt[1] : 0);
@@ -151,7 +158,8 @@ const App = {
     },
 
     _syncControls() {
-        $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
+        $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.group ? Groups.label(STATE.group)
+            : STATE.region === 'Global' ? 'World' : STATE.region;
         $('scope-toggle').toggleAttribute('data-world', !STATE.focusedIso && STATE.region === 'Global');
         const flag = $('scope-flag');
         const flagUrl = countryFlagUrl(STATE.focusedIso);
@@ -186,6 +194,7 @@ const App = {
         for (const l of LENSES) b.toggle(`lens-${l}`, STATE.lens === l);
         b.toggle('view-2d', STATE.view === '2d');
         b.toggle('has-focus', !!STATE.focusedIso);
+        b.toggle('has-group', !STATE.focusedIso && !!STATE.group);
         $('mobile-filter-badge').textContent = Number(STATE.product !== 'all') + Number(STATE.year !== CONFIG.defaultYear) || '';
     },
 
@@ -336,7 +345,23 @@ const App = {
         this.update();
     },
 
+    // An economic group (src/groups.js): its members stand out on the map, the profile adds them up and breaks them down,
+    // Trade flows draws the routes into them. null goes back to the world. Regions stay setRegion.
+    setGroup(id) {
+        const g = Groups.get(id);
+        if (STATE.focusedIso) {
+            STATE.focusedIso = null;
+            Map3D.setFocus(null, null);
+        }
+        STATE.group = g ? g.id : null;
+        if (STATE.region !== 'Global') { STATE.region = 'Global'; Map3D.drawGround(); }
+        this._flyToRegion(g?.region || 'Global', true);
+        if (this._phone()) this._pane(g ? 'profile' : 'stage');
+        this.update({ walls: false });
+    },
+
     setRegion(region) {
+        STATE.group = null;
         if (STATE.focusedIso) {
             STATE.focusedIso = null;
             Map3D.setFocus(null, null);
@@ -392,7 +417,7 @@ const App = {
     },
 
     _scopeLabel() {
-        const scope = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
+        const scope = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.group ? Groups.label(STATE.group) : STATE.region === 'Global' ? 'World' : STATE.region;
         return `${scope} · ${STATE.year}`;
     },
 
@@ -453,6 +478,7 @@ const App = {
                 maxR: lens === 'story' && STATE.storyNodes === 'perPerson' ? VIEW3D.perPersonMaxRadius : VIEW3D.circleMaxRadius,
             });
         }
+        if (STATE.lens !== 'story') Map3D.setEmphasis(STATE.group ? Groups.members(STATE.group) : null);
         Map3D.refreshStates();
         this.renderLegend();
         Timeline.render();
@@ -523,7 +549,9 @@ const App = {
             const n = STATE.filteredFlows.length;
             const focus = STATE.focusedIso;
             const direction = STATE.focusDir === 'exp' ? 'Exports from' : 'Imports to';
+            const g = !focus && Groups.get(STATE.group);
             const title = focus ? `${direction} ${Data.name(focus)} · ${n} ${n === 1 ? 'route' : 'routes'}`
+                : g ? `${n} largest routes ${STATE.focusDir === 'exp' ? 'out of' : 'into'} ${g.short || g.label}`
                 : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `<div class="legend-section">
@@ -595,6 +623,7 @@ const App = {
     // Select an economy: its profile on the right, its outline and corridors on the map.
     focusCountry(iso, { move = true, globalScope = false } = {}) {
         const prev = STATE.focusedIso;
+        if (iso && STATE.group && !Groups.members(STATE.group)?.has(iso)) STATE.group = null;     // an economy outside the group leaves it
         const resetRegion = globalScope && STATE.region !== 'Global';
         if (resetRegion) {
             STATE.region = 'Global';
@@ -620,6 +649,6 @@ window.addEventListener('hashchange', () => location.reload());
 
 window.App = App;
 window.Map3D = Map3D;   // exposed for QA scripts
-window.__Data = Data; window.__STATE = STATE; window.__CONFIG = CONFIG; window.__Timeline = Timeline; window.__Story = Story; window.__TARIFF_SCALE = TARIFF_SCALE;
+window.__Data = Data; window.__STATE = STATE; window.__CONFIG = CONFIG; window.__Groups = Groups; window.__Timeline = Timeline; window.__Story = Story; window.__TARIFF_SCALE = TARIFF_SCALE;
 window.__Views = VIEWS;
 App.init();

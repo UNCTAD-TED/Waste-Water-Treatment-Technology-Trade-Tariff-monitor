@@ -139,6 +139,7 @@ export const STATE = {
     product: 'all',          // 'all' | group id | HS6 code
     duty: 'MFN',             // 'MFN' | 'AHS'
     region: 'Global',
+    group: null,             // an economic group (src/groups.js: 'ldc', 'sub:Eastern Africa', …) or null; regions stay `region`
     selectedExporters: new Set(),
     selectedImporters: new Set(),
     flowFilters: new Set(['north-south', 'south-north', 'south-south', 'north-north']),

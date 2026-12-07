@@ -1,4 +1,5 @@
-// Search by name or ISO code. The explorer also lets users browse and select regions.
+// Search by name or ISO code. The explorer also lets users browse and select regions (broken down into their
+// subregions) and economic groups (development status, LDCs, LLDCs, SIDS, the EU, the highest-need economies).
 import { STATE } from './config.js';
 import iso2 from './iso2.json';
 
@@ -11,6 +12,7 @@ function locationIcon(item) {
     const url = countryFlagUrl(item.iso);
     const shape = item.id === 'Global'
         ? '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>'
+        : item.kind === 'status' ? '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/>'
         : '<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>';
     return `<span class="scope-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${shape}</svg>${url ? `<img alt="" src="${url}" loading="lazy">` : ''}</span>`;
 }
@@ -18,13 +20,13 @@ function locationIcon(item) {
 // Official UN names carry accents and typographic apostrophes ("Côte d’Ivoire"): match without them
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").toLowerCase();
 
-export function initSearch(inputId, listId, onPick, { regions, onRegion, toggle, popover, selected } = {}) {
+export function initSearch(inputId, listId, onPick, { regions, groups, onRegion, toggle, popover, selected } = {}) {
     const input = document.getElementById(inputId), list = document.getElementById(listId);
     const regionItems = (regions || []).map((id) => {
         const name = id === 'Global' ? 'World' : id;
         return { id, name, key: fold(name) };
     });
-    let items = [], at = -1, economies = null;
+    let items = [], at = -1, economies = null, groupItems = null;
     const index = () => Object.entries(STATE.countries)
         .filter(([iso]) => STATE.walls[iso] || STATE.tariffs[iso] || STATE.water[iso])
         .map(([iso, c]) => ({ iso, name: c.name, key: fold(c.name), region: c.region || '' }))
@@ -66,21 +68,29 @@ export function initSearch(inputId, listId, onPick, { regions, onRegion, toggle,
         const q = fold(input.value.trim());
         if (!q && !regions) { close(); return; }
         economies ||= index();
+        groupItems ||= (groups?.() || []).map(g => ({ id: `g:${g.id}`, name: g.label, key: fold(`${g.label} ${g.short || ''}`),
+            kind: g.kind, parent: g.region, region: `${g.members.size} economies` }));
         const matchingRegions = find(regionItems, q);
         const world = matchingRegions.find(it => it.id === 'Global');
         const otherRegions = matchingRegions.filter(it => it.id !== 'Global');
+        // each region followed by its subregions (the breakdown); a search lists the matching ones
+        const subs = groupItems.filter(it => it.kind === 'sub');
+        const place = q ? [...otherRegions, ...find(subs, q).map(it => ({ ...it, region: it.parent }))]
+            : otherRegions.flatMap(r => [r, ...subs.filter(s => s.parent === r.id).map(s => ({ ...s, nested: true }))]);
+        const status = q ? find(groupItems.filter(it => it.kind === 'status'), q) : groupItems.filter(it => it.kind === 'status');
         const matches = q ? find(economies, q).slice(0, 8) : economies;
-        items = [...(world ? [world] : []), ...otherRegions, ...matches];
+        items = [...(world ? [world] : []), ...place, ...status, ...matches];
         const current = selected?.();
-        const row = (it, i) => `<li id="${listId}-option-${i}" role="option" data-option="${i}"${it.iso ? ` data-iso="${it.iso}"` : ''}${current === (it.id || it.iso) ? ' aria-current="true"' : ''} aria-selected="false">
-            <span class="scope-option-name">${toggle ? locationIcon(it) : ''}<span>${it.name}</span></span>${it.region ? `<small>${it.region}</small>` : ''}</li>`;
+        let n = 0;
+        const row = (it) => { const i = n++; return `<li id="${listId}-option-${i}" role="option" data-option="${i}"${it.iso ? ` data-iso="${it.iso}"` : ''}${it.nested ? ' class="scope-sub"' : ''}${current === (it.id || it.iso) ? ' aria-current="true"' : ''} aria-selected="false">
+            <span class="scope-option-name">${toggle && !it.nested ? locationIcon(it) : ''}<span>${it.name}</span></span>${it.region && !it.nested ? `<small>${it.region}</small>` : ''}</li>`; };
         const group = (name, rows) => rows.length ? `<li role="presentation" class="scope-group">
             <div aria-hidden="true">${name}</div><ul role="group" aria-label="${name}">${rows.join('')}</ul></li>` : '';
-        const regionRows = otherRegions.map((it, i) => row(it, i + Number(Boolean(world))));
-        const worldRow = world ? row(world, 0) : '';
-        const economyRows = matches.map((it, i) => row(it, i + matchingRegions.length));
-        list.innerHTML = (regions ? worldRow + group('Regions', regionRows) + group('Countries and territories', economyRows) : economyRows.join(''))
-            || `<li class="none" role="presentation">${regions ? 'No matching region or country' : 'No economy of that name'}</li>`;
+        const worldRow = world ? row(world) : '';
+        const placeRows = place.map(row), statusRows = status.map(row), economyRows = matches.map(row);
+        list.innerHTML = (regions ? worldRow + group('Regions and subregions', placeRows) + group('Economic groups', statusRows)
+            + group('Countries and territories', economyRows) : economyRows.join(''))
+            || `<li class="none" role="presentation">${regions ? 'No matching region, group or country' : 'No economy of that name'}</li>`;
         setOpen(true);
         list.scrollTop = 0;
         highlight(q && items.length ? 0 : -1);

@@ -11,7 +11,7 @@ export const DeepLink = {
         const g = (k) => h.get(k);
         return {
             year: +g('y') || null, product: g('p'), region: g('r'), focus: g('c'),
-            lens: g('l'), tab: g('t'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
+            lens: g('l'), tab: g('t'), group: g('g'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
             flowView: g('f'),      // links from before the lenses (Importers / Top 15 / Regions / All flows)
         };
     },
@@ -21,6 +21,7 @@ export const DeepLink = {
         if (l.product) STATE.product = l.product;
         // MFN only for now: applied (AHS) rates are not shown until they are validated; old links with d=AHS open in MFN
         if (['Global', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].includes(l.region)) STATE.region = l.region;
+        if (l.group && /^[\w: ,()-]{1,60}$/.test(l.group)) STATE.group = l.group;     // checked against Groups once the data is in
         // old 'Map shows' choices land on the Trade flows lens with the matching options
         const old = { top: 'high', region: 'all', all: 'all' }[l.flowView];
         if (old) { STATE.lens = 'flows'; STATE.flowInto = old; }
@@ -37,6 +38,7 @@ export const DeepLink = {
 
     write() {
         const p = new URLSearchParams({ y: STATE.year, p: STATE.product, r: STATE.region });
+        if (STATE.group) p.set('g', STATE.group);
         if (STATE.focusedIso) p.set('c', STATE.focusedIso);
         if (STATE.lens !== 'tariffs' && LENSES.includes(STATE.lens)) p.set('l', STATE.lens);
         if (STATE.tab !== 'map') p.set('t', STATE.tab);

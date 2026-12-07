@@ -4,6 +4,7 @@ import * as d3 from 'd3';
 import { CONFIG, STATE, TARIFF_SCALE, tariffColor, tariffMapColor, fmtUSD, fmtPct, tradeYoY } from './config.js';
 import { Data } from './data.js';
 import { countryFlagUrl } from './search.js';
+import { Groups } from './groups.js';
 
 const $ = (id) => document.getElementById(id);
 // People, rounded as the UN reports them: 1.2 billion, 163 million, 0.8 million
@@ -21,8 +22,10 @@ const profileSections = [
 ];
 
 export const Panel = {
-    init({ onClose, onSelect }) {
+    init({ onClose, onSelect, onGroup, onRegion }) {
         this.onSelect = onSelect;
+        this.onGroup = onGroup;
+        this.onRegion = onRegion;
         $('panel-close-btn').addEventListener('click', onClose);
         $('panel-body').addEventListener('error', (e) => {
             if (e.target.matches?.('.rank-flag')) e.target.remove();
@@ -39,13 +42,23 @@ export const Panel = {
                 }
                 return;
             }
-            const el = e.target.closest('[data-iso]');
-            if (el) onSelect(el.dataset.iso);
+            if (this._go(e.target)) return;
+            if (e.target.closest('.gb-more')) { this.allMembers = !this.allMembers; this.render(null); }
         });
         $('panel-body').addEventListener('keydown', (e) => {
-            const el = e.target.closest('[data-iso][role="button"]');
-            if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(el.dataset.iso); }
+            if (!e.target.closest('[role="button"]') || (e.key !== 'Enter' && e.key !== ' ')) return;
+            if (this._go(e.target)) e.preventDefault();
         });
+    },
+
+    // A row that opens an economy, a group or a region
+    _go(target) {
+        const el = target.closest('[data-iso], [data-group], [data-region]');
+        if (!el) return false;
+        if (el.dataset.iso) this.onSelect(el.dataset.iso);
+        else if (el.dataset.group) this.onGroup?.(el.dataset.group);
+        else this.onRegion?.(el.dataset.region);
+        return true;
     },
 
     // The economy's trend needs every year's totals: fetched once (shared with the time line), then drawn
@@ -61,10 +74,16 @@ export const Panel = {
         this.iso = iso;
         $('insight-panel').classList.toggle('scope', !iso);
         const close = $('panel-close-btn');
-        close.classList.toggle('hidden', !iso && STATE.region === 'Global');
-        close.setAttribute('aria-label', iso ? 'Close the economy' : 'Clear region');
-        close.title = iso ? 'Close the economy (Esc)' : 'Clear region';
-        if (!iso) { this.renderScope(); return; }
+        close.classList.toggle('hidden', !iso && STATE.region === 'Global' && !STATE.group);
+        const what = iso ? 'Close the economy' : STATE.group ? 'Clear the group' : 'Clear region';
+        close.setAttribute('aria-label', what);
+        close.title = iso ? 'Close the economy (Esc)' : what;
+        if (!iso) {
+            if (this.scopeKey !== (STATE.group || STATE.region)) { this.scopeKey = STATE.group || STATE.region; this.allMembers = false; }
+            if (STATE.group && Groups.get(STATE.group)) this.renderGroup(Groups.get(STATE.group));
+            else this.renderScope();
+            return;
+        }
         const c = STATE.countries[iso] || { name: iso };
         $('panel-country-name').textContent = c.name;
         $('panel-country-meta').textContent = [c.region, STATE.year].filter(Boolean).join(' | ');
@@ -162,8 +181,89 @@ export const Panel = {
         if (showReference) html += list('Highest MFN tariffs', tariffs.map(([iso, t]) => [iso, t.value]), (v) => fmtPct(v), tariffMapColor);
         html += list('Largest duty payers', payers.map(([iso, t]) => [iso, t.duty]), fmtUSD, () => '#b36d1f', (v, iso) => tot[iso].value ? `${(v / tot[iso].value * 100).toFixed(2)} per $100` : '—');
         html += list('Largest suppliers', exp, fmtUSD, () => '#398570', v => `${(v / imp * 100).toFixed(0)}%`);
+        html += this._scopeBreakdown();
         html += `<div class="si-foot">Select an economy on the map, in a chart, in a list or in the location dropdown to open its profile.</div>`;
         $('panel-body').innerHTML = html;
+    },
+
+    // The world broken down by region and by economic group; a region by its subregions. Each row opens what it names.
+    _scopeBreakdown() {
+        const stats = (members) => Data.groupStats(members);
+        if (STATE.region === 'Global') {
+            const regions = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
+                .map(r => ({ region: r, name: r, n: Groups.region(r).size, s: stats(Groups.region(r)) }));
+            const groups = Groups.status().map(g => ({ group: g.id, name: g.label, n: g.members.size, s: stats(g.members) }));
+            return this._breakdown('Breakdown by region', regions, 'Region') + this._breakdown('Breakdown by economic group', groups, 'Group');
+        }
+        const subs = Groups.subregions(STATE.region).map(g => ({ group: g.id, name: g.label, n: g.members.size, s: stats(g.members) }));
+        return subs.length > 1 ? this._breakdown(`${STATE.region} by subregion`, subs, 'Subregion') : '';
+    },
+
+    // An economic group (src/groups.js): its members' trade, duties, tariffs and people without safe water, broken down by
+    // region (a status group) and member by member; the members stand out on the map and Trade flows draws routes into them
+    renderGroup(g) {
+        const s = Data.groupStats(g.members);
+        const world = d3.sum(STATE.allFlows, d => d.value);
+        $('panel-country-name').textContent = g.label;
+        $('panel-country-meta').textContent = `${g.members.size} economies${g.region ? ` · ${g.region}` : ''} | ${STATE.year}`;
+        const showReference = STATE.year === CONFIG.defaultYear;
+        const eu = [...g.members].filter(iso => STATE.countries[iso]?.eu).length > 1;
+        const cards = [
+            { cls: 'imports', label: 'Imports', value: fmtUSD(s.imp), id: 'panel-group-imp',
+                sub: s.imp && world ? `${(s.imp / world * 100).toFixed(1)}% of world imports · ${Math.round((s.imp - s.inside) / s.imp * 100)}% from outside the group` : '' },
+            { cls: 'exports', label: 'Exports', value: fmtUSD(s.exp) },
+            { cls: 'duty', label: 'Estimated MFN duties', value: s.covered ? fmtUSD(s.duty) : '—',
+                sub: s.covered ? `${(s.duty / s.covered * 100).toFixed(2)} per $100 of covered imports` : '' },
+        ];
+        if (showReference) cards.push({ cls: 'hi', label: 'Median MFN tariff', id: 'panel-group-tariff', value: fmtPct(s.medianTariff),
+            sub: eu ? 'Latest available rates · the EU counted once' : 'Latest available rates' },
+        { cls: 'need', label: 'Without safe drinking water', value: s.people ? fmtPeople(s.people) : '—',
+            title: 'People without safely managed drinking water', sub: '2024 · WHO/UNICEF JMP' });
+        let html = (g.note ? `<p class="profile-group-note">${g.note}.</p>` : '') + this._metricCards(cards);
+        if (g.kind === 'status') {
+            const regions = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map(r => {
+                const m = new Set([...g.members].filter(iso => STATE.countries[iso]?.region === r));
+                return { name: r, n: m.size, s: Data.groupStats(m) };
+            }).filter(r => r.n);
+            if (regions.length > 1) html += this._breakdown(`${g.short || g.label} by region`, regions, 'Region');
+        }
+        const members = [...g.members].map(iso => ({ iso, name: Data.name(iso), flag: countryFlagUrl(iso),
+            s: { imp: s.byMember[iso]?.imp || 0, medianTariff: STATE.tariffView[iso]?.value, people: Data.peopleWithout(iso) } }))
+            .sort((a, b) => b.s.imp - a.s.imp || a.name.localeCompare(b.name));
+        const shown = this.allMembers ? members : members.slice(0, 10);
+        html += this._breakdown('Members by imports', shown, 'Economy', 'MFN tariff');
+        if (members.length > 10) html += `<button type="button" class="gb-more">${this.allMembers ? 'Show the 10 largest importers' : `Show all ${members.length} members`}</button>`;
+        const sup = Object.entries(s.suppliers).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        if (sup.length) {
+            html += `<div class="si-section"><div class="si-label">Largest suppliers to ${g.short || 'the group'}</div><div class="si-partners">
+                ${sup.map(([iso, v], i) => `<div class="si-partner-row row rank" data-iso="${iso}" role="button" tabindex="0" style="--c:#398570" title="Open ${Data.name(iso)}">
+                    <span class="bar"><i style="width:${(v / sup[0][1] * 100).toFixed(1)}%"></i></span><span class="rk">${i + 1}</span>
+                    <span class="nm">${countryFlagUrl(iso) ? `<img class="rank-flag" src="${countryFlagUrl(iso)}" alt="" loading="lazy">` : ''}<span>${Data.name(iso)}</span></span>
+                    <span class="vl"><strong>${fmtUSD(v)}</strong><small>(${(v / s.imp * 100).toFixed(0)}%${g.members.has(iso) ? ', member' : ''})</small></span></div>`).join('')}
+            </div></div>`;
+        }
+        html += `<div class="si-foot">Totals add up the members' trade with all partners, trade between members included. Duties: MFN rates on actual trade, an upper bound.</div>`;
+        $('panel-body').innerHTML = html;
+    },
+
+    // A breakdown table: [{ name, n?, flag?, iso | group | region (what a click opens), s: { imp, medianTariff, people } }]
+    _breakdown(title, rows, first, tariffHead = 'Median MFN tariff') {
+        if (!rows.length) return '';
+        const showRef = STATE.year === CONFIG.defaultYear;
+        const max = d3.max(rows, r => r.s.imp) || 1;
+        const attr = (r) => r.iso ? `data-iso="${r.iso}"` : r.group ? `data-group="${r.group}"` : r.region ? `data-region="${r.region}"` : '';
+        const body = rows.map(r => {
+            const a = attr(r);
+            const t = r.s.medianTariff;
+            return `<tr${a ? ` ${a} role="button" tabindex="0" title="Open ${r.name}"` : ''}>
+                <th scope="row"><span class="bd-name">${r.flag ? `<img class="rank-flag" src="${r.flag}" alt="" loading="lazy">` : ''}<span>${r.name}</span>${r.n ? `<small>${r.n}</small>` : ''}</span></th>
+                <td class="bd-imp"><i style="width:${(r.s.imp / max * 100).toFixed(1)}%"></i><span>${fmtUSD(r.s.imp)}</span></td>
+                ${showRef ? `<td class="bd-t"${t != null ? ` style="--t:${tariffMapColor(t)}"` : ''}>${fmtPct(t)}</td><td>${r.s.people ? fmtPeople(r.s.people) : '—'}</td>` : ''}</tr>`;
+        }).join('');
+        return `<div class="si-section bd"><div class="si-label">${title}</div>
+            <table class="bd-table"><thead><tr><th scope="col">${first}</th><th scope="col">Imports ${STATE.year}</th>
+            ${showRef ? `<th scope="col">${tariffHead}</th><th scope="col" title="People without safely managed drinking water">No safe water</th>` : ''}</tr></thead>
+            <tbody>${body}</tbody></table></div>`;
     },
 
     _summary(title, items, detail = '') {

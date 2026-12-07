@@ -136,6 +136,9 @@
         font-weight: 600;
         > span::after { content: "✓"; margin-inline-start: 7px; }
       }
+      // a region's subregions, indented under it (the breakdown)
+      &.scope-sub { padding: 4px 8px 4px 32px; font-size: 12.5px; color: @ungrey-text;
+        .scope-option-name::before { content: "└"; margin-left: -14px; margin-right: 2px; color: @rule-soft; } }
     }
   }
 }

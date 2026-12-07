@@ -16,6 +16,8 @@ Re-running the pipeline on these files reproduces the committed outputs byte for
 Also read by the pipeline (and by the app): `public/data/country_classification.json` (UNCTAD regions and
 development status) and `public/assets/worldmap-economies-4326.topo.json` (UN map). The 64 economies that UNCTAD's
 classification leaves without a region (small states and territories) take their UNSD M49 continent from `scripts/m49_regions.py`.
+`countries.json` also carries each economy's UNCTAD subregion (`sub`, the finest level of the classification) and the UN list of
+landlocked developing countries (`lldc`, 32, UN-OHRLLS, in `scripts/m49_regions.py`) for the Monitor's economic groups.
 
 ## The treatment page (`treatment.html`)
 
