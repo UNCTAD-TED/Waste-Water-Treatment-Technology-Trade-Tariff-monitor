@@ -66,7 +66,11 @@ const App = {
         const select = (iso) => this.focusCountry(iso);
         Race.init({ onSelect: select });
         Compare.init({ onSelect: select });
-        initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso));
+        initSearch('search-input', 'search-list', (iso) => this.focusCountry(iso, { globalScope: true }), {
+            regions: Object.keys(RegionConfig.regions),
+            onRegion: (region) => this.setRegion(region),
+            toggle: $('scope-toggle'),
+        });
 
         const link = DeepLink.read();
         Map3D.setMode(STATE.view, false);
@@ -96,17 +100,27 @@ const App = {
         for (const id of ['year-select', 'm-year-select']) {
             $(id).innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
         }
-        const { hs, desc, groups } = STATE.products;
-        let html = `<option value="all">All 16 goods</option>`;
-        html += `<optgroup label="Technology groups">${groups.map(g => `<option value="${g.id}">${g.label}</option>`).join('')}</optgroup>`;
-        for (const g of groups) {
-            html += `<optgroup label="${g.label} · HS codes">${g.codes.map(c => `<option value="${c}">${c} – ${HS_SHORT[c] || desc[hs.indexOf(c)]}</option>`).join('')}</optgroup>`;
-        }
-        $('product-select').innerHTML = html;
-        $('m-product-select').innerHTML = html;
+        const { hs, groups } = STATE.products;
+        const groupOptions = (label, options) => {
+            const group = document.createElement('optgroup');
+            group.label = label;
+            const legend = document.createElement('legend');
+            legend.textContent = label;
+            group.append(legend, ...options);
+            return group;
+        };
+        const equipment = [
+            new Option(`All equipment (${hs.length} goods)`, 'all'),
+            groupOptions('Select a group', groups.map(group => new Option(`${group.label} (${group.codes.length} goods)`, group.id))),
+            ...groups.map(group => groupOptions(`${group.label} · individual goods`,
+                group.codes.map(code => new Option(Data.productLabel(code), code)))),
+        ];
+        $('product-select').replaceChildren(...equipment);
+        $('m-product-select').replaceChildren(...equipment.map(option => option.cloneNode(true)));
     },
 
     _syncControls() {
+        $('search-input').placeholder = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.region === 'Global' ? 'World' : STATE.region;
         for (const id of ['year-select', 'm-year-select']) $(id).value = STATE.year;
         for (const id of ['product-select', 'm-product-select']) $(id).value = STATE.product;
         const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {
@@ -203,8 +217,7 @@ const App = {
             this._methodologyTrigger = null;
         };
         $('footer-method').addEventListener('click', () => this._showMethodology());
-        $('footer-sources').addEventListener('click', () => this._showMethodology($('methodology-sources')));
-        bind('#story-btn, #footer-story', openStory);
+        $('story-btn').addEventListener('click', openStory);
         $('methodology-modal-close').addEventListener('click', closeMethodology);
         $('methodology-modal-backdrop').addEventListener('click', closeMethodology);
         document.addEventListener('keydown', (e) => {
@@ -221,16 +234,11 @@ const App = {
         document.querySelectorAll('#tabbar [data-pane]').forEach(b => b.addEventListener('click', () => this._pane(b.dataset.pane)));
     },
 
-    _showMethodology(section) {
+    _showMethodology() {
         this._methodologyTrigger = document.activeElement;
         $('methodology-modal').classList.remove('hidden');
-        if (section) {
-            section.scrollIntoView({ block: 'start' });
-            section.focus({ preventScroll: true });
-        } else {
-            $('methodology-body').scrollTop = 0;
-            $('methodology-modal-close').focus({ preventScroll: true });
-        }
+        $('methodology-body').scrollTop = 0;
+        $('methodology-modal-close').focus({ preventScroll: true });
     },
 
     _phone() { return window.matchMedia('(max-width: 767px)').matches; },
@@ -259,6 +267,11 @@ const App = {
     },
 
     setRegion(region) {
+        if (STATE.focusedIso) {
+            STATE.focusedIso = null;
+            Map3D.setFocus(null, null);
+            if (this._phone()) this._pane('stage');
+        }
         STATE.region = region;
         Map3D.drawGround();
         this._flyToRegion(STATE.region, true);
@@ -562,8 +575,13 @@ const App = {
     },
 
     // Select an economy: its profile on the right, its outline (and in Trade flows its corridors) on the map
-    focusCountry(iso, { move = true } = {}) {
+    focusCountry(iso, { move = true, globalScope = false } = {}) {
         const prev = STATE.focusedIso;
+        const resetRegion = globalScope && STATE.region !== 'Global';
+        if (resetRegion) {
+            STATE.region = 'Global';
+            Map3D.drawGround();
+        }
         STATE.focusedIso = iso;
         Map3D.setFocus(iso || null, null);
         if (iso) {
@@ -572,7 +590,7 @@ const App = {
             const sheet = this._phone() ? Math.min($('insight-panel').getBoundingClientRect().height, $('map-container').clientHeight * 0.7) : 0;
             if (move && STATE.tab === 'map') requestAnimationFrame(() => Map3D.focusIsoView(iso, 0, 1.6, sheet));
         } else if (this._phone()) this._pane('stage');
-        if (prev !== iso) this.update({ walls: false });
+        if (prev !== iso || resetRegion) this.update({ walls: false });
         else DeepLink.write();
     },
 

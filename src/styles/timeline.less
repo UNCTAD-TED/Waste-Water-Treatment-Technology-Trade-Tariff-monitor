@@ -1,6 +1,6 @@
 @import 'variables.less';
 
-// ── WHEN: play, the year, and the trade in scope over the years (src/timeline.js) ──
+// ── Playback, the selected year, and trade over time (src/timeline.js) ──
 #timeline {
   flex-shrink: 0;
   background: #fff;
@@ -23,16 +23,14 @@ button.icon {
   &.playing { padding: 0; font-size: 12px; }
 }
 
-.cap { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text; }
-
-.tl-year { display: flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; width: 70px; }
 select.tl-sel {
   appearance: none; -webkit-appearance: none;
-  border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0 14px 0 0; margin: 0;
-  font: 700 22px/1.15 @font-family; letter-spacing: -0.01em; color: @ungrey-dark; cursor: pointer;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6259' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 0 center / 10px 10px;
-  transition: border-color 0.15s, color 0.15s;
-  &:hover { border-bottom-color: @unblue-dark; color: @unblue-dark; }
+  flex: none; min-height: 36px; margin: 0; padding: 6px 24px 6px 9px;
+  border: 1px solid @ungrey-border; border-radius: 5px;
+  font: 700 15px/1.2 @font-family; color: @unblue-dark; cursor: pointer;
+  background: @unblue-bg-alt url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23005a85' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 8px center / 11px 11px;
+  transition: border-color 0.15s;
+  &:hover, &:open { border-color: @unblue; }
   &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
 }
 

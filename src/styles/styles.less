@@ -73,7 +73,7 @@ main {
     margin-inline-start: auto;
     text-align: right;
   }
-  .footer-nav span { color: @ungrey; }
+  .footer-nav > span { color: @ungrey; }
   .footer-link {
     border: 0;
     background: none;
@@ -143,3 +143,51 @@ main {
 @import 'panel.less';
 @import 'mobile.less';
 @import 'reduced-motion.less';
+
+// Themed pickers in the explorer and timeline
+@supports (appearance: base-select) {
+  #explorer-controls #product-select, #timeline #year-select {
+    &, &::picker(select) { appearance: base-select; }
+    background-image: none;
+    padding-inline-end: 9px;
+    gap: 10px;
+
+    &::picker-icon {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &::picker(select) {
+      margin-block: 4px;
+      max-width: calc(100vw - 20px);
+      max-height: min(420px, 60dvh);
+      padding: 6px;
+      border: 1px solid @ungrey-border;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: @pop;
+      color: @ungrey-dark;
+      font-family: @font-family;
+    }
+
+    optgroup {
+      color: @unblue-dark;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    option {
+      padding: 8px;
+      border-radius: 4px;
+      color: @ungrey-dark;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: normal;
+      &:hover, &:focus-visible { background: @unblue-bg; }
+      &:checked { color: @unblue-dark; background: @unblue-bg-alt; font-weight: 700; }
+      &::checkmark { color: @unblue-dark; }
+    }
+  }
+}

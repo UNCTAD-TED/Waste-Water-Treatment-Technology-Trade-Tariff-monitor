@@ -6,7 +6,7 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 10px;
   padding: 8px 20px;
   background: #fff;
@@ -23,66 +23,90 @@
     .tb-sel {
       min-width: 0;
       min-height: 36px;
-      max-width: min(36vw, 290px);
+      max-width: min(45vw, 340px);
       text-overflow: ellipsis;
     }
   }
-  .search input { width: 200px; min-height: 36px; padding-left: 31px; }
-  .search-icon {
-    position: absolute;
-    top: 50%;
-    left: 9px;
-    width: 16px;
-    height: 16px;
-    transform: translateY(-50%);
-    color: @ungrey-text;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    pointer-events: none;
-  }
-  #export-btn {
+  .search input {
+    width: 220px;
     min-height: 36px;
-    border-color: @ungrey-border;
+    padding-inline: 10px 34px;
     background: @unblue-bg-alt;
-    &:hover, &[aria-expanded="true"] { border-color: @unblue; }
+    text-overflow: ellipsis;
+    &::placeholder { color: @unblue-dark; font-weight: 600; opacity: 1; }
+    &[aria-expanded="true"] { border-color: @unblue; }
   }
-  .export-icon {
-    width: 15px;
-    height: 15px;
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  #scope-toggle {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    width: 30px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: @unblue-dark;
+    cursor: pointer;
+    &:hover { background: @unblue-bg; }
+    &[aria-expanded="true"] svg { transform: rotate(180deg); }
   }
-
+  .search-list {
+    width: min(320px, calc(100vw - 20px));
+    max-height: min(420px, 60dvh);
+    padding: 6px;
+    border: 1px solid @ungrey-border;
+    border-radius: 8px;
+    .scope-group {
+      display: block;
+      padding: 0;
+      cursor: default;
+      background: none;
+      > div { padding: 6px 8px 4px; color: @unblue-dark; font-size: 11px; font-weight: 700; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      & + .scope-group { margin-top: 5px; padding-top: 4px; border-top: 1px solid @rule-soft; }
+    }
+    [role="option"] {
+      padding: 7px 8px;
+      border-radius: 4px;
+      small { flex: none; }
+    }
+  }
   @media (max-width: (@bp-md - 1px)) {
     gap: 6px;
     padding: 6px 10px;
     .equipment-control {
       flex: none;
       > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .tb-sel { width: clamp(108px, 34vw, 188px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
+      .tb-sel { width: clamp(146px, 49vw, 216px); max-width: none; font-size: 12px; padding-right: 16px; background-position: right 3px center; }
     }
     .search {
-      position: static;
       min-width: 0;
       flex: 1 1 150px;
       max-width: 200px;
-      input { width: 100%; padding-inline: 7px 4px; font-size: 12px; }
-      input::placeholder { font-size: 11px; }
-      .search-icon { display: none; }
-      .search-list { left: 10px; right: 10px; width: auto; }
+      input { width: 100%; padding-inline: 8px 28px; font-size: 12px; }
+      #scope-toggle { width: 26px; }
     }
-    #export-btn {
-      gap: 4px;
-      padding-inline: 7px;
-      font-size: 12px;
-      .tb-chev { display: none; }
+  }
+}
+
+#explorer-controls #product-select {
+  background-color: @unblue-bg-alt;
+  color: @unblue-dark;
+  font-weight: 600;
+}
+
+@supports (appearance: base-select) {
+  #explorer-controls #product-select {
+    &::picker(select) { min-width: min(320px, calc(100vw - 20px)); }
+    optgroup > legend {
+      width: 100%;
+      margin-top: 5px;
+      padding: 10px 8px 5px;
+      border-top: 1px solid @rule-soft;
+      color: @unblue-dark;
+      font-size: 11px;
+      font-weight: 700;
     }
-    #export-menu { max-height: 54dvh; overflow-y: auto; }
   }
 }
 

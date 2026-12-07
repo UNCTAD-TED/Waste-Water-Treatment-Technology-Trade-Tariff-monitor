@@ -2,6 +2,19 @@ import { CONFIG } from './config.js';
 
 export const METHODOLOGY_HTML = `
 <section class="method-section">
+    <h3 class="method-section-title" id="methodology-sources">Data sources and version</h3>
+    <p class="method-note">UNCTAD calculations based on UN Comtrade, WITS/TRAINS, WHO/UNICEF JMP 2024 and UN World Population Prospects 2024.
+    Duties are estimates at MFN rates (trade value × the importer's MFN tariff on each product), an upper bound.</p>
+    <dl class="method-dl">
+        <dt>Version</dt><dd>${CONFIG.release}</dd>
+        <dt>Data</dt><dd>UN Comtrade, 2010–2024 (16 HS codes); WITS/TRAINS MFN tariffs, latest year per economy (2023 for most);
+        WHO/UNICEF JMP, latest year per economy (WHO data of 22 January 2026); UN World Population Prospects 2024, medium variant, 2024.</dd>
+        <dt>Download</dt><dd>The <a href="${CONFIG.download}" download>data package (ZIP)</a>: every economy (need, people, tariff, imports, estimated duties,
+        mirror share) and every MFN rate by HS code, with a data dictionary. Bilateral trade is UN Comtrade's: Export → Trade flows (CSV) gives the corridors of any view.</dd>
+    </dl>
+</section>
+
+<section class="method-section">
     <h3 class="method-section-title">What the explorer shows</h3>
     <p class="method-note">One variable, one hue, in every view: <strong>need</strong> (share of the population without safely managed drinking water) in UN purple,
     the <strong>tariff</strong> in UN red above and UN blue below the median economy, <strong>duties and trade</strong> in UN yellow to brown. The map has four lenses,
@@ -190,17 +203,6 @@ export const METHODOLOGY_HTML = `
     <h3 class="method-section-title">Map disclaimer</h3>
     <p class="method-note">The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations.
     Dotted and dashed lines represent approximate borders for which the final status has not yet been agreed.</p>
-</section>
-
-<section class="method-section method-section-last">
-    <h3 class="method-section-title" id="methodology-sources" tabindex="-1">Data sources and version</h3>
-    <dl class="method-dl">
-        <dt>Version</dt><dd>${CONFIG.release}</dd>
-        <dt>Data</dt><dd>UN Comtrade, 2010–2024 (16 HS codes); WITS/TRAINS MFN tariffs, latest year per economy (2023 for most);
-        WHO/UNICEF JMP, latest year per economy (WHO data of 22 January 2026); UN World Population Prospects 2024, medium variant, 2024.</dd>
-        <dt>Download</dt><dd>The <a href="${CONFIG.download}" download>data package (ZIP)</a>: every economy (need, people, tariff, imports, estimated duties,
-        mirror share) and every MFN rate by HS code, with a data dictionary. Bilateral trade is UN Comtrade's: Export → Trade flows (CSV) gives the corridors of any view.</dd>
-    </dl>
 </section>
 
 <section class="method-section">

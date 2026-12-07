@@ -130,6 +130,15 @@ await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
 // Names: the official UN (M49) ones, on map labels too; the search finds them without accents or curly apostrophes
 ok(await S(() => { const c = window.__STATE.countries; return c.COD.name === 'Democratic Republic of the Congo' && c.USA.name === 'United States of America'
     && c.TWN.name === 'China, Taiwan Province of' && Object.values(c).every(x => x.short === x.name); }), 'names: official UN (M49) names everywhere, map labels included');
+await page.click('#scope-toggle');
+ok(await page.getByRole('group', { name: 'Regions' }).isVisible() && await page.getByRole('group', { name: 'Economies' }).isVisible(),
+    'the scope dropdown includes regions and economies');
+await page.getByRole('option', { name: 'Africa', exact: true }).click();
+await page.waitForURL(/r=Africa/);
+ok(await page.getAttribute('#search-input', 'placeholder') === 'Africa', 'selecting a region updates the scope');
+await page.fill('#search-input', 'World');
+await page.keyboard.press('Enter');
+await page.waitForURL(/r=Global/);
 await page.fill('#search-input', "cote d'iv");
 await page.waitForTimeout(200);
 ok(/Côte d’Ivoire/.test(await page.textContent('#search-list')), 'search finds "Côte d’Ivoire" typed as "cote d\'iv"');
@@ -312,13 +321,13 @@ ok(await page.isVisible('#methodology-modal .method-section'), 'methodology moda
         'methodology: terms, the EU counted once (with the sensitivity table), version and data');
 }
 await page.keyboard.press('Escape');
-await page.click('#footer-sources');
-ok(await S(() => document.activeElement.id === 'methodology-sources' && document.querySelector('#methodology-body').scrollTop > 0),
-    'footer Sources lands on the data sources section');
-await page.keyboard.press('Escape');
 await page.click('#footer-method');
-ok(await page.isVisible('#methodology-modal') && await S(() => document.querySelector('#methodology-body').scrollTop === 0),
-    'footer Methodology opens the notes from the top');
+ok(await S(() => {
+    const body = document.querySelector('#methodology-body');
+    const sources = body.firstElementChild;
+    return body.scrollTop === 0 && sources.querySelector('#methodology-sources') &&
+        sources.textContent.includes('Duties are estimates at MFN rates');
+}), 'footer Source & Methodology opens at the source note and MFN estimate');
 await page.keyboard.press('Escape');
 
 // Version, link previews, the data package
@@ -480,9 +489,9 @@ const refFigures = await storyFigures();
     await page.click('.st-top [data-st-explore]');
     await page.waitForTimeout(1500);
     ok(await page.evaluate(() => !document.body.classList.contains('story') && window.__STATE.view === '2d' && location.hash.includes('y=2024')), 'Explore the data: the explorer in 2D, the view written to the link');
-    await page.click('#footer-story');
+    await page.click('#story-btn');
     await page.waitForTimeout(800);
-    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'footer Story opens the story again');
+    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'masthead Story opens the story again');
     // A chapter's own link (#story=N): the story opens on that chapter, and the address is bare again
     await page.goto('about:blank');
     await page.goto(BASE + '#story=4');

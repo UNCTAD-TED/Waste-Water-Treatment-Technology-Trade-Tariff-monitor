@@ -51,7 +51,39 @@
                 <div class="header-text">
                     <h3><span>Wastewater Treatment Technology</span> <span class="header-subtitle">Trade &amp; Tariff Monitor (2010&ndash;2024)</span></h3>
                 </div>
-                <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">Story <span aria-hidden="true">&nearr;</span></button>
+                <div class="masthead-actions">
+                    <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">Story <span aria-hidden="true">&nearr;</span></button>
+                    <div class="picker-wrapper" id="export-wrapper">
+                        <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-controls="export-menu" aria-expanded="false" title="Download the current view, or copy a link to it">
+                            Export
+                            <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+                        </button>
+                        <div id="export-menu" class="hidden" role="menu">
+                            <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
+                            <button class="export-opt" data-export="flows" role="menuitem">
+                                <span class="export-opt-title">Trade flows (CSV)</span>
+                                <span class="export-opt-sub">One row per corridor in scope · USD</span>
+                            </button>
+                            <button class="export-opt" data-export="countries" role="menuitem">
+                                <span class="export-opt-title">Country indicators (CSV)</span>
+                                <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
+                            </button>
+                            <button class="export-opt" data-export="png" role="menuitem">
+                                <span class="export-opt-title">Map image (PNG)</span>
+                                <span class="export-opt-sub">Current map with title, legend and sources</span>
+                            </button>
+                            <button class="export-opt" data-export="link" role="menuitem">
+                                <span class="export-opt-title" id="export-link-title">Copy link</span>
+                                <span class="export-opt-sub">A link that opens exactly this view</span>
+                            </button>
+                            <div class="export-menu-hdr"><span>All data</span></div>
+                            <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
+                                <span class="export-opt-title">Data package (ZIP)</span>
+                                <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -62,40 +94,11 @@
             <select id="product-select" class="tb-sel"></select>
         </div>
         <div class="search" id="search">
-            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
-            <input id="search-input" type="search" placeholder="Find economy" autocomplete="off" aria-label="Find an economy" aria-controls="search-list" aria-expanded="false">
-            <ul id="search-list" class="search-list hidden" role="listbox"></ul>
-        </div>
-        <div class="picker-wrapper" id="export-wrapper">
-            <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-controls="export-menu" aria-expanded="false" title="Download the current view, or copy a link to it">
-                <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
-                Export
-                <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <input id="search-input" type="text" role="combobox" placeholder="World" autocomplete="off" aria-label="Region or economy" aria-autocomplete="list" aria-controls="search-list" aria-expanded="false">
+            <button id="scope-toggle" type="button" aria-label="Show regions and economies" aria-controls="search-list" tabindex="-1">
+                <svg class="tb-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
             </button>
-            <div id="export-menu" class="hidden" role="menu">
-                <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
-                <button class="export-opt" data-export="flows" role="menuitem">
-                    <span class="export-opt-title">Trade flows (CSV)</span>
-                    <span class="export-opt-sub">One row per corridor in scope · USD</span>
-                </button>
-                <button class="export-opt" data-export="countries" role="menuitem">
-                    <span class="export-opt-title">Country indicators (CSV)</span>
-                    <span class="export-opt-sub">Water access, MFN tariffs, imports, exports</span>
-                </button>
-                <button class="export-opt" data-export="png" role="menuitem">
-                    <span class="export-opt-title">Map image (PNG)</span>
-                    <span class="export-opt-sub">Current map with title, legend and sources</span>
-                </button>
-                <button class="export-opt" data-export="link" role="menuitem">
-                    <span class="export-opt-title" id="export-link-title">Copy link</span>
-                    <span class="export-opt-sub">A link that opens exactly this view</span>
-                </button>
-                <div class="export-menu-hdr"><span>All data</span></div>
-                <a class="export-opt" data-export="all" role="menuitem" href="data/download/wwt-dashboard-data.zip" download>
-                    <span class="export-opt-title">Data package (ZIP)</span>
-                    <span class="export-opt-sub">Every economy and HS code, with a data dictionary</span>
-                </a>
-            </div>
+            <ul id="search-list" class="search-list hidden" role="listbox" aria-label="Regions and economies"></ul>
         </div>
     </div>
 
@@ -218,11 +221,10 @@
         <div id="mobile-filter-backdrop" class="hidden"></div>
     </main>
 
-    <!-- ── WHEN: the year, as a time line of the trade in scope ── -->
+    <!-- ── Timeline for the trade in scope ── -->
     <section id="timeline" aria-label="Year">
         <button id="anim-btn" class="icon" type="button" aria-label="Play the years 2010–2024" title="Play the years 2010–2024">&#9654;</button>
-        <div class="tl-year"><span class="cap">When</span>
-            <select id="year-select" class="tl-sel" aria-label="Trade year"></select></div>
+        <select id="year-select" class="tl-sel" aria-label="Trade year"></select>
         <div id="tl" class="tl"></div>
     </section>
 
@@ -238,11 +240,7 @@
             <p>&copy; 2026 UNCTAD <span aria-hidden="true">&middot;</span> <span id="release"></span></p>
             <nav class="footer-nav" aria-label="Dashboard information">
                 <span aria-hidden="true">|</span>
-                <button id="footer-sources" class="footer-link" type="button">Sources</button>
-                <span aria-hidden="true">|</span>
-                <button id="footer-method" class="footer-link" type="button">Methodology</button>
-                <span aria-hidden="true">|</span>
-                <button id="footer-story" class="footer-link" type="button">Story</button>
+                <button id="footer-method" class="footer-link" type="button">Source &amp; Methodology <span aria-hidden="true">↗</span></button>
             </nav>
         </div>
         <p class="footer-notice">Map borders<span class="footer-detail"> and names</span> imply no UN endorsement. Unofficial demo<span class="footer-detail"> for illustrative purposes only</span>.</p>
@@ -251,10 +249,10 @@
     <!-- ── Methodology Modal ── -->
     <div id="methodology-modal" class="hidden">
         <div class="modal-backdrop" id="methodology-modal-backdrop"></div>
-        <div class="modal-card methodology-card">
+        <div class="modal-card methodology-card" role="dialog" aria-modal="true" aria-labelledby="methodology-title">
             <div class="modal-header">
                 <div>
-                    <div class="modal-title">Methodology &amp; Data Sources</div>
+                    <div class="modal-title" id="methodology-title">Source &amp; Methodology</div>
                     <div class="modal-subtitle">Wastewater Treatment Technology: Trade &amp; Tariff Monitor &mdash; Technical Notes</div>
                 </div>
                 <button id="methodology-modal-close" class="btn-close" aria-label="Close">

@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, HS_SHORT } from './config.js';
 
 const getJSON = async (url) => {
     const r = await fetch(url);
@@ -78,12 +78,12 @@ export const Data = {
 
     productLabel(product = STATE.product) {
         const { hs, groups, desc } = STATE.products;
-        if (product === 'all') return 'All 16 water treatment goods';
+        if (product === 'all') return `All ${hs.length} water treatment goods`;
         if (SETS[product]) return `${SETS[product].label} (${SETS[product].codes.length} HS codes)`;
         const g = groups.find(x => x.id === product);
         if (g) return `${g.label} (${g.codes.length} HS codes)`;
         const i = hs.indexOf(product);
-        return i >= 0 ? `HS ${product} – ${desc[i]}` : product;
+        return i >= 0 ? `${HS_SHORT[product] || desc[i]} (HS ${product})` : product;
     },
 
     groupOf(code) {

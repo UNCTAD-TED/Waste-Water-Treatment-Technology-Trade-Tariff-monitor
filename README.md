@@ -116,9 +116,9 @@ Each chapter can be passed on: "Copy link to this chapter" (`#story=N` opens the
 (the chapter's map with its headline, why it matters and the sources). MFN and HS are explained where they first appear (dotted underline).
 "Explore the data" opens the explorer; the explorer's **Story** button opens the story again.
 
-**Explorer.** Header with the title and Story, followed by Equipment, Find economy and Export.
+**Explorer.** Header with the title, Story and Export, followed by Equipment and the shared region and economy selector.
 The profile beside the map or chart shows trade for the selected year and reference figures for tariffs and water access.
-The timeline controls the trade year. Sources and Methodology are in the footer.
+The timeline controls the trade year. The footer opens Source & Methodology.
 
 The stage bar holds the **views** (right: Map · Over time · Compare) and, on the map, the **lens** (left):
 

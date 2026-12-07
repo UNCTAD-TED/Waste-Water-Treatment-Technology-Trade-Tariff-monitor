@@ -25,7 +25,7 @@
   }
 }
 
-.header-actions .btn-line, #explorer-controls .btn-line, .st-top .btn-line, #story-btn {
+.header-actions .btn-line, .masthead-actions .btn-line, .st-top .btn-line {
   min-height: 34px;
   justify-content: center;
   padding: 6px 10px;
@@ -56,10 +56,44 @@
 
 #story-btn {
   flex: none;
+  min-width: 96px;
   padding-inline: 12px;
   background: @unblue-dark;
   color: #fff;
   &:hover { background: @unblue-text; color: #fff; border-color: transparent; }
+}
+
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  #export-btn {
+    background: #fff;
+    border-color: @ungrey-border;
+    color: @unblue-dark;
+    &:hover, &[aria-expanded="true"] {
+      background: @unblue-bg-alt;
+      border-color: @unblue;
+    }
+  }
+
+  .export-icon {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: (@bp-md - 1px)) {
+    gap: 6px;
+    #story-btn { min-width: 76px; }
+    .btn-line { padding-inline: 8px; font-size: 12px; }
+  }
 }
 
 #main-header {
@@ -165,12 +199,14 @@
 // ── Export menu (CSV, PNG, link) ──
 #export-wrapper { position: relative; }
 #export-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; width: 268px; background: #fff;
-  border-radius: 6px; box-shadow: @pop; z-index: 70; padding: 5px; font-family: @font-family;
+  position: absolute; top: calc(100% + 6px); right: 0; width: min(284px, calc(100vw - 28px)); background: #fff;
+  max-height: 60dvh; overflow-y: auto;
+  border: 1px solid @ungrey-border; border-radius: 8px; box-shadow: @pop; z-index: 70;
+  padding: 6px; font-family: @font-family;
 }
 .export-menu-hdr {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 8px 5px;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @ungrey-text;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: @unblue-dark;
 }
 .export-scope { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: @unblue-dark; text-align: right; }
 .export-opt {
