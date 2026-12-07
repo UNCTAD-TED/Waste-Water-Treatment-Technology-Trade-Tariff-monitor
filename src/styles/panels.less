@@ -33,6 +33,12 @@
   }
   // The profile CSV belongs to the selected economy.
   &.scope #panel-export-btn { display: none; }
+  &:not(.scope) .panel-header {
+    margin-inline: 16px;
+    padding-inline: 0;
+    padding-bottom: 9px;
+    border-bottom: 1px solid @ungrey-border;
+  }
 
   #panel-body {
     flex: 1;
@@ -41,6 +47,7 @@
     &::-webkit-scrollbar { width: 4px; }
     &::-webkit-scrollbar-track { background: transparent; }
   }
+  &:not(.scope) #panel-body { padding-top: 10px; }
 
   .profile-summary {
     h3 { font: 700 16px/1.15 @font-heading; }

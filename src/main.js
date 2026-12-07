@@ -336,7 +336,6 @@ const App = {
     // Circles for the active lens: [{ iso, size, color }]
     _nodes() {
         const L = STATE.lens, stats = STATE.importerStats || {};
-        const small = (iso) => STATE.countries[iso]?.sids || Map3D._isCage(iso);
         if (L === 'story' && STATE.storyNodes === 'perPerson') {    // the story's equipment chapter: imports per person, one colour
             return Object.keys(STATE.countries).filter(iso => STATE.countries[iso].pop >= VIEW3D.perPersonMinPop)
                 .map(iso => ({ iso, v: Data.perPerson(iso) })).filter(n => n.v > 0)
@@ -347,12 +346,6 @@ const App = {
                 const t = STATE.tariffView[iso]?.value;
                 return { iso, size: s.duty, color: t == null ? '#aea29a' : tariffColor(t) };
             });
-        }
-        if (L === 'tariffs') {
-            return Object.entries(STATE.tariffView).filter(([iso]) => small(iso) && Data.inScope(iso)).map(([iso, t]) => ({ iso, size: 1, color: tariffColor(t.value) }));
-        }
-        if (L === 'water') {
-            return Object.entries(STATE.water).filter(([iso]) => small(iso) && Data.inScope(iso)).map(([iso, w]) => ({ iso, size: 1, color: Map3D.needColor(w.without) }));
         }
         return [];
     },
@@ -376,7 +369,6 @@ const App = {
             const lens = STATE.lens;
             const drawRoutes = lens === 'flows' || lens === 'story' || !!STATE.focusedIso;
             Map3D.setFlows(drawRoutes ? STATE.filteredFlows : [], this._nodes(), drawRoutes ? this._nodeLabelIsos() : [], {
-                uniform: lens === 'tariffs' || lens === 'water',
                 maxR: lens === 'story' && STATE.storyNodes === 'perPerson' ? VIEW3D.perPersonMaxRadius : VIEW3D.circleMaxRadius,
             });
         }

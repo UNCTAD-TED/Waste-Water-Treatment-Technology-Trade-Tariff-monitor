@@ -4,6 +4,7 @@
 import { CONFIG, STATE, VIEW3D, TARIFF_SCALE } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
+import { MAP_SEA } from './flat-basemap.js';
 
 const FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
 const SOURCES = 'Sources: UNCTAD calculations based on UN Comtrade (importer-reported, exporter mirror fallback), WITS/TRAINS (MFN simple-average tariffs, '
@@ -27,7 +28,46 @@ function wrap(ctx, text, w) {
     return lines;
 }
 
-export function downloadMapPNG(opts = {}) {
+async function svgImage(svg, width, height, pixelsWide, pixelsHigh) {
+    const copy = svg.cloneNode(true);
+    if (!copy.hasAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    copy.removeAttribute('style');
+    copy.setAttribute('width', pixelsWide);
+    copy.setAttribute('height', pixelsHigh);
+    const xml = new XMLSerializer().serializeToString(copy);
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+    try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+async function explorerFrame(gl, width, height) {
+    Map3D.frameBasemap();
+    Map3D._syncArcMotion();
+    Map3D._projectArcMotion();
+    const frame = document.createElement('canvas');
+    frame.width = gl.width; frame.height = gl.height;
+    const ctx = frame.getContext('2d');
+    ctx.drawImage(gl, 0, 0);
+    const rasterize = (svg) => svgImage(svg, width, height, frame.width, frame.height);
+    const [land, arcs] = await Promise.all([
+        rasterize(Map3D.flatBasemap.svg.node()),
+        Map3D.flowMotion.childElementCount ? rasterize(Map3D.flowMotion) : null,
+    ]);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.drawImage(land, 0, 0);
+    ctx.fillStyle = MAP_SEA; ctx.fillRect(0, 0, frame.width, frame.height);
+    ctx.globalCompositeOperation = 'source-over';
+    if (arcs) ctx.drawImage(arcs, 0, 0);
+    return frame;
+}
+
+export async function downloadMapPNG(opts = {}) {
     const gl = Map3D.renderer.domElement;
     Map3D.renderer.render(Map3D.scene, Map3D.camera);        // fresh frame in the drawing buffer
     const fullW = Map3D.container.clientWidth, fullH = Map3D.container.clientHeight;
@@ -87,8 +127,9 @@ export function downloadMapPNG(opts = {}) {
     y -= 6;
     for (const l of sub) { ctx.fillText(l, 20, y); y += 17; }
 
-    // Map (the cropped part of the WebGL canvas)
-    ctx.drawImage(gl, left * k, top * k, cw * k, ch * k, 0, HEAD, cw, ch);
+    // Compose the crisp Explorer basemap with the route and selection layers.
+    const map = STATE.lens === 'story' ? gl : await explorerFrame(gl, fullW, fullH);
+    ctx.drawImage(map, left * k, top * k, cw * k, ch * k, 0, HEAD, cw, ch);
 
     // Labels (as currently shown on screen, inside the crop)
     const box = Map3D.container.getBoundingClientRect();

@@ -10,16 +10,35 @@ const fmtPeople = (v) => (v >= 1e9 ? `${(v / 1e9).toFixed(1)} billion` : v >= 1e
 const tariffBar = (value, max) => value == null ? '<span class="gb-na">n/a</span>'
     : `<span class="gb-bar" style="width:${(value / max * 100).toFixed(1)}%;background:${tariffColor(value)}"></span><span class="gb-val">${fmtPct(value)}</span>`;
 
+const profileSections = [
+    { id: 'trend', label: 'Imports &amp; exports', hint: 'Annual trade', icon: 'M3 17l5-5 4 3 7-8m-5 0h5v5' },
+    { id: 'technology', label: 'MFN by technology', hint: 'Tariff rates by group', icon: 'M4 6h16M4 12h11M4 18h7' },
+    { id: 'hs', label: 'HS trade details', hint: 'Product-level data', icon: 'M7 4h10l3 3v13H4V4h3Zm0 5h10m-10 4h10m-10 4h6' },
+    { id: 'duties', label: 'Import duties', hint: 'Estimates by supplier', icon: 'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Zm4 7h6m-6 4h6' },
+    { id: 'water', label: 'Tariffs and water access', hint: 'Country rankings and benchmarks', icon: 'M12 3c-2 3-6 7-6 11a6 6 0 0 0 12 0c0-4-4-8-6-11Z' },
+];
+
 export const Panel = {
     init({ onClose, onSelect }) {
         this.onSelect = onSelect;
         $('panel-close-btn').addEventListener('click', onClose);
         $('panel-body').addEventListener('click', (e) => {
+            const shortcut = e.target.closest('[data-profile-section]');
+            if (shortcut) {
+                const next = shortcut.dataset.profileSection;
+                this.section = this.section === next ? null : next;
+                this.renderDetail();
+                const detail = $('profile-detail');
+                if (!detail.hidden && detail.getBoundingClientRect().top > $('panel-body').getBoundingClientRect().bottom - 40) {
+                    shortcut.closest('.profile-shortcuts').scrollIntoView({ block: 'start' });
+                }
+                return;
+            }
             const el = e.target.closest('[data-iso]');
             if (el) onSelect(el.dataset.iso);
         });
         $('panel-body').addEventListener('keydown', (e) => {
-            const el = e.target.closest('[data-iso]');
+            const el = e.target.closest('[data-iso][role="button"]');
             if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(el.dataset.iso); }
         });
     },
@@ -31,6 +50,10 @@ export const Panel = {
     },
 
     render(iso) {
+        const body = $('panel-body');
+        const activeShortcut = document.activeElement?.dataset.profileSection;
+        if (this.iso !== iso) { this.section = null; body.scrollTop = 0; }
+        this.iso = iso;
         $('insight-panel').classList.toggle('scope', !iso);
         const close = $('panel-close-btn');
         close.classList.toggle('hidden', !iso && STATE.region === 'Global');
@@ -39,39 +62,45 @@ export const Panel = {
         if (!iso) { this.renderScope(); return; }
         const c = STATE.countries[iso] || { name: iso };
         $('panel-country-name').textContent = c.name;
-        // What the economy is, in words separated by dots; the groups UNCTAD follows (LDC, SIDS) are navy
-        const tags = [
-            [c.region, 'grey'],
-            [c.dev === 'north' ? 'Developed' : 'Developing', 'grey'],
-            c.ldc ? ['LDC', ''] : null,
-            c.sids ? ['SIDS', ''] : null,
-        ].filter(t => t && t[0]);
-        $('panel-country-meta').innerHTML = `<div class="tags">${tags.map(([t, cls]) => `<span class="tag ${cls}">${t}</span>`).join('')}</div>`;
+        $('panel-country-meta').textContent = c.region || '';
 
         const w = STATE.water[iso];
         const idx = Data.productIndices();
         const mfn = Data.tariffFor(iso, 'MFN', idx);
         const tot = Data.countryTotals(iso);
-        const na = (txt) => `<span class="na">${txt}</span>`;
-        const tcls = (t) => (t ? (t.value > TARIFF_SCALE.median ? 'hi' : 'lo') : '');
         const people = Data.peopleWithout(iso);
+        this.profile = { iso, c, w, idx, mfn, tot, people };
+        body.innerHTML = `${this._tradeBlock(iso, tot)}${this._tariffFigure(iso, mfn)}
+            <div class="profile-shortcuts" role="group" aria-label="Country profile sections">
+                ${profileSections.map(({ id, label, hint, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
+                    id="profile-shortcut-${id}" aria-controls="profile-detail" aria-expanded="false">
+                    <svg class="profile-shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>
+                    <span><span class="profile-shortcut-label">${label}</span><span class="profile-shortcut-hint">${hint}</span></span>
+                    <span class="profile-shortcut-chevron" aria-hidden="true"></span>
+                </button>`).join('')}
+            </div>
+            <section id="profile-detail" class="profile-detail" hidden></section>`;
+        this.renderDetail();
+        if (activeShortcut) $(`profile-shortcut-${activeShortcut}`)?.focus({ preventScroll: true });
+    },
 
-        let html = this._tradeBlock(iso, tot);
-        html += this._importDuties(iso, tot);
-        html += this._summary('Tariffs and water access', [
-            { cls: tcls(mfn), value: mfn ? fmtPct(mfn.value) : na('no data'), label: 'MFN tariff',
-                sub: mfn ? `World median ${fmtPct(TARIFF_SCALE.median)} · ${mfn.year} rate` : '' },
-            { cls: 'need', value: w ? fmtPct(w.without) : na('no estimate'), label: 'Without safely managed drinking water',
-                sub: w ? `${people != null ? `${fmtPeople(people)} people · ` : ''}WHO/UNICEF JMP ${w.year || 2024}` : 'WHO/UNICEF JMP has no estimate' },
-        ]);
-
-        html += this._rankNarrative(iso, w, mfn);
-        html += this._compare(iso, mfn);
-        html += this._trend(iso, idx);
-        html += this._groupBars(iso);
-        html += this._hsTable(iso);
-        html += `<div class="si-foot">Goods: ${Data.productLabel()}. Tariffs: WITS/TRAINS simple averages. Trade: UN Comtrade, importer-reported with exporter mirror fallback.</div>`;
-        $('panel-body').innerHTML = html;
+    renderDetail() {
+        const { iso, idx, tot } = this.profile;
+        const detail = $('profile-detail');
+        for (const button of $('panel-body').querySelectorAll('[data-profile-section]')) {
+            button.setAttribute('aria-expanded', String(button.dataset.profileSection === this.section));
+        }
+        detail.hidden = !this.section;
+        if (!this.section) { detail.replaceChildren(); detail.removeAttribute('aria-labelledby'); return; }
+        detail.setAttribute('aria-labelledby', `profile-shortcut-${this.section}`);
+        const contents = {
+            trend: () => this._trend(iso, idx),
+            technology: () => this._groupBars(iso),
+            hs: () => this._hsTable(iso),
+            duties: () => this._importDuties(iso, tot),
+            water: () => this._tariffsAndWater(this.profile),
+        };
+        detail.innerHTML = contents[this.section]() || '<p class="si-note">No data available for this selection.</p>';
     },
 
     // The world or the region: what it imports and pays, and the economies that lead each ranking (each row opens its profile)
@@ -90,7 +119,7 @@ export const Panel = {
         const exp = d3.rollups(flows, v => d3.sum(v, d => d.value), d => d.exporter).sort((a, b) => b[1] - a[1]);
         const waterIn = Object.keys(STATE.water).filter(iso => Data.inScope(iso));
         let html = this._summary(`Trade in ${STATE.year}`, [
-            { value: fmtUSD(imp), label: 'Imports', sub: STATE.region === 'Global' ? 'All partners' : `Within ${where}` },
+            { cls: 'imports', value: fmtUSD(imp), label: 'Imports', sub: STATE.region === 'Global' ? 'All partners' : `Within ${where}` },
             { cls: 'duty', value: covered ? `$${(duty / covered * 100).toFixed(2)}` : '—', label: 'Estimated duty per $100 imported',
                 sub: 'Imports covered by tariff data' },
             { cls: 'duty fact-wide', id: 'panel-duty', value: covered ? fmtUSD(duty) : '—', label: 'Estimated import duties at MFN rates',
@@ -139,26 +168,42 @@ export const Panel = {
             <div class="v"${i.id ? ` id="${i.id}"` : ''}>${i.value}</div><div class="l">${i.label}</div>${i.sub ? `<div class="s">${i.sub}</div>` : ''}</div>`).join('')}</div>`;
     },
 
-    _rankNarrative(iso, w, t) {
-        const vals = Object.entries(STATE.tariffView).map(([k, v]) => [k, v.value]).sort((a, b) => b[1] - a[1]);
-        const rank = vals.findIndex(([k]) => k === iso);
-        const needVals = Object.entries(STATE.water).map(([k, v]) => [k, v.without]).sort((a, b) => b[1] - a[1]);
-        const nrank = needVals.findIndex(([k]) => k === iso);
-        if (rank < 0 && nrank < 0) return '';
-        const parts = [];
-        if (rank >= 0) parts.push(`<b>${ordinal(rank + 1)}</b> highest MFN tariff of ${vals.length} economies`);
-        if (nrank >= 0) parts.push(`<b>${ordinal(nrank + 1)}</b> largest water-access gap of ${needVals.length}`);
+    _tariffFigure(iso, mfn) {
+        const units = Data.units(Object.entries(STATE.tariffView).map(([key, tariff]) => ({ iso: key, tariff: tariff.value })));
+        const unit = units.find(u => u.iso === iso || u.members?.includes(iso));
+        const rank = rankOf(units.map(u => u.tariff), unit?.tariff);
+        return `<section class="profile-summary profile-tariff-figure">
+            <h3>MFN tariff</h3>
+            <div class="profile-figure-row">
+                <div><div class="profile-figure-value">${mfn ? fmtPct(mfn.value) : '—'}</div>
+                <div class="profile-rank-caption">${mfn ? `World median ${fmtPct(TARIFF_SCALE.median)} · ${mfn.year} rate` : 'No tariff data for the selected goods'}</div></div>
+                ${rank ? `<div class="profile-figure-rank"><strong>${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)}</strong>
+                    <span>Highest worldwide<br>of ${rank.total} · EU counted once</span></div>` : ''}
+            </div>
+        </section>`;
+    },
+
+    _tariffsAndWater({ iso, c, w, mfn, people }) {
+        const rank = rankOf(Object.values(STATE.water).map(v => v.without), w?.without);
+        const rankLabel = rank ? `${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)} largest gap of ${rank.total} economies worldwide` : '';
         const q = Data.needTariffQuartiles();
         let tag = '';
-        if (q && w && t) {
-            if (w.without >= q.q3 && t.value >= q.highMedian) tag = '<span class="si-flag">High need · high tariff</span>';
-            else if (w.without >= q.q3) tag = '<span class="si-flag si-flag-soft">High need</span>';
+        if (q && w && w.without >= q.q3) {
+            tag = mfn?.value >= q.highMedian ? '<span class="si-flag">High need · high tariff</span>'
+                : '<span class="si-flag si-flag-soft">High need</span>';
         }
-        return `<div class="si-narrative-box">${tag ? `<div>${tag}</div>` : ''}${parts.join('<br>')}</div>`;
+        const groups = [c.dev ? (c.dev === 'north' ? 'Developed' : 'Developing') : '', c.ldc ? 'Least developed country' : '',
+            c.sids ? 'Small island developing state' : ''].filter(Boolean);
+        return this._summary('Tariffs and water access', [
+            { cls: 'need fact-wide', value: w ? fmtPct(w.without) : '—', label: 'Without safely managed drinking water',
+                sub: w ? `${people != null ? `${fmtPeople(people)} people · ` : ''}WHO/UNICEF JMP ${w.year || 2024}` : 'WHO/UNICEF JMP has no estimate' },
+        ], `${rankLabel || tag ? `<div class="profile-need-rank">${rankLabel}${tag}</div>` : ''}`) +
+            this._compare(iso, mfn) +
+            (groups.length ? `<p class="si-note">${groups.join(' · ')}</p>` : '');
     },
 
     _groupBars(iso) {
-        const groups = [{ id: 'all', label: 'All 16 goods', codes: STATE.products.hs }, ...STATE.products.groups];
+        const groups = [{ id: 'all', label: `All ${STATE.products.hs.length} goods`, codes: STATE.products.hs }, ...STATE.products.groups];
         const rows = groups.map(g => {
             const idx = g.codes.map(c => STATE.products.hs.indexOf(c));
             const m = Data.tariffFor(iso, 'MFN', idx);
@@ -212,8 +257,8 @@ export const Panel = {
             ? `<div class="si-caveat">${mir >= 0.995 ? 'All' : `${Math.round(mir * 100)}%`} of these imports are known only from the exporters' reports
                 (mirror data, valued FOB): ${STATE.countries[iso]?.name || iso} has not reported ${mir >= 0.995 ? 'them' : 'all of them'} to UN Comtrade for ${STATE.year}.</div>` : '';
         return this._summary(`Trade in ${STATE.year}`, [
-            { value: fmtUSD(tot.imp), label: 'Imports' },
-            { value: fmtUSD(tot.exp), label: 'Exports' },
+            { cls: 'imports', value: fmtUSD(tot.imp), label: 'Imports' },
+            { cls: 'exports', value: fmtUSD(tot.exp), label: 'Exports' },
         ], note);
     },
 
@@ -265,6 +310,8 @@ export const Panel = {
     _importDuties(iso, tot) {
         if (!tot) return '';
         const per = Data.dutyPer100([iso]);
+        const worldwide = Data.importerTotals();
+        const rank = rankOf(Object.values(worldwide).map(t => t.duty), worldwide[iso]?.duty, 0);
         const suppliers = Object.entries(tot.suppliers).sort((a, b) => b[1] - a[1]);
         const rows = suppliers.map(([supplier, value]) => {
             const duty = tot.duty == null ? null : tot.supplierDuty[supplier];
@@ -280,7 +327,8 @@ export const Panel = {
         </div>
         <p class="si-note">${suppliers.length} ${suppliers.length === 1 ? 'supplier' : 'suppliers'} ranked by import value.${tot.duty == null ? ' No tariff data available.' : ''}</p>` : '';
         return this._summary(`Import duties in ${STATE.year}`, [
-            { cls: 'duty', id: 'panel-duty', value: tot.duty != null ? fmtUSD(tot.duty) : '—', label: 'Estimated import duties at MFN rates' },
+            { cls: 'duty', id: 'panel-duty', value: tot.duty != null ? fmtUSD(tot.duty) : '—', label: 'Estimated import duties at MFN rates',
+                sub: rank ? `${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)} highest of ${rank.total} importers with tariff data` : '' },
             { cls: 'duty', value: per ? `$${per.per100.toFixed(2)}` : '—', label: 'Estimated duty per $100 imported' },
         ], detail);
     },
@@ -296,21 +344,38 @@ export const Panel = {
             const free = STATE.countries[e]?.eu && STATE.countries[i]?.eu;
             vals.forEach((v, k) => { imp[k] += v; if (rates && !free) duty[k] += v * rates[k] / 100; });
         }
-        const rows = hs.map((code, k) => `<tr class="${Data.productIndices().includes(k) ? '' : 'muted-row'}">
+        const active = new Set(Data.productIndices());
+        const rows = hs.map((code, k) => `<tr class="${active.has(k) ? '' : 'muted-row'}">
             <td title="${desc[k]}"><b>${code}</b> <span class="hs-desc">${desc[k]}</span></td>
             <td class="ar">${m[k] != null ? fmtPct(m[k]) : '—'}</td>
             <td class="ar">${imp[k] ? fmtUSD(imp[k]) : '—'}</td>
             <td class="ar">${rates && imp[k] ? fmtUSD(duty[k]) : '—'}</td></tr>`).join('');
-        return `<details class="sec"><summary><span class="st">Detail by HS code</span><span class="sh">tariffs, imports and duties, 16 lines</span></summary>
-            <div class="hs-table-wrap"><table class="hs-table">
-                <thead><tr><th>HS 6</th><th class="ar">MFN</th><th class="ar" title="Imports ${STATE.year}">Imports</th><th class="ar" title="Estimated duty paid ${STATE.year}">Duty</th></tr></thead>
+        return `<div class="si-section"><div class="si-label">Detail by HS code</div>
+            <div class="hs-table-wrap" tabindex="0" role="region" aria-label="HS trade details">
+                <table class="hs-table" aria-label="Product tariffs, imports and duties">
+                <thead><tr><th scope="col">HS 6</th><th scope="col" class="ar">MFN</th><th scope="col" class="ar" title="Imports ${STATE.year}">Imports</th><th scope="col" class="ar" title="Estimated duty paid ${STATE.year}">Duty</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table></div>
-        </details>`;
+            <p class="si-note">${hs.length} goods · ${STATE.year} imports and estimated duties · latest available MFN tariffs</p>
+        </div>`;
     },
 };
 
 function ordinal(n) {
     const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+// Rank against comparable observations, with equal displayed rates sharing a rank.
+function rankOf(values, measure, digits = 1) {
+    if (!Number.isFinite(measure)) return null;
+    const scale = 10 ** digits;
+    const rounded = Math.round(measure * scale);
+    let higher = 0, equal = 0;
+    for (const value of values) {
+        const candidate = Math.round(value * scale);
+        if (candidate > rounded) higher++;
+        else if (candidate === rounded) equal++;
+    }
+    return { position: higher + 1, total: values.length, tied: equal > 1 };
 }

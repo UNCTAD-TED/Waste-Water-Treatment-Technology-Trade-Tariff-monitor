@@ -54,31 +54,24 @@
   .tb-sel { padding-right: 24px; background-position: right 8px center; }
 }
 
-#story-btn {
-  flex: none;
-  min-width: 96px;
-  padding-inline: 12px;
-  background: @unblue-dark;
-  color: #fff;
-  &:hover { background: @unblue-text; color: #fff; border-color: transparent; }
-}
-
 .masthead-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 
-  #export-btn {
+  #story-btn, #export-btn {
+    min-width: 96px;
+    gap: 7px;
     background: #fff;
-    border-color: @ungrey-border;
-    color: @unblue-dark;
+    border-color: #b7d3e5;
+    color: #12577e;
     &:hover, &[aria-expanded="true"] {
-      background: @unblue-bg-alt;
-      border-color: @unblue;
+      background: #e5f4fc;
+      border-color: #6ca7cb;
     }
   }
 
-  .export-icon {
+  .masthead-icon {
     width: 15px;
     height: 15px;
     flex: none;
@@ -91,7 +84,7 @@
 
   @media (max-width: (@bp-md - 1px)) {
     gap: 6px;
-    #story-btn { min-width: 76px; }
+    #story-btn, #export-btn { min-width: 0; }
     .btn-line { padding-inline: 8px; font-size: 12px; }
   }
 }
@@ -162,7 +155,7 @@
 
 #main-header.explorer-header {
   background: @masthead-bg;
-  border-bottom-width: 2px;
+  border-bottom: 2px solid #3a8db3;
   .header-inner { padding-inline: 20px; }
   .header-title {
     display: grid;
@@ -185,7 +178,7 @@
       margin-top: 5px;
       font: 600 16px/1.1 @font-heading;
       letter-spacing: 0;
-      color: @ungrey-dark;
+      color: #1b597d;
     }
     .header-period {
       margin-inline-start: 3px;

@@ -20,7 +20,7 @@ export const METHODOLOGY_HTML = `
     Blue <strong>trade routes</strong> are sized by trade value. The map has three lenses:</p>
     <dl class="method-dl">
         <dt>Tariffs</dt><dd>Each economy is coloured by its simple-average MFN tariff on the selected goods. Pale peach shows lower tariffs and deeper red shows higher tariffs. The tick on the scale marks the median economy.</dd>
-        <dt>Trade flows</dt><dd>Arcs from supplier to importer: the 15 largest corridors into the highest-need economies, the 40 largest into all economies, or each supplier's trade with an importing region. Select an economy on any map layer to see its suppliers or export markets. Moving blue dashes show the direction of its largest routes.</dd>
+        <dt>Trade flows</dt><dd>Arcs from supplier to importer: the 15 largest corridors into the highest-need economies, the 40 largest into all economies, or each supplier's trade with an importing region. Select an economy on any map layer to see its suppliers or export markets. Moving blue dashes show the direction of each visible route.</dd>
         <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Darker brick shows a larger share. Hatching marks economies without a WHO/UNICEF estimate.</dd>
     </dl>
     <p class="method-note">The other views are <strong>Over time</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy and its estimated import duties by supplier.</p>

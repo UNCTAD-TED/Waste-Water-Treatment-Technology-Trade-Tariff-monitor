@@ -131,7 +131,7 @@ await page.waitForURL(/r=Africa/);
 ok(await page.textContent('#scope-value') === 'Africa', 'selecting a region updates the scope');
 await page.click('#scope-toggle');
 await page.fill('#search-input', 'World');
-await page.keyboard.press('Enter');
+await page.locator('#search-input').press('Enter');
 await page.waitForURL(/r=Global/);
 await page.click('#scope-toggle');
 await page.fill('#search-input', "cote d'iv");
@@ -143,14 +143,15 @@ await page.fill('#search-input', '');
 await page.fill('#search-input', 'Ken');
 await page.waitForTimeout(200);
 ok(/Kenya/.test(await page.textContent('#search-list')), 'search lists Kenya for "Ken"');
-await page.keyboard.press('Enter');
+await page.locator('#search-input').press('Enter');
 await page.waitForTimeout(1200);
 ok(await page.textContent('#panel-country-name') === 'Kenya' && page.url().includes('c=KEN'), 'search opens Kenya\'s profile (c=KEN)');
 const animatedRoutes = page.locator('.map3d-flow-motion path');
-ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0
+const wrappedRouteCount = () => S(() => window.Map3D.arcObjects.length * window.Map3D.tiles.length);
+ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0 && await animatedRoutes.count() === await wrappedRouteCount()
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.importer === 'KEN'
         && path.getAttribute('stroke') === '#205980' && path.getAnimations().some(a => a.playState === 'running'))),
-    'Kenya’s profile shows blue animated import routes on the Tariffs map');
+    'Every visible route into Kenya carries blue animation on the Tariffs map');
 await page.click('#dir-group [data-dir="exp"]'); await page.waitForTimeout(500);
 ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.exporter === 'KEN')),
@@ -166,17 +167,28 @@ await lens('tariffs');
 await S(() => window.App.focusCountry('ETH'));
 await page.waitForTimeout(1500);
 ok(await page.textContent('#panel-country-name') === 'Ethiopia', 'profile opens for Ethiopia');
+const profileSection = (section) => page.locator(`[data-profile-section="${section}"]`);
+ok(await page.getByRole('heading', { name: 'Trade in 2024' }).isVisible()
+    && await page.locator('[data-profile-section]').count() === 5
+    && await page.locator('[data-profile-section][aria-expanded="true"]').count() === 0,
+    'the country overview presents the year’s trade and five shortcut cards');
+await profileSection('duties').click();
 ok(await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
-    'the country profile shows import duties by supplier by default');
+    'the Import duties shortcut opens duties by supplier');
 ok(/11\.5%/.test(await page.textContent('#panel-body')), 'profile shows the tariff');
+ok(/known only from the exporters' reports/.test((await page.textContent('#panel-body')).replace(/\s+/g, ' ')),
+    'profile: Ethiopia\'s 2024 imports are flagged as mirror data');
+await profileSection('water').click();
+ok(!await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
+    'opening Tariffs and water access closes Import duties');
 {
     const body = (await page.textContent('#panel-body')).replace(/\s+/g, ' ');
     ok(/MFN tariff compared/.test(body) && /Highest-need economies \(median\)/.test(body) && /Least developed countries \(median\)/.test(body) && /World \(median\) 4\.0%/.test(body),
         'profile compares the tariff with its region, the highest-need economies, the LDCs and the world (EU once)');
-    ok(/known only from the exporters' reports/.test(body), 'profile: Ethiopia\'s 2024 imports are flagged as mirror data');
     ok(/million people/.test(body), 'profile: people without safely managed drinking water');
 }
 await page.screenshot({ path: path.join(OUT, 'i1-ethiopia.png') });
+await profileSection('trend').click();
 await page.waitForSelector('#panel-body .si-trend', { timeout: 10000 });
 ok(trendRequests === 1, `trend.json loaded once (${trendRequests} request)`);
 ok(flowYears.size < 15, `the map views do not load every year (${flowYears.size} of 15 flows files so far)`);

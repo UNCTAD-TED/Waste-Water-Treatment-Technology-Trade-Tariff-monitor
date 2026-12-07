@@ -117,8 +117,9 @@ Each chapter can be passed on: "Copy link to this chapter" (`#story=N` opens the
 "Explore the data" opens the explorer; the explorer's **Story** button opens the story again.
 
 **Explorer.** Header with the title, Story and Export, followed by Equipment and the shared region and economy selector.
-The desktop layout gives 70% to the stage and 30% to the profile. A selected economy’s profile includes trade for the selected year,
-estimated duties by supplier, and reference figures for tariffs and water access.
+The desktop layout gives 70% to the stage and 30% to the profile. A selected economy’s overview shows trade for the selected year
+and its global MFN tariff rank. Shortcuts open the trade trend, tariffs by technology, HS-level trade, estimated duties by supplier,
+or tariffs and water access.
 The timeline controls the trade year. The footer opens Source & Methodology.
 
 The stage bar holds the **views** (right: Map · Over time · Compare) and, on the map, the **lens** (left):
@@ -126,8 +127,11 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
 | Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade flows | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region; with an economy: its suppliers / markets |
-| Safe water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
+| Trade Flow | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region |
+| Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
+
+The Explorer draws the shared UNCTAD/SHC map layers as SVG, with small-economy markers and horizontal world wrap.
+Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
 (developed, developing, least developed; `CONFIG.groups`). Every economy has a region: UNCTAD's classification leaves out

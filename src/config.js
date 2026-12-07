@@ -20,7 +20,7 @@ export const CONFIG = {
         noData: '#f0eeeb',   // separate neutral hatch for missing estimates
         noDataLine: '#a9a4a0',
         neutral: '#dcd6d0',  // areas whose final status has not been agreed (no colour-code in the UN map data): no economy's colour
-        plain: '#e9e5e1',    // land when the lens draws its data as circles or arcs
+        plain: '#ccc6bf',    // neutral land, matching the SHC trade basemap
         border: '#ffffff',   // UN cartographic standard: white borders
     },
 
@@ -29,6 +29,7 @@ export const CONFIG = {
         colors: ['#8c8279', '#e8d28f', '#fbaf17', '#e07b00', '#8a4300'],
     },
     routeColor: '#67a1c9',
+    routeAccent: '#205980',
 
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
@@ -87,7 +88,6 @@ export const VIEW3D = {
     hoverArcs: 8,             // supplier arcs drawn when hovering an economy
     circleMaxRadius: 9,       // scene units (world ≈ 550 wide) for the largest duty payer
     circleMinRadius2d: 1.6,   // 2D view: smallest circle, so small heavily taxed economies stay visible
-    circleUniformRadius: 2.2, // 'Tariffs' lens dots: one size (the colour is the data)
     perPersonMaxRadius: 6,    // the story's imports-per-person circles (one per economy: smaller, so Europe stays readable)
     perPersonCap: 300,        // USD per person at which those circles stop growing (re-export hubs reach $1,000+)
     perPersonMinPop: 1e6,     // no circle for economies of fewer people (tiny populations make per-person figures jumpy)

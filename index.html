@@ -48,11 +48,14 @@
                     <h3><span>Wastewater Treatment Technology</span> <span class="header-subtitle">Trade &amp; Tariff Monitor <span class="header-period">(2010&ndash;2024)</span></span></h3>
                 </div>
                 <div class="masthead-actions">
-                    <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">Story <span aria-hidden="true">&nearr;</span></button>
+                    <button id="story-btn" class="btn-line" type="button" title="The message in seven chapters">
+                        Story
+                        <svg class="masthead-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg>
+                    </button>
                     <div class="picker-wrapper" id="export-wrapper">
                         <button id="export-btn" class="btn-line" type="button" aria-haspopup="true" aria-controls="export-menu" aria-expanded="false" title="Download the current view, or copy a link to it">
                             Export
-                            <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+                            <svg class="masthead-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
                         </button>
                         <div id="export-menu" class="hidden" role="menu">
                             <div class="export-menu-hdr"><span>Current view</span><span id="export-scope" class="export-scope">—</span></div>
@@ -110,11 +113,11 @@
             <!-- Top of the stage: what is shown (left) and the view (right), laid on the map or the chart -->
             <div class="stage-top">
                 <div class="stage-l">
-                    <div class="tb-fld lens-fld"><span class="tb-cap">Map shows</span>
+                    <div class="tb-fld lens-fld">
                         <div class="tb-seg" id="lens-group" role="group" aria-label="What the map shows">
                             <button class="lens-btn btn-toggle" data-lens="tariffs" title="Each economy coloured by its MFN tariff on the selected goods">Tariffs</button>
-                            <button class="lens-btn btn-toggle" data-lens="flows" title="Where the equipment comes from: corridors from supplier to importer, as wide as the trade">Trade flows</button>
-                            <button class="lens-btn btn-toggle" data-lens="water" title="Share of the population without safely managed drinking water (WHO/UNICEF JMP)">Safe water</button>
+                            <button class="lens-btn btn-toggle" data-lens="flows" title="Where the equipment comes from: corridors from supplier to importer, as wide as the trade">Trade Flow</button>
+                            <button class="lens-btn btn-toggle" data-lens="water" title="Share of the population without safely managed drinking water (WHO/UNICEF JMP)">Safe Water</button>
                         </div>
                     </div>
                     <div class="tb-fld sub-fld" id="flows-opts">
@@ -146,7 +149,7 @@
                     <div class="tb-fld sub-fld" id="compare-opts">
                         <div class="tb-seg" id="color-group" role="group" aria-label="Bubble colour">
                             <span class="tb-cap">Bubble colour</span>
-                            <button class="color-btn btn-toggle" data-color="tariff" title="The map's tariff colours: red above the median, blue below">Tariff</button>
+                            <button class="color-btn btn-toggle" data-color="tariff" title="The map's tariff colours: pale peach for lower rates, deep red for higher rates">Tariff</button>
                             <button class="color-btn btn-toggle" data-color="region" title="Each economy's region">Region</button>
                             <button class="color-btn btn-toggle" data-color="dev" title="Developed, developing or least developed">Development level</button>
                         </div>

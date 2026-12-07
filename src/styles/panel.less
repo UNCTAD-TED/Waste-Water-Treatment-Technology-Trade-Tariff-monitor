@@ -1,14 +1,9 @@
 @import 'variables.less';
 
 // ── Country panel contents (src/panel.js) ────────────────────────────────────
-// Emphasis by colour and weight, not boxes: figures in a two-column ledger ruled by hairlines, lists that read as bar charts
-// (a pale bar behind the name), rarely needed detail behind a chevron. Water need uses amber and brick. Tariffs use peach and red.
-
-// What the economy is: words separated by dots. The groups UNCTAD follows are navy.
-.tags { display: flex; flex-wrap: wrap; row-gap: 1px; }
-.tag { font-size: 12px; font-weight: 600; color: @unblue-dark; white-space: nowrap;
-  &.grey { color: @ungrey-text; }
-  & + &::before { content: '·'; margin: 0 6px; color: @ungrey; font-weight: 400; } }
+// Key figures, country section shortcuts and ranked rows.
+@profile-import: #20477c;
+@profile-export: #08718c;
 
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 4px 0 10px; }
 .fact {
@@ -21,6 +16,8 @@
   &.hi .v { color: @ink-hi; }
   &.lo .v { color: @ink-lo; }
   &.duty .v { color: @ink-duty; }
+  &.imports .v { color: @profile-import; }
+  &.exports .v { color: @profile-export; }
 }
 
 .profile-summary {
@@ -40,6 +37,102 @@
     .v { font-size: 23px; }
     .s { margin-top: 4px; }
   }
+}
+
+.profile-tariff-figure {
+  background: #fff8f8;
+  border-color: #e9c9ce;
+  border-top: 2px solid #c06472;
+}
+.profile-figure-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px 12px;
+}
+.profile-figure-value {
+  color: @ink-hi;
+  font: 700 28px/1.05 @font-heading;
+  font-variant-numeric: tabular-nums;
+}
+.profile-rank-caption { margin-top: 4px; color: @ungrey-text; font-size: 11px; line-height: 1.4; }
+.profile-figure-rank {
+  display: grid;
+  margin-left: auto;
+  gap: 2px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  strong { color: @unblue-dark; font: 700 20px/1.05 @font-heading; }
+  span { color: @ungrey-text; font-size: 10.5px; line-height: 1.25; }
+}
+
+.profile-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+  scroll-margin-top: 8px;
+}
+.profile-shortcut {
+  --shortcut-accent: @profile-import;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 6px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid @ungrey-border;
+  border-radius: 7px;
+  background: #fff;
+  color: @unblue-dark;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[data-profile-section='technology'] { --shortcut-accent: @ink-hi; }
+  &[data-profile-section='hs'] { --shortcut-accent: @profile-export; }
+  &[data-profile-section='duties'] { --shortcut-accent: @ink-duty; }
+  &[data-profile-section='water'] { --shortcut-accent: @ink-need; }
+  &:last-child { grid-column: 1 / -1; }
+  &:hover, &[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--shortcut-accent) 48%, #fff);
+    background: color-mix(in srgb, var(--shortcut-accent) 6%, #fff);
+  }
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+  &[aria-expanded='true'] .profile-shortcut-chevron { transform: rotate(225deg); }
+}
+.profile-shortcut-label { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.profile-shortcut-hint { display: block; margin-top: 2px; color: @ungrey-text; font-size: 10.5px; line-height: 1.2; }
+.profile-shortcut-icon {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 3.5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--shortcut-accent) 9%, #fff);
+  color: var(--shortcut-accent);
+}
+.profile-shortcut-chevron {
+  width: 5px;
+  height: 5px;
+  border: solid #526d85;
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+  transition: transform .15s;
+}
+.profile-detail {
+  padding-top: 12px;
+  > :last-child { margin-bottom: 0; }
+}
+.profile-need-rank {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-top: 7px;
+  color: @ungrey-dark;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .si-duty-suppliers {
@@ -92,10 +185,9 @@
 }
 .profile-comparison-note { font-size: 10.5px; }
 
-.si-narrative-box { margin: 2px 0 16px; font-size: 13px; line-height: 1.55; color: @ungrey-dark; b { font-weight: 700; } }
 .si-flag {
-  display: inline-flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: @ungrey-dark;
-  &::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: @ink-hi; }
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: @ungrey-dark;
+  &::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: @ink-hi; }
   &.si-flag-soft::before { background: @ink-need; }
 }
 
@@ -108,8 +200,8 @@
   border-radius: 9px;
   background: linear-gradient(180deg, #fff 38%, #f3f7ff);
   .si-label { border: 0; padding-bottom: 0; }
-  .trend-imports { color: #185eaa; }
-  .trend-exports { color: #6542a4; }
+  .trend-imports { color: @profile-import; }
+  .trend-exports { color: @profile-export; }
 }
 .si-trend-legend {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 13px; margin: 0 0 5px;
@@ -118,9 +210,9 @@
   div > span { color: @ungrey-text; }
   div > span::before {
     display: inline-block; width: 7px; height: 7px; margin-right: 5px;
-    border: 1.5px solid; border-radius: 50%; color: #185eaa; content: '';
+    border: 1.5px solid; border-radius: 50%; color: @profile-import; content: '';
   }
-  .trend-exports > span::before { border-radius: 1px; color: #6542a4; transform: rotate(45deg); }
+  .trend-exports > span::before { border-radius: 1px; color: @profile-export; transform: rotate(45deg); }
   strong { font-size: 12px; }
 }
 .si-trend-year {
@@ -171,22 +263,13 @@
 }
 .si-partners { display: flex; flex-direction: column; }
 
-// Rarely needed detail: a chevron, the title in navy, a hint of what is inside
-details.sec { border-top: 1px solid @ungrey-border; border-bottom: 1px solid @ungrey-border; margin: 4px 0 12px; }
-details.sec > summary {
-  list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 8px 2px 8px 16px; position: relative;
-  &::-webkit-details-marker { display: none; }
-  &::before { content: ''; position: absolute; left: 3px; top: 13px; width: 5px; height: 5px; border-right: 1.6px solid @unblue-dark; border-bottom: 1.6px solid @unblue-dark; transform: rotate(-45deg); transition: transform 0.15s; }
-  &:hover .st { color: @unblue-text; }
-  &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
-}
-details.sec[open] > summary::before { transform: rotate(45deg); top: 11px; }
-details.sec .st { font-size: 12.5px; font-weight: 700; color: @unblue-dark; white-space: nowrap; transition: color 0.15s; }
-details.sec .sh { font-size: 11px; color: @ungrey-text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; text-align: right; }
-details.sec[open] .sh { visibility: hidden; }
-
 // Detail by HS code: a table as in a printed report, no frame
-.hs-table-wrap { max-height: 300px; overflow: auto; padding-bottom: 6px; }
+.hs-table-wrap {
+  max-height: 300px;
+  overflow: auto;
+  padding-bottom: 6px;
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
+}
 .hs-table {
   width: 100%; border-collapse: collapse; font-size: 11.5px;
   th { position: sticky; top: 0; background: #fff; box-shadow: inset 0 -1px 0 @ungrey-dark; font-size: 11px; font-weight: 700; color: @ungrey-dark; padding: 5px 4px; text-align: left; }
