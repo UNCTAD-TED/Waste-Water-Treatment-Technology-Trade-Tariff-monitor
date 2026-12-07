@@ -49,8 +49,8 @@ button { font-family: @font-family; }
   text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0 -1.5px 0 #fff, 0 1.5px 0 #fff,
     -1.5px 0 0 #fff, 1.5px 0 0 #fff, 0 0 5px #fff;
   i { width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 2px solid @ungrey-dark; flex-shrink: 0; margin-left: -3.5px; }
-  &.cap span { font-weight: 700; }
-  &.big span { font-size: 12.5px; font-weight: 700; color: #000; }
+  &.cap span { font-weight: 600; }
+  &.big span { font-size: 12.5px; font-weight: 600; color: #000; }
   // no plant on record within reach: an ochre ring
   &.none i { border-color: @caveat; background: #fff; box-shadow: 0 0 0 2px rgba(154, 94, 34, 0.25); }
   &:hover span { color: @unblue-text; }
@@ -68,9 +68,9 @@ button { font-family: @font-family; }
   a { color: @unblue-dark; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
   i { font-style: normal; color: @ungrey; }
 }
-.tp-place { font: 700 24px/1.15 @font-family; color: #000; margin: 4px 0 4px; letter-spacing: -0.01em; }
+.tp-place { font: 600 24px/1.15 @font-family; color: #000; margin: 4px 0 4px; letter-spacing: -0.01em; }
 .tp-big b {
-  display: inline-block; font: 800 50px/1 @font-family; color: @unblue-darker; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  display: inline-block; font: 600 42px/1 @font-family; color: @unblue-darker; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
   border-bottom: 4px solid @unblue; padding-bottom: 2px;
 }
 .tp-lede { font: 600 14px/1.35 @font-family; color: @ungrey-dark; margin: 8px 0 2px; }
@@ -83,7 +83,7 @@ button { font-family: @font-family; }
 
 .tp-sec { margin-top: 13px; }
 .tp-sec-h {
-  font: 700 12px/1.3 @font-family; color: @ungrey-dark; margin-bottom: 4px;
+  font: 600 12px/1.3 @font-family; color: @ungrey-dark; margin-bottom: 4px;
   small { font-weight: 400; color: @ungrey-text; margin-left: 4px; }
 }
 .tp-row {
@@ -92,7 +92,7 @@ button { font-family: @font-family; }
   grid-template-columns: minmax(0, 1fr) 84px 46px;
   .tp-row-name { grid-column: 1; grid-row: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tp-bar { grid-column: 2; grid-row: 1; }
-  .tp-row-val { grid-column: 3; grid-row: 1; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tp-row-val { grid-column: 3; grid-row: 1; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .tp-row-sub { grid-column: 1; grid-row: 2; font-size: 11px; line-height: 1.2; color: @ungrey-text; }
 }
 .tp-lvl {
@@ -158,7 +158,7 @@ button { font-family: @font-family; }
   display: flex; flex-direction: column; gap: 10px;
   padding: 9px 12px 8px; background: @veil-solid; border-radius: @radius-ui; font-size: 10.5px; color: @ungrey-text;
 }
-.tp-lg-h { font: 700 11.5px/1.2 @font-family; color: @ungrey-dark; margin-bottom: 5px; small { font-weight: 400; color: @ungrey-text; } }
+.tp-lg-h { font: 600 11.5px/1.2 @font-family; color: @ungrey-dark; margin-bottom: 5px; small { font-weight: 400; color: @ungrey-text; } }
 // what colours the columns: people per km² or the distance to a plant (both keys share one place, so the size stays)
 .tp-lg-seg {
   display: flex; margin-bottom: 7px; border-radius: @radius-ui; overflow: hidden; box-shadow: 0 0 0 1px #dcd6d0;
@@ -194,7 +194,7 @@ button { font-family: @font-family; }
   background: @veil-solid; border-top: 1px solid @rule-soft; display: flex; flex-direction: column;
 }
 .tp-strip-hd { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; font-size: 11.5px; color: @ungrey-text; }
-.tp-strip-title { font: 700 12px/1.3 @font-family; color: @ungrey-dark; }
+.tp-strip-title { font: 600 12px/1.3 @font-family; color: @ungrey-dark; }
 .tp-strip-key .k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: -1px; margin: 0 3px 0 6px;
   &.lo { background: @tariff-lo; } &.hi { background: @tariff-hi; } &.na { background: #fff; box-shadow: inset 0 0 0 1px @tariff-lo; } }
 #tp-strip-svg {
@@ -204,7 +204,7 @@ button { font-family: @font-family; }
     &.dim { opacity: 0.16; } &:hover { stroke: @ungrey-dark; stroke-width: 1.2; } }
   .st-sel { pointer-events: none;
     circle { fill: none; stroke: @ungrey-dark; stroke-width: 1.4; }
-    text { font: 700 11.5px @font-family; fill: #000; paint-order: stroke; stroke: #fff; stroke-width: 3px; } }
+    text { font: 600 11.5px @font-family; fill: #000; paint-order: stroke; stroke: #fff; stroke-width: 3px; } }
   .st-ref { pointer-events: none;
     line { stroke: @ungrey-text; stroke-width: 1; stroke-dasharray: 3 3; }
     text { font: 600 10.5px @font-family; fill: @ungrey-text; }
@@ -227,7 +227,7 @@ button { font-family: @font-family; }
 // ── Footer ───────────────────────────────────────────────────────────────────
 #tp-footer {
   background: @unblue-bg; border-top: 1px solid @ungrey-border; padding: 4px 16px 6px; flex-shrink: 0;
-  p { font-size: 10px; line-height: 1.45; color: @ungrey-text; margin: 0; strong { color: @ungrey-dark; font-weight: 700; } }
+  p { font-size: 10px; line-height: 1.45; color: @ungrey-text; margin: 0; strong { color: @ungrey-dark; font-weight: 600; } }
   .footer-link { border: 0; background: none; padding: 0; margin-left: 4px; font: 600 10px/1.45 @font-family; color: @unblue-dark; cursor: pointer;
     &:hover { color: @unblue-text; text-decoration: underline; } }
 }
@@ -239,9 +239,9 @@ button { font-family: @font-family; }
   &::backdrop { background: rgba(35, 31, 32, 0.28); }
 }
 .tp-about-hd { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px 6px; border-bottom: 5px solid @unblue;
-  h2 { font: 700 18px/1.2 @font-family; margin: 0; } .btn-close { font-size: 22px; line-height: 1; } }
+  h2 { font: 600 18px/1.2 @font-family; margin: 0; } .btn-close { font-size: 22px; line-height: 1; } }
 .tp-about-body { padding: 4px 22px 20px; overflow-y: auto;
-  h3 { font: 700 13px/1.3 @font-family; margin: 16px 0 4px; }
+  h3 { font: 600 13px/1.3 @font-family; margin: 16px 0 4px; }
   p { font-size: 13px; line-height: 1.55; margin: 0 0 6px; } }
 
 @media (prefers-reduced-motion: reduce) {

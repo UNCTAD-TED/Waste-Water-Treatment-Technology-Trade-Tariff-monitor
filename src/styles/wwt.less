@@ -70,7 +70,7 @@ body.tab-race .lens-fld, body.tab-compare .lens-fld, body.tab-products .lens-fld
 }
 body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
 .v-head { flex-shrink: 0; max-width: 860px; margin-bottom: 10px;
-  h2 { font: 700 27px/1.1 @font-heading; letter-spacing: -0.015em; color: @unblue-dark; margin: 0 0 6px; }
+  h2 { font: 600 22px/1.1 @font-heading; letter-spacing: -0.015em; color: @unblue-dark; margin: 0 0 6px; }
   p { font-size: 13.5px; line-height: 1.5; color: @ungrey-text; margin: 0 0 4px; b { color: @ungrey-dark; } } }
 .v-note { flex-shrink: 0; font-size: 11.5px; line-height: 1.45; color: @ungrey-text; margin: 8px 0 0; max-width: 860px; }
 .v-empty { font-size: 13px; color: @ungrey-text; }
@@ -81,10 +81,10 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
 // Over time: the race
 .race-wrap { flex: 1; min-height: 260px; position: relative; }
 #race-svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: @font-family;
-  .race-year { font: 800 120px @font-heading; fill: fade(@unblue-dark, 8%); letter-spacing: -0.03em; pointer-events: none; }
+  .race-year { font: 600 100px @font-heading; fill: fade(@unblue-dark, 8%); letter-spacing: -0.03em; pointer-events: none; }
   .rb { cursor: pointer; }
   .rb-n { font-size: 13px; font-weight: 600; fill: @ungrey-dark; }
-  .rb-v { font-size: 12.5px; font-weight: 700; fill: @ungrey-dark; font-variant-numeric: tabular-nums; }
+  .rb-v { font-size: 12.5px; font-weight: 600; fill: @ungrey-dark; font-variant-numeric: tabular-nums; }
   .rb:hover .rb-n, .rb.focus .rb-n { fill: @unblue-dark; }
   .rb.focus rect { stroke: @unblue-dark; stroke-width: 2; } }
 .race-lead { font-size: 13px !important; color: @ungrey-text !important; b { color: @unblue-dark !important; } }
@@ -104,18 +104,18 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
   .cmp-med { stroke: @ungrey; stroke-dasharray: 2 3; }
   .cmp-med-l { font-size: 11px; fill: @ungrey-text; paint-order: stroke; stroke: @unblue-bg-alt; stroke-width: 3px; }
   .cmp-q { fill: none; stroke: @ungrey-dark; stroke-width: 1.2; stroke-dasharray: 5 4; }
-  .cmp-q-l { font-size: 13px; font-weight: 800; fill: @ungrey-dark; paint-order: stroke; stroke: @unblue-bg-alt; stroke-width: 4px; }
+  .cmp-q-l { font-size: 13px; font-weight: 600; fill: @ungrey-dark; paint-order: stroke; stroke: @unblue-bg-alt; stroke-width: 4px; }
   .cmp-b { stroke: #fff; stroke-width: 1; fill-opacity: 0.82; cursor: pointer; outline: none;
     &.hh { stroke: @ungrey-dark; stroke-width: 1.2; fill-opacity: 0.95; }
     &.out { opacity: 0.15; pointer-events: none; }
     &.hover, &:focus-visible { stroke: @ungrey-dark; stroke-width: 2.4; }
     &.focus { stroke: @unblue-dark; stroke-width: 3; fill-opacity: 1; } }
-  .cmp-labels text { font-size: 12px; font-weight: 700; fill: @ungrey-dark; paint-order: stroke; stroke: @unblue-bg-alt; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;
+  .cmp-labels text { font-size: 12px; font-weight: 600; fill: @ungrey-dark; paint-order: stroke; stroke: @unblue-bg-alt; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;
     &.focus { fill: @unblue-dark; font-size: 13px; } }
   .cmp-key circle { fill: none; stroke: @ungrey; }
   .cmp-key line { stroke: @ungrey; stroke-dasharray: 1 2; }
   .cmp-key text { font-size: 10.5px; fill: @ungrey-text; }
-  .cmp-key .cmp-key-t { font-weight: 700; fill: @ungrey-dark; } }
+  .cmp-key .cmp-key-t { font-weight: 600; fill: @ungrey-dark; } }
 .sc-tip {
   position: absolute; z-index: 5; pointer-events: none; max-width: 260px;
   background: #fff; border: 0; border-radius: @radius-ui; box-shadow: @pop;
@@ -123,7 +123,7 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
   b { color: @ungrey-dark; }
   > b:first-child { color: @unblue-dark; font-size: 13px; }
   span, em { display: block; }
-  em { font-style: normal; font-weight: 700; color: @ungrey-dark; margin-top: 2px; }
+  em { font-style: normal; font-weight: 600; color: @ungrey-dark; margin-top: 2px; }
 }
 
 @media (max-width: (@bp-md - 1px)) {

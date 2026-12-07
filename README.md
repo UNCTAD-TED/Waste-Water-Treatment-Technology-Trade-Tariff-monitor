@@ -130,7 +130,7 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Trade Flow | Where does the equipment come from? | arcs supplier → importer, width = trade | into the highest-need / all economies; largest corridors / by region |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
-The Explorer draws the shared UNCTAD/SHC map layers as SVG using the Natural Earth projection, with small-economy markers and repeated world copies for horizontal panning.
+The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
 Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
@@ -171,8 +171,8 @@ economies, as the explorer does.
 
 The map colours are defined in `src/config.js`. Water need uses cream to deep brick. Tariffs use peach to crimson with a median tick.
 Routes use blue with width proportional to trade value.
-The explorer uses a flat world map that wraps east to west as you drag. Scrolling zooms around the pointer and the minimum zoom
-is 1×. The Tariffs lens colours each economy by MFN tariff. The Story retains its 3D walls in the tariff chapters.
+The explorer uses a flat world map. Scrolling zooms around the pointer and the minimum zoom is 1×. Drag to pan within the world
+when zoomed in. The Tariffs lens colours each economy by MFN tariff. The Story retains its 3D walls in the tariff chapters.
 
 - `VIEW3D.elevationDeg` (default 52°), `topViewElevationDeg` (80°), `frames` (3D framing), `wallMaxHeight`, `defaultZoom` (flat map)
 - `CONFIG.tariff.colors / domain / cap` (wall colour ramp and height cap)

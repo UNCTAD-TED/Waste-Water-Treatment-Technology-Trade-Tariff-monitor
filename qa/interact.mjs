@@ -32,9 +32,9 @@ const tab = async (t) => { await page.click(`#tab-group [data-tab="${t}"]`); awa
 ok(await S(() => window.__STATE.lens === 'tariffs' && window.__STATE.tab === 'map' && window.__STATE.view === '2d' && window.Map3D.groundMode === 'tariff'),
     'default: Tariffs lens, Map view, 2D, ground coloured by tariff');
 ok(await page.locator('#map-container').getAttribute('data-projection') === 'natural-earth'
-    && await page.locator('.map3d-basemap use').count() === 3
+    && await page.locator('.map3d-basemap .map-world').count() === 1
     && await page.locator('.map3d-basemap circle[data-iso="MUS"]').count() === 1,
-    'the Explorer uses the Natural Earth SVG basemap with wrapped copies and accessible island dots');
+    'the Explorer uses a single Natural Earth SVG map with accessible island dots');
 ok(/median 4\.0%/.test(await page.textContent('#legend-content')) && Math.abs(await S(() => window.__TARIFF_SCALE.median) - validation.people_without_2024.median_tariff_eu_once) < 0.01,
     'tariff colour scale is centred on the median economy, the EU counted once (4.0%, = pipeline)');
 ok(!page.url().includes('v=') && !page.url().includes('l=') && !(await page.isVisible('#wall-scale'))
@@ -110,8 +110,8 @@ await page.selectOption('#year-select', '2024'); await page.waitForTimeout(800);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 600);
     await pan(150);
-    ok(await camera().then(c => c.zoom === 1 && Math.abs(c.x - center.x) > 0.01 && Math.abs(c.z - center.z) < 0.01),
-        'the map pans horizontally at the 1× zoom floor');
+    ok(await camera().then(c => c.zoom === 1 && Math.abs(c.x - center.x) < 0.01 && Math.abs(c.z - center.z) < 0.01),
+        'the single world remains centered at the 1× zoom floor');
     await page.click('#view-reset');
     await page.waitForFunction(() => Math.abs(window.Map3D.controls.target.x) < 0.01);
     await page.click('#view-zoom-in'); await page.click('#view-zoom-in');
@@ -151,14 +151,14 @@ await page.locator('#search-input').press('Enter');
 await page.waitForTimeout(1200);
 ok(await page.textContent('#panel-country-name') === 'Kenya' && page.url().includes('c=KEN'), 'search opens Kenya\'s profile (c=KEN)');
 const animatedRoutes = page.locator('.map3d-flow-motion path');
-const wrappedRouteCount = () => S(() => window.Map3D.arcObjects.length * window.Map3D.tiles.length);
+const routeCount = () => S(() => window.Map3D.arcObjects.length);
 const waitForRoutes = (end) => page.waitForFunction((end) => {
     const paths = [...document.querySelectorAll('.map3d-flow-motion path')];
     return paths.length > 0 && paths.every(path => path.dataset[end] === 'KEN' && path.hasAttribute('d')
         && path.getAnimations().some(a => a.playState === 'running'));
 }, end);
 await waitForRoutes('importer');
-ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0 && await animatedRoutes.count() === await wrappedRouteCount()
+ok(await page.isVisible('#dir-group') && await animatedRoutes.count() > 0 && await animatedRoutes.count() === await routeCount()
     && await animatedRoutes.evaluateAll(paths => paths.every(path => path.dataset.importer === 'KEN'
         && path.getAttribute('stroke') === '#205980' && path.getAnimations().some(a => a.playState === 'running'))),
     'Every visible route into Kenya carries blue animation on the Tariffs map');
@@ -179,16 +179,19 @@ await S(() => window.App.focusCountry('ETH'));
 await page.waitForTimeout(1500);
 ok(await page.textContent('#panel-country-name') === 'Ethiopia', 'profile opens for Ethiopia');
 const profileSection = (section) => page.locator(`[data-profile-section="${section}"]`);
-ok(await page.getByRole('heading', { name: 'Trade in 2024' }).isVisible()
+ok((await page.textContent('#panel-country-meta')).includes('Africa | 2024')
+    && await page.locator('.profile-trade-cards .profile-trade-card').count() === 2
+    && await page.locator('.profile-tariff-figure .profile-figure-rank').isVisible()
+    && await page.locator('.panel-country-name-row #panel-close-btn').isVisible()
+    && await page.locator('.panel-country-meta-row').getByRole('button', { name: 'Download country data (CSV)' }).isVisible()
     && await page.locator('[data-profile-section]').count() === 5
     && await page.locator('[data-profile-section][aria-expanded="true"]').count() === 0,
-    'the country overview presents the year’s trade and five shortcut cards');
+    'the country overview has a region and year row, close and CSV icons, and three summary cards');
 await profileSection('duties').click();
 ok(await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
     'the Import duties shortcut opens duties by supplier');
 ok(/11\.5%/.test(await page.textContent('#panel-body')), 'profile shows the tariff');
-ok(/known only from the exporters' reports/.test((await page.textContent('#panel-body')).replace(/\s+/g, ' ')),
-    'profile: Ethiopia\'s 2024 imports are flagged as mirror data');
+ok(await page.getByText('Includes mirror data', { exact: true }).isVisible(), 'Ethiopia’s imports card flags mirror data');
 await profileSection('water').click();
 ok(!await page.getByRole('table', { name: 'Import duties by supplier' }).isVisible(),
     'opening Tariffs and water access closes Import duties');
@@ -201,6 +204,8 @@ ok(!await page.getByRole('table', { name: 'Import duties by supplier' }).isVisib
 await page.screenshot({ path: path.join(OUT, 'i1-ethiopia.png') });
 await profileSection('trend').click();
 await page.waitForSelector('#panel-body .si-trend', { timeout: 10000 });
+ok(/known only from the exporters' reports/.test((await page.textContent('#profile-detail')).replace(/\s+/g, ' ')),
+    'the trend explains which of Ethiopia’s 2024 imports use mirror data');
 ok(trendRequests === 1, `trend.json loaded once (${trendRequests} request)`);
 ok(flowYears.size < 15, `the map views do not load every year (${flowYears.size} of 15 flows files so far)`);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#panel-export-btn')]);

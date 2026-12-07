@@ -27,7 +27,7 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
     button {
       flex: 1; min-height: 48px; border: 0; background: transparent; cursor: pointer;
-      font: 600 14px/1.2 @font-family; color: @ungrey-text;
+      font: 500 13px/1.2 @font-family; color: @ungrey-text;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       background: linear-gradient(@unblue, @unblue) no-repeat 50% 0 / 0 2px; transition: color 0.15s, background-size 0.2s;
       &.on { color: @unblue-dark; background-size: 44px 2px; }
@@ -35,7 +35,7 @@
     }
     button + button { box-shadow: -1px 0 0 @rule-soft; }
   }
-  .filter-badge { font-size: 12px; font-weight: 700; color: @unblue-dark;
+  .filter-badge { font-size: 12px; font-weight: 600; color: @unblue-dark;
     &:empty { display: none; } &::before { content: '('; } &::after { content: ')'; } }
 
   // Sheets over the map: the country panel is lifted by the soft shadow only
@@ -65,7 +65,7 @@
   .sheet-header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 12px 6px 16px; flex-shrink: 0;
-    span { font: 800 18px/1.2 @font-family; letter-spacing: -0.012em; color: @ungrey-dark; }
+    span { font: 500 16px/1.2 @font-family; letter-spacing: -0.012em; color: @ungrey-dark; }
     .btn-close { padding: 8px; }
   }
 

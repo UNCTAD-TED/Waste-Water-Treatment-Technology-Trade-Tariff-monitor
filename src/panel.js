@@ -62,15 +62,16 @@ export const Panel = {
         if (!iso) { this.renderScope(); return; }
         const c = STATE.countries[iso] || { name: iso };
         $('panel-country-name').textContent = c.name;
-        $('panel-country-meta').textContent = c.region || '';
+        $('panel-country-meta').textContent = [c.region, STATE.year].filter(Boolean).join(' | ');
 
         const w = STATE.water[iso];
         const idx = Data.productIndices();
         const mfn = Data.tariffFor(iso, 'MFN', idx);
         const tot = Data.countryTotals(iso);
         const people = Data.peopleWithout(iso);
-        this.profile = { iso, c, w, idx, mfn, tot, people };
-        body.innerHTML = `${this._tradeBlock(iso, tot)}${this._tariffFigure(iso, mfn)}
+        const mirror = STATE.year === CONFIG.defaultYear && tot?.imp ? c.mirror : null;
+        this.profile = { iso, c, w, idx, mfn, tot, people, mirror };
+        body.innerHTML = `${this._tradeCards(tot, mirror)}${this._tariffFigure(iso, mfn)}
             <div class="profile-shortcuts" role="group" aria-label="Country profile sections">
                 ${profileSections.map(({ id, label, hint, icon }) => `<button type="button" class="profile-shortcut" data-profile-section="${id}"
                     id="profile-shortcut-${id}" aria-controls="profile-detail" aria-expanded="false">
@@ -85,7 +86,7 @@ export const Panel = {
     },
 
     renderDetail() {
-        const { iso, idx, tot } = this.profile;
+        const { iso, idx, tot, mirror } = this.profile;
         const detail = $('profile-detail');
         for (const button of $('panel-body').querySelectorAll('[data-profile-section]')) {
             button.setAttribute('aria-expanded', String(button.dataset.profileSection === this.section));
@@ -94,7 +95,7 @@ export const Panel = {
         if (!this.section) { detail.replaceChildren(); detail.removeAttribute('aria-labelledby'); return; }
         detail.setAttribute('aria-labelledby', `profile-shortcut-${this.section}`);
         const contents = {
-            trend: () => this._trend(iso, idx),
+            trend: () => this._trend(iso, idx, mirror),
             technology: () => this._groupBars(iso),
             hs: () => this._hsTable(iso),
             duties: () => this._importDuties(iso, tot),
@@ -173,13 +174,10 @@ export const Panel = {
         const unit = units.find(u => u.iso === iso || u.members?.includes(iso));
         const rank = rankOf(units.map(u => u.tariff), unit?.tariff);
         return `<section class="profile-summary profile-tariff-figure">
-            <h3>MFN tariff</h3>
-            <div class="profile-figure-row">
-                <div><div class="profile-figure-value">${mfn ? fmtPct(mfn.value) : '—'}</div>
-                <div class="profile-rank-caption">${mfn ? `World median ${fmtPct(TARIFF_SCALE.median)} · ${mfn.year} rate` : 'No tariff data for the selected goods'}</div></div>
-                ${rank ? `<div class="profile-figure-rank"><strong>${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)}</strong>
-                    <span>Highest worldwide<br>of ${rank.total} · EU counted once</span></div>` : ''}
-            </div>
+            <div class="profile-tariff-heading"><h3>MFN tariff</h3>${mfn ? `<span>${mfn.year} rate</span>` : ''}</div>
+            <div class="profile-figure-value">${mfn ? fmtPct(mfn.value) : '—'}</div>
+            ${rank ? `<p class="profile-figure-rank" title="EU counted once"><strong>${rank.tied ? 'Tied ' : ''}${ordinal(rank.position)} highest</strong> of ${rank.total} worldwide</p>` : ''}
+            ${!mfn ? '<p class="profile-figure-rank">No tariff data for the selected goods</p>' : ''}
         </section>`;
     },
 
@@ -249,20 +247,21 @@ export const Panel = {
         </div>`;
     },
 
-    _tradeBlock(iso, tot) {
-        if (!tot) return '';
-        // How much of the latest year's imports is known only from the exporters' reports (the economy did not report them)
-        const mir = STATE.year === CONFIG.defaultYear ? STATE.countries[iso]?.mirror : null;
-        const note = mir >= 0.1 && tot.imp
-            ? `<div class="si-caveat">${mir >= 0.995 ? 'All' : `${Math.round(mir * 100)}%`} of these imports are known only from the exporters' reports
-                (mirror data, valued FOB): ${STATE.countries[iso]?.name || iso} has not reported ${mir >= 0.995 ? 'them' : 'all of them'} to UN Comtrade for ${STATE.year}.</div>` : '';
-        return this._summary(`Trade in ${STATE.year}`, [
-            { cls: 'imports', value: fmtUSD(tot.imp), label: 'Imports' },
-            { cls: 'exports', value: fmtUSD(tot.exp), label: 'Exports' },
-        ], note);
+    _tradeCards(tot, mirror) {
+        return `<div class="profile-trade-cards">
+            <section class="profile-summary profile-trade-card imports">
+                <h3>Imports</h3>
+                <div class="profile-figure-value">${tot ? fmtUSD(tot.imp) : '—'}</div>
+                ${mirror >= 0.1 ? '<span class="profile-trade-note">Includes mirror data</span>' : ''}
+            </section>
+            <section class="profile-summary profile-trade-card exports">
+                <h3>Exports</h3>
+                <div class="profile-figure-value">${tot ? fmtUSD(tot.exp) : '—'}</div>
+            </section>
+        </div>`;
     },
 
-    _trend(iso, idx) {
+    _trend(iso, idx, mirror) {
         const years = CONFIG.years;
         const series = Data.trendOf(iso, idx);
         if (!series) {
@@ -276,6 +275,9 @@ export const Panel = {
         const area = (key) => d3.area().curve(d3.curveMonotoneX).x(s => x(s.y)).y0(bottom).y1(s => y(s[key]))(series);
         const cur = series.find(s => s.y === STATE.year);
         const labels = years.filter((_, i) => i % 5 === 0 || i === years.length - 1);
+        const note = mirror >= 0.1
+            ? `<div class="si-caveat">${mirror >= 0.995 ? 'All' : `${Math.round(mirror * 100)}%`} of these imports are known only from the exporters' reports
+                (mirror data, valued FOB): ${Data.name(iso)} has not reported ${mirror >= 0.995 ? 'them' : 'all of them'} to UN Comtrade for ${STATE.year}.</div>` : '';
         return `<div class="si-section si-trend-section">
             <div class="si-label">Imports &amp; exports ${years[0]}–${years[years.length - 1]}</div>
             <div class="si-trend-legend">
@@ -304,6 +306,7 @@ export const Panel = {
                 <path class="trend-marker trend-exports" transform="translate(${x(cur.y)} ${y(cur.exp)})" d="M0,-3.5 3.5,0 0,3.5 -3.5,0Z"/>` : ''}
                 ${labels.map(year => `<text x="${x(year)}" y="${H - 7}" text-anchor="middle"${year === cur?.y ? ' class="trend-current-year"' : ''}>${year}</text>`).join('')}
             </svg>
+            ${note}
         </div>`;
     },
 

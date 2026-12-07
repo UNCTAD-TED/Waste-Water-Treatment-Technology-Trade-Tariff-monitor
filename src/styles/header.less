@@ -70,6 +70,13 @@
       border-color: #6ca7cb;
     }
   }
+  #story-btn {
+    background: #9ed5be;
+    border-color: #86bca6;
+    color: #123b34;
+    &:hover { background: #b1dfcd; border-color: #66a58c; }
+    &:focus-visible { outline-color: #256550; }
+  }
 
   .masthead-icon {
     width: 15px;
@@ -109,7 +116,7 @@
     min-width: 0;
     flex: 1;
     h3 {
-      font: 800 20px/1.2 @font-family;
+      font: 600 19px/1.2 @font-family;
       letter-spacing: -0.012em;
       color: #000;
       margin: 0;
@@ -170,13 +177,13 @@
     padding-inline-start: 16px;
   }
   .header-text h3 {
-    font: 650 24px/1.04 @font-heading;
+    font: 650 23px/1.08 @font-heading;
     letter-spacing: -0.016em;
     color: @unblue-dark;
     > span { display: block; }
     .header-subtitle {
       margin-top: 5px;
-      font: 600 16px/1.1 @font-heading;
+      font: 600 15px/1.1 @font-heading;
       letter-spacing: 0;
       color: #1b597d;
     }
@@ -218,7 +225,7 @@
 }
 .export-menu-hdr {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 8px 5px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: @unblue-dark;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: @unblue-dark;
 }
 .export-scope { font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: @unblue-dark; text-align: right; }
 .export-opt {

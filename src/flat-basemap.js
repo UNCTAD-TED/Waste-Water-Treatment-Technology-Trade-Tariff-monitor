@@ -5,7 +5,7 @@ export const MAP_SEA = '#f0f6fb';
 
 // Draw the UN map as vectors, using the land and boundary layers shared with the SHC monitor.
 export class FlatBasemap {
-    constructor(container, { features, borders, projection, dots, tileOffsets }) {
+    constructor(container, { features, borders, projection, dots }) {
         const path = geoPath(projection).digits(5);
         this.svg = select(container).insert('svg', ':first-child')
             .attr('class', 'map3d-basemap').attr('aria-hidden', 'true');
@@ -18,7 +18,7 @@ export class FlatBasemap {
         this.specialHatch = this.hatch.clone(true).attr('id', 'map-special-area');
         this.specialHatch.select('rect').remove();
         this.specialHatch.select('path').attr('stroke-opacity', 0.7);
-        const world = defs.append('g').attr('id', 'map-world-vector');
+        const world = this.svg.append('g').attr('class', 'map-world');
         world.append('path').attr('d', path(geoGraticule10())).attr('fill', 'none')
             .attr('stroke', '#e0e5ea').attr('stroke-opacity', 0.72).attr('stroke-width', 0.5)
             .attr('vector-effect', 'non-scaling-stroke');
@@ -42,8 +42,6 @@ export class FlatBasemap {
         this.markers = markers.selectAll('circle').data(dots).join('circle')
             .attr('data-iso', d => d.iso).attr('cx', d => d.point[0]).attr('cy', d => d.point[1])
             .attr('stroke', '#fff').attr('stroke-width', 1.1).attr('vector-effect', 'non-scaling-stroke');
-        this.svg.selectAll('use').data(tileOffsets).join('use')
-            .attr('href', '#map-world-vector').attr('x', x => x);
     }
 
     draw(fillOf, dotColor) {

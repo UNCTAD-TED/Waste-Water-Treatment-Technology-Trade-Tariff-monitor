@@ -192,7 +192,7 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
                     </button>
                 </div>
-                <div id="view-hint">Drag sideways to wrap &middot; scroll to zoom</div>
+                <div id="view-hint">Scroll to zoom &middot; drag to pan</div>
                 <div id="tooltip" role="tooltip"></div>
             </div>
 
@@ -212,14 +212,18 @@
         <!-- Profile (right): the world or region in scope, or the selected economy -->
         <aside id="insight-panel" aria-live="polite" aria-label="Profile">
             <div class="panel-header">
-                <div class="panel-title-group">
-                    <div class="panel-country-name-row"><div id="panel-country-name">—</div></div>
-                    <div id="panel-country-meta">—</div>
+                <div class="panel-country-name-row">
+                    <h2 id="panel-country-name">—</h2>
+                    <button id="panel-close-btn" class="btn-close" type="button" title="Back to the world (Esc)" aria-label="Close the economy">
+                        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
-                <button id="panel-export-btn" class="btn-line" type="button" title="Download this economy's data (CSV)">CSV</button>
-                <button id="panel-close-btn" class="btn-close" type="button" title="Back to the world (Esc)" aria-label="Close the economy">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+                <div class="panel-country-meta-row">
+                    <div id="panel-country-meta">—</div>
+                    <button id="panel-export-btn" class="btn-line" type="button" title="Download this economy’s data (CSV)" aria-label="Download country data (CSV)">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+                    </button>
+                </div>
             </div>
             <div id="panel-body"></div>
         </aside>

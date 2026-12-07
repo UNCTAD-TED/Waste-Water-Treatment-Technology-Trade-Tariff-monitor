@@ -51,7 +51,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
   .st-top-go {
     color: #fff;
     background: @unblue-dark;
-    font-weight: 700;
+    font-weight: 600;
     &:hover { color: #fff; background: @unblue-text; border-color: transparent; }
   }
 }
@@ -90,11 +90,11 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 .st-hero .st-text, .st-end .st-text { width: ~"min(640px, 50vw)"; }
 
 // The occasion, above the eyebrow: navy words after a short UN-blue rule (no box, no pill)
-.st-event { display: flex; align-items: center; gap: 10px; font-size: 13px !important; font-weight: 700; color: @unblue-dark !important; margin: 0 0 10px !important;
+.st-event { display: flex; align-items: center; gap: 10px; font-size: 13px !important; font-weight: 600; color: @unblue-dark !important; margin: 0 0 10px !important;
   &::before { content: ''; width: 22px; height: 3px; background: @unblue; flex: none; } }
-.st-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: @unblue-dark; margin: 0 0 14px; }
-.st-text h1 { font: 800 49px/1.06 @font-heading; letter-spacing: -0.02em; color: @ungrey-dark; margin: 0 0 18px; }
-.st-text h2 { font: 700 34px/1.14 @font-heading; letter-spacing: -0.018em; color: @unblue-dark; margin: 0 0 14px; }
+.st-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: @unblue-dark; margin: 0 0 14px; }
+.st-text h1 { font: 600 44px/1.06 @font-heading; letter-spacing: -0.02em; color: @ungrey-dark; margin: 0 0 18px; }
+.st-text h2 { font: 600 30px/1.14 @font-heading; letter-spacing: -0.018em; color: @unblue-dark; margin: 0 0 14px; }
 .st-text p { font-size: 16px; line-height: 1.55; color: @ungrey-dark; margin: 0 0 14px; }
 .st-lead { font-size: 17.5px !important; max-width: 34em; }
 .st-text b { color: #000; }
@@ -102,7 +102,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
   b { color: @unblue-dark; } }
 .st-foot { font-size: 13px !important; color: @ungrey-text !important; }
 // Why it matters: one line under the headline, for the reader who will act on it
-.st-text .st-why { font-size: 17px; line-height: 1.45; font-weight: 700; color: @unblue-dark; margin: -2px 0 16px; max-width: 30em; }
+.st-text .st-why { font-size: 17px; line-height: 1.45; font-weight: 600; color: @unblue-dark; margin: -2px 0 16px; max-width: 30em; }
 .st-text .c-hi { color: @ink-hi; }
 .st-text .c-lo { color: @ink-lo; }
 .st-text .c-duty { color: @ink-duty; }
@@ -123,7 +123,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 // Three figures under the claim: large numerals, their words under them, set apart by space alone.
 // Each one opens the chapter that backs it ("Chapter 3 ↓", underlined on hover).
 .st-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin: 26px 0 30px; padding-top: 18px; border-top: 1px solid @ungrey-border;
-  b { display: block; font-size: 31px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: #000; white-space: nowrap; }
+  b { display: block; font-size: 27px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; color: #000; white-space: nowrap; }
   .st-num > span { display: block; font-size: 12.5px; line-height: 1.35; color: @ungrey-text; margin-top: 5px; }
   .st-num > .st-num-go { font-weight: 600; color: @unblue-text; } }
 .st-num { display: flex; flex-direction: column; align-items: stretch; align-self: stretch; height: 100%; text-align: left; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; font: inherit; color: inherit;
@@ -132,12 +132,12 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
   &:focus-visible { outline: 2px solid @unblue; outline-offset: 4px; } }
 
 .st-cta { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 8px; }
-.st-down { border: 0; background: none; padding: 0; cursor: pointer; font: 700 15px/1.2 @font-family; color: @unblue-dark;
+.st-down { border: 0; background: none; padding: 0; cursor: pointer; font: 600 15px/1.2 @font-family; color: @unblue-dark;
   span { display: inline-block; margin-left: 6px; animation: st-nudge 1.8s ease-in-out infinite; }
   &:hover { color: @unblue-text; } }
 @keyframes st-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 // The way in: one solid pill, as on UNCTAD's report pages
-.st-btn { border: 0; background: @unblue-text; color: #fff; border-radius: 99px; padding: 13px 24px; font: 700 15px/1 @font-family; cursor: pointer;
+.st-btn { border: 0; background: @unblue-text; color: #fff; border-radius: 99px; padding: 13px 24px; font: 600 15px/1 @font-family; cursor: pointer;
   display: inline-flex; align-items: center; gap: 10px; transition: background 0.15s;
   span { display: inline-block; transition: transform 0.2s; }
   &:hover { background: @unblue-dark; span { transform: translateX(4px); } }
@@ -154,7 +154,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
   .sc-d { stroke: #fff; stroke-width: 0.8; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.2);
     transition: opacity 0.35s ease, transform 0.35s ease; }
   .sc-q { fill: none; stroke: @ungrey-dark; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0; transition: opacity 0.5s ease 1.1s; }
-  .sc-q-l { font-size: 12px; font-weight: 800; fill: @ungrey-dark; opacity: 0; transition: opacity 0.5s ease 1.2s; paint-order: stroke; stroke: #fff; stroke-width: 3px; } }
+  .sc-q-l { font-size: 12px; font-weight: 600; fill: @ungrey-dark; opacity: 0; transition: opacity 0.5s ease 1.2s; paint-order: stroke; stroke: #fff; stroke-width: 3px; } }
 .st-step.on .st-scatter {
   .sc-d { opacity: 0.4; transform: none; transition-delay: calc(var(--i) * 6ms); }
   .sc-d.hh { opacity: 1; stroke: @ungrey-dark; stroke-width: 1; }
@@ -181,7 +181,7 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 
 .st-stairs .sb-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; align-items: end; height: 150px; max-width: 230px; }
 .sb { display: flex; flex-direction: column; align-items: stretch; height: 100%; justify-content: flex-end; }
-.sb-v { font-size: 15px; font-weight: 800; text-align: center; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.sb-v { font-size: 15px; font-weight: 600; text-align: center; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
 .sb-bar { flex: 1; display: flex; align-items: flex-end; border-bottom: 1px solid @ungrey-dark;
   i { display: block; width: 100%; transform: scaleY(0); transform-origin: bottom; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); } }
 .sb-l { font-size: 11.5px; color: @ungrey-text; text-align: center; margin-top: 5px; min-height: 1.3em; line-height: 1.25; }
@@ -191,13 +191,13 @@ body[data-chapter="claim"] .st-veil, body[data-chapter="end"] .st-veil {
 // Rows of bars (imports per person, spare parts, duties on every $100): label · bar · value, one scale per chart
 .st-ladder .ld { display: grid; grid-template-columns: minmax(0, 1fr) 140px 64px; gap: 10px; align-items: center; padding: 5px 0; max-width: 440px; }
 .ld-l { font-size: 13.5px; color: @ungrey-text; }
-.ld.on .ld-l { color: #000; font-weight: 700; }
+.ld.on .ld-l { color: #000; font-weight: 600; }
 .ld-b { height: 10px; display: flex; align-items: center;
   i { display: block; height: 100%; min-width: 2px; transform: scaleX(0); transform-origin: left; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); } }
-.ld-v { font-size: 15px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: #000; }
+.ld-v { font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: #000; }
 .st-step.on .ld-b i { transform: scaleX(1); }
 // a group's heading above its rows (spare parts: where access is least / best)
-.ld-h { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: @ungrey-dark; margin: 10px 0 1px; max-width: 440px;
+.ld-h { font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: @ungrey-dark; margin: 10px 0 1px; max-width: 440px;
   &:first-child { margin-top: 0; } }
 .st-pm .ld { padding: 3px 0; }
 

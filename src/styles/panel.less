@@ -8,16 +8,15 @@
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 4px 0 10px; }
 .fact {
   border-top: 1px solid @ungrey-border; padding: 6px 0 8px; min-width: 0;
-  .v { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; color: @ungrey-dark; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .v { font-size: 17px; font-weight: 500; line-height: 1.2; color: @ungrey-dark; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .l { font-size: 11.5px; color: @ungrey-text; line-height: 1.3; margin-top: 2px; }
   .s { font-size: 11px; color: @ungrey; line-height: 1.3; margin-top: 1px; }
-  .na { font-size: 13px; font-weight: 600; color: @ungrey-text; letter-spacing: 0; }
+  .na { font-size: 12px; font-weight: 500; color: @ungrey-text; letter-spacing: 0; }
   &.need .v { color: @ink-need; }
   &.hi .v { color: @ink-hi; }
   &.lo .v { color: @ink-lo; }
   &.duty .v { color: @ink-duty; }
   &.imports .v { color: @profile-import; }
-  &.exports .v { color: @profile-export; }
 }
 
 .profile-summary {
@@ -34,7 +33,7 @@
   .fact-wide {
     grid-column: 1 / -1;
     padding-bottom: 0;
-    .v { font-size: 23px; }
+    .v { font-size: 19px; }
     .s { margin-top: 4px; }
   }
 }
@@ -42,49 +41,56 @@
 .profile-tariff-figure {
   background: #fff8f8;
   border-color: #e9c9ce;
-  border-top: 2px solid #c06472;
 }
-.profile-figure-row {
+.profile-trade-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.profile-trade-card {
+  margin: 0;
+  &.imports .profile-figure-value { color: @profile-import; }
+  &.exports .profile-figure-value { color: @profile-export; }
+}
+.profile-tariff-heading {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 6px 12px;
+  gap: 0 8px;
+  span { color: @ungrey-text; font-size: 11px; }
 }
 .profile-figure-value {
   color: @ink-hi;
-  font: 700 28px/1.05 @font-heading;
+  font: 500 19px/1.15 @font-family;
   font-variant-numeric: tabular-nums;
 }
-.profile-rank-caption { margin-top: 4px; color: @ungrey-text; font-size: 11px; line-height: 1.4; }
-.profile-figure-rank {
-  display: grid;
-  margin-left: auto;
-  gap: 2px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  strong { color: @unblue-dark; font: 700 20px/1.05 @font-heading; }
-  span { color: @ungrey-text; font-size: 10.5px; line-height: 1.25; }
+.profile-figure-rank, .profile-trade-note {
+  display: block;
+  margin: 4px 0 0;
+  color: @ungrey-text;
+  font-size: 11px;
+  line-height: 1.35;
+  strong { color: @unblue-dark; font-weight: 500; }
 }
 
 .profile-shortcuts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 2px;
+  border-block: 1px solid @ungrey-border;
   scroll-margin-top: 8px;
 }
 .profile-shortcut {
   --shortcut-accent: @profile-import;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 6px;
+  grid-template-columns: 20px minmax(0, 1fr) 6px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding: 8px;
-  border: 1px solid @ungrey-border;
-  border-radius: 7px;
-  background: #fff;
+  padding: 6px 8px 6px 4px;
+  border: 0;
+  border-bottom: 1px solid @rule-soft;
+  background: transparent;
   color: @unblue-dark;
   font: inherit;
   text-align: left;
@@ -94,21 +100,20 @@
   &[data-profile-section='hs'] { --shortcut-accent: @profile-export; }
   &[data-profile-section='duties'] { --shortcut-accent: @ink-duty; }
   &[data-profile-section='water'] { --shortcut-accent: @ink-need; }
-  &:last-child { grid-column: 1 / -1; }
+  &:last-child { border-bottom: 0; }
   &:hover, &[aria-expanded='true'] {
-    border-color: color-mix(in srgb, var(--shortcut-accent) 48%, #fff);
     background: color-mix(in srgb, var(--shortcut-accent) 6%, #fff);
   }
   &:focus-visible { outline: 2px solid @unblue; outline-offset: 2px; }
   &[aria-expanded='true'] .profile-shortcut-chevron { transform: rotate(225deg); }
 }
-.profile-shortcut-label { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.profile-shortcut-label { display: block; font-size: 12px; font-weight: 500; line-height: 1.2; }
 .profile-shortcut-hint { display: block; margin-top: 2px; color: @ungrey-text; font-size: 10.5px; line-height: 1.2; }
 .profile-shortcut-icon {
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  padding: 3.5px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
   border-radius: 5px;
   background: color-mix(in srgb, var(--shortcut-accent) 9%, #fff);
   color: var(--shortcut-accent);
@@ -186,13 +191,13 @@
 .profile-comparison-note { font-size: 10.5px; }
 
 .si-flag {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: @ungrey-dark;
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: @ungrey-dark;
   &::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: @ink-hi; }
   &.si-flag-soft::before { background: @ink-need; }
 }
 
 .si-section { margin-bottom: 16px; }
-.si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 700; color: @ungrey-dark; }
+.si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 600; color: @ungrey-dark; }
 .si-loading { font-size: 12px; color: @ungrey-text; }
 .si-trend-section {
   padding: 9px 9px 0;
@@ -217,7 +222,7 @@
 }
 .si-trend-year {
   margin-left: auto; padding: 1px 5px; border-radius: 4px;
-  background: #eaf0fc; color: #334e76; font-weight: 700;
+  background: #eaf0fc; color: #334e76; font-weight: 600;
 }
 .si-trend {
   display: block; overflow: visible;
@@ -228,7 +233,7 @@
   .trend-marker { fill: #fff; stroke: currentColor; stroke-width: 1.8; }
   stop { stop-color: currentColor; }
   text { fill: #51627a; font-size: 10.5px; }
-  .trend-current-year { fill: #334e76; font-weight: 700; }
+  .trend-current-year { fill: #334e76; font-weight: 600; }
 }
 .si-foot { padding-top: 10px; margin-top: 8px; border-top: 1px solid @rule-soft; font-size: 11px; line-height: 1.45; color: @ungrey-text; }
 .si-note { margin-top: 4px; font-size: 11px; line-height: 1.4; color: @ungrey-text; }
@@ -238,7 +243,7 @@
 // MFN comparison and technology bars use the same ramp as the map.
 .gb-row {
   display: grid; grid-template-columns: minmax(0, 132px) 1fr; gap: 8px; align-items: center; padding: 3px 0;
-  &.active .gb-name { color: @unblue-dark; font-weight: 700; }
+  &.active .gb-name { color: @unblue-dark; font-weight: 600; }
   .gb-name { font-size: 12.5px; color: @ungrey-dark; line-height: 1.2; }
   .gb-bars { display: flex; flex-direction: column; gap: 2px; }
   .gb-line { display: flex; align-items: center; gap: 5px; height: 11px; }
@@ -272,7 +277,7 @@
 }
 .hs-table {
   width: 100%; border-collapse: collapse; font-size: 11.5px;
-  th { position: sticky; top: 0; background: #fff; box-shadow: inset 0 -1px 0 @ungrey-dark; font-size: 11px; font-weight: 700; color: @ungrey-dark; padding: 5px 4px; text-align: left; }
+  th { position: sticky; top: 0; background: #fff; box-shadow: inset 0 -1px 0 @ungrey-dark; font-size: 11px; font-weight: 600; color: @ungrey-dark; padding: 5px 4px; text-align: left; }
   td { padding: 4px; border-bottom: 1px solid @rule-soft; vertical-align: top; }
   .ar { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .hs-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: @ungrey-text; font-size: 11px; line-height: 1.25; max-width: 118px; }   // full text in the cell tooltip
