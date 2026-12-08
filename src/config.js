@@ -55,6 +55,9 @@ export const CONFIG = {
     // the world's level) and the words of their key. `basis` says what the measure rests on.
     flowMaps: {
         hhi: { label: 'Supplier concentration', short: 'concentration' },
+        faced: { label: 'Duties its exports face', short: 'per $100 exported', bands: [1.5, 3, 5],
+            colors: ['#f6e3dc', '#f2b4a2', '#e0644e', '#9b1f2e'], labels: ['Under $1.50 per $100', '$1.50 to $3', '$3 to $5', '$5 or more'],
+            basis: 'estimated MFN duties in its markets' },
         intensity: { label: 'Imports per $1,000 of GDP', short: 'per $1,000 of GDP', exp: true, bands: [1.5, 3, 6],
             colors: ['#e5f0ed', '#b0d5cb', '#69ab9a', '#2a7968'], labels: ['Under $1.50', '$1.50 to $3', '$3 to $6', '$6 or more'],
             basis: 'World Bank GDP (current US$)' },

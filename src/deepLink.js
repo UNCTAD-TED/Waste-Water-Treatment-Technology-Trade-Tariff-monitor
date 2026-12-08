@@ -29,7 +29,7 @@ export const DeepLink = {
         else if (LENSES.includes(l.lens)) STATE.lens = l.lens;
         if (TABS.includes(l.tab)) STATE.tab = l.tab;
         if (l.into === 'all' || l.into === 'high') STATE.flowInto = l.into;
-        if (['intensity', 'special', 'potential'].includes(l.flowMap)) STATE.flowMap = l.flowMap;
+        if (['faced', 'intensity', 'special', 'potential'].includes(l.flowMap)) STATE.flowMap = l.flowMap;
         if (l.dir === 'exp' || l.dir === 'imp') STATE.focusDir = l.dir;
         if (l.raceWho === 'buyers' || l.raceWho === 'suppliers') STATE.raceWho = l.raceWho;
         if (l.raceOf === 'all' || l.raceOf === 'high') STATE.raceOf = l.raceOf;

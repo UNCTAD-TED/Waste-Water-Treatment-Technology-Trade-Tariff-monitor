@@ -469,6 +469,28 @@ def main():
         'median_hhi': round(med(mine), 4), 'median_hhi_all': round(med(allh), 4),
     }
 
+    # Market access (must match src/data.js Data.faced): estimated MFN duties on each exporter's 2024 sales of all the goods,
+    # per $100 exported, over its markets with tariff data (intra-EU duty-free); exporters selling under HHI_MIN_IMPORTS left out
+    mfn_rates = {}
+    for iso, rec in tariffs.items():
+        if 'MFN' in rec:
+            av = [x for x in rec['MFN']['r'] if x is not None]
+            if av:
+                m = sum(av) / len(av)
+                mfn_rates[iso] = [x if x is not None else m for x in rec['MFN']['r']]
+    fx = {}
+    for e, i, vals in flows24:
+        if i not in mfn_rates or sum(vals) <= 0:
+            continue
+        d = 0.0 if (e in eu_members and i in eu_members) else sum(v * r / 100 for v, r in zip(vals, mfn_rates[i]))
+        r = fx.setdefault(e, [0.0, 0.0])
+        r[0] += sum(vals)
+        r[1] += d
+    faced = {e: d / v * 100 for e, (v, d) in fx.items() if v >= HHI_MIN_IMPORTS}
+    fv = sorted(faced.values())
+    report['faced_2024'] = {'exporters': len(faced), 'median': round((fv[len(fv) // 2] + fv[(len(fv) - 1) // 2]) / 2, 4),
+                            'sample': {k: round(faced[k], 4) for k in ('CHN', 'DEU', 'USA', 'IND', 'KEN', 'ZAF') if k in faced}}
+
     report['download'] = write_download(countries, tariffs, water, trend, duty_mfn)
     with open(os.path.join(HERE, 'validation.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)

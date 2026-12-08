@@ -300,6 +300,18 @@
     "median_hhi": 0.2411,
     "median_hhi_all": 0.1668
   },
+  "faced_2024": {
+    "exporters": 136,
+    "median": 2.3971,
+    "sample": {
+      "CHN": 3.6156,
+      "DEU": 1.8038,
+      "USA": 2.6409,
+      "IND": 3.5,
+      "KEN": 6.2315,
+      "ZAF": 5.4683
+    }
+  },
   "download": {
     "release": "1.0 (November 2026)",
     "economies": 243,

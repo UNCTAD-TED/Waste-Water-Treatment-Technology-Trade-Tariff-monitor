@@ -114,6 +114,13 @@ const method = await S(() => window.__METHODOLOGY || document.getElementById('me
 ok(Object.entries(econ.gravity.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.se[k]})`)) && method.includes(`pseudo-R² ${econ.gravity.pseudo_r2}`),
     'methodology: the gravity model estimates = scripts/validation_economics.json');
 ok(Object.entries(econ.gravity.panel.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.panel.se[k]})`)), 'methodology: the panel estimates = scripts/validation_economics.json');
+// market access: the duties an exporter's sales face, per $100 = the pipeline's (2024, all goods)
+await page.selectOption('#flow-map', 'faced'); await page.waitForTimeout(900);
+const fc = await S(() => { const v = window.__STATE.flowMapValues, e = Object.values(v).map(x => x.v).sort((a, b) => a - b);
+    return { n: e.length, median: (e[e.length >> 1] + e[(e.length - 1) >> 1]) / 2, sample: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.v])) }; });
+ok(page.url().includes('fm=faced') && fc.n === validation.faced_2024.exporters && Math.abs(fc.median - validation.faced_2024.median) < 1e-3
+    && Object.entries(validation.faced_2024.sample).every(([iso, x]) => Math.abs(fc.sample[iso] - x) < 1e-3),
+    `Trade flows map, duties exports face: ${fc.n} exporters, median $${fc.median.toFixed(2)} per $100 = the pipeline's`);
 await page.selectOption('#flow-map', 'hhi'); await page.waitForTimeout(700);
 ok(!page.url().includes('fm='), 'Trade flows map: back to supplier concentration (the default, not in the link)');
 ok(hhi.ground === 'hhi' && hhi.n === vh.economies && Math.abs(hhi.median - vh.median) < 1e-4 && hhi.bands.join() === vh.bands.join()

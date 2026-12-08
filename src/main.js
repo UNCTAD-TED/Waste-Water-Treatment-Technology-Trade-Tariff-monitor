@@ -491,7 +491,7 @@ const App = {
         }
         if (flowGround) {
             if (!flows && STATE.tab !== 'map') { await Data.loadYear(STATE.year); Data.buildFlows(); }
-            if (STATE.flowMap !== 'hhi') await Data.loadEconomics();
+            if (CONFIG.flowMaps[STATE.flowMap]?.exp) await Data.loadEconomics();
             STATE.hhi = Data.hhi();
             STATE.flowMapValues = Data.flowMapValues();
             Map3D.setGroundMode('hhi', true);
@@ -592,6 +592,7 @@ const App = {
             `<option value="${k}"${k === m ? ' selected' : ''}>${f.label}</option>`).join('')}</select>`;
         const what = {
             hhi: `Herfindahl–Hirschman index of each economy's suppliers of ${goods}, ${STATE.year}`,
+            faced: `Estimated MFN duties on its exports of ${goods} in its markets, per $100 exported, ${STATE.year}; an upper bound (regional agreements not counted)`,
             intensity: `Imports of ${goods} per $1,000 of GDP, ${STATE.year}`,
             special: `Their share of all merchandise imports ÷ the world's share, ${STATE.year}`,
             potential: 'Imports of the 16 goods in 2024 ÷ a gravity model\'s prediction',
@@ -600,7 +601,8 @@ const App = {
             : m === 'intensity' ? '' : '';
         const key = fm.colors.map((c, i) => `<span class="lg-hhi"${m === 'hhi' ? ` title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers"` : ''}>
             <span class="lg-swatch" style="background:${c}"></span>${fm.labels[i]}</span>`).join('');
-        const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'potential' ? 'Not in the model' : 'No data';
+        const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'faced' ? `Exports under $${H.minImports / 1e6}M or none`
+            : m === 'potential' ? 'Not in the model' : 'No data';
         return `<div class="legend-section lg-hhi-section">
             <div class="lg-h">Map: ${menu}${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</div>
             <div class="lg-hint">${what}.${ref}</div>
@@ -672,11 +674,12 @@ const App = {
     _flowMapRows(iso) {
         const x = STATE.flowMapValues?.[iso], m = STATE.flowMap, f = CONFIG.flowMaps[m];
         if (!x) return `<div class="tt-row"><span>${f.label}</span><b>no data</b></div>`;
-        const val = m === 'intensity' ? `$${x.v.toFixed(2)}` : `${x.v.toFixed(2)}×`;
-        const sub = m === 'intensity' ? `${fmtUSD(x.imp)} of imports, GDP ${fmtUSD(x.gdp)} (${x.gdpYear})`
+        const val = m === 'intensity' || m === 'faced' ? `$${x.v.toFixed(2)}` : `${x.v.toFixed(2)}×`;
+        const sub = m === 'faced' ? `${fmtUSD(x.duty)} of estimated duties on ${fmtUSD(x.exp)} of exports; largest market ${Data.name(x.top)}`
+            : m === 'intensity' ? `${fmtUSD(x.imp)} of imports, GDP ${fmtUSD(x.gdp)} (${x.gdpYear})`
             : m === 'special' ? `${(x.share * 100).toFixed(2)}% of its ${fmtUSD(x.tot)} of merchandise imports (${x.totYear})`
             : `${fmtUSD(x.actual)} imported in 2024 against ${fmtUSD(x.predicted)} predicted`;
-        return `<div class="tt-row"><span>${f.label}</span><b>${val}</b></div><div class="tt-sub">${sub} · experimental</div>`;
+        return `<div class="tt-row"><span>${f.label}${m === 'faced' ? ' (per $100)' : ''}</span><b>${val}</b></div><div class="tt-sub">${sub}${f.exp ? ' · experimental' : ''}</div>`;
     },
 
     onMapClick(hit) {

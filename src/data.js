@@ -550,9 +550,28 @@ export const Data = {
         for (const [iso, [a, p]] of Object.entries(fit)) if (p > 0) out[iso] = { v: a / p, actual: a, predicted: p };
         return out;
     },
+    // Market access: the estimated MFN duties an exporter's sales of the goods face in its markets, per $100 exported (its
+    // markets with tariff data; intra-EU trade duty-free), and its largest market. Exporters selling under CONFIG.hhi.minImports
+    // are left out. Must match scripts/process_wwt.py (faced_2024).
+    faced() {
+        if (this._facedKey === STATE.allFlows) return this._faced;
+        const by = {};
+        for (const f of STATE.allFlows) {
+            if (f.duty == null) continue;
+            const r = (by[f.exporter] ||= { v: 0, duty: 0, top: null, topV: 0 });
+            r.v += f.value; r.duty += f.duty;
+            if (f.value > r.topV) { r.top = f.importer; r.topV = f.value; }
+        }
+        const out = {};
+        for (const [iso, r] of Object.entries(by)) if (r.v >= CONFIG.hhi.minImports) out[iso] = { v: r.duty / r.v * 100, exp: r.v, duty: r.duty, top: r.top };
+        this._facedKey = STATE.allFlows;
+        return (this._faced = out);
+    },
+
     // What the Trade flows land shows: { iso: { v, … } } for STATE.flowMap
     flowMapValues() {
         const m = STATE.flowMap;
+        if (m === 'faced') return this.faced();
         if (m === 'intensity') return this.intensity();
         if (m === 'special') return this.specialisation();
         if (m === 'potential') return this.potential();

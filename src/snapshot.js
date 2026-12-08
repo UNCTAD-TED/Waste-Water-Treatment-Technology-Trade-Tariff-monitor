@@ -186,7 +186,7 @@ export async function downloadMapPNG(opts = {}) {
     }
     if (Map3D.groundMode === 'hhi') {           // Trade flows: supplier concentration or an experimental measure, its bands
         const m = STATE.flowMap, fm = m === 'hhi' ? { ...CONFIG.hhi, ...CONFIG.flowMaps.hhi } : CONFIG.flowMaps[m];
-        label(m === 'hhi' ? 'Supplier concentration (HHI)' : `${fm.label} (experimental)`);
+        label(m === 'hhi' ? 'Supplier concentration (HHI)' : fm.exp ? `${fm.label} (experimental)` : `${fm.label}, per $100 exported`);
         fm.colors.forEach((col, i) => { sw(col, 12); x += 2; txt(fm.labels[i]); });
         sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt(m === 'hhi' ? 'imports under $1M' : 'no data'); x += 14;
     }
