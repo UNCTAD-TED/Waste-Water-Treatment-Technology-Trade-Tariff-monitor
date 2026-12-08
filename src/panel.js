@@ -97,7 +97,12 @@ export const Panel = {
     render(iso) {
         const body = $('panel-body');
         const activeShortcut = document.activeElement?.dataset.profileSection;
-        if (this.iso !== iso) { this.section = iso ? 'trend' : null; body.scrollTop = 0; }
+        // a new economy opens on its trade trend, or on Trade Access when it was picked from an economics view
+        if (this.iso !== iso) {
+            const access = iso && (STATE.tab === 'compare' ? STATE.compareChart === 'gravity' : STATE.lens === 'flows' && STATE.flowMap !== 'hhi');
+            this.section = iso ? (access ? 'access' : 'trend') : null;
+            body.scrollTop = 0;
+        }
         this.iso = iso;
         $('insight-panel').classList.toggle('scope', !iso);
         const close = $('panel-close-btn');
