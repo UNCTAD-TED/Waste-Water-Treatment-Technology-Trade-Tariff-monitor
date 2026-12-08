@@ -378,6 +378,14 @@ await tab('compare');
         'Compare: every bubble has a region (Sao Tome and Principe in Africa, Tonga in Oceania), none grey');
     await page.click('#color-group [data-color="tariff"]'); await page.waitForTimeout(300);
     ok(!page.url().includes('cb=') && /MFN tariff/.test(await page.textContent('#cmp-colors')) && /median tariff 4\.0%/.test(await page.textContent('#cmp-svg')), 'Compare: back to the tariff colours');
+    // the second chart (experimental): imports against the gravity model, its headline = the pipeline's
+    await page.click('#cchart-group [data-cchart="gravity"]'); await page.waitForTimeout(1500);
+    const cg = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8')).compare_gravity;
+    const gh = await page.textContent('#cmp-head');
+    ok(page.url().includes('cc=gravity') && gh.startsWith(`${cg.under} of the ${cg.high_need} highest-need economies`) && gh.includes(fmtB(cg.under_actual)) && gh.includes(fmtB(cg.under_predicted))
+        && gh.includes(fmtB(cg.gain_without_mfn)) && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && !(await page.isVisible('#bubble-group')),
+        `Compare, imports × model: ${cg.under} of ${cg.high_need} highest-need economies below the prediction, ${fmtB(cg.gain_without_mfn)} more without MFN tariffs = the pipeline's`);
+    await page.click('#cchart-group [data-cchart="need"]'); await page.waitForTimeout(800);
     await page.click('#panel-close-btn'); await page.waitForTimeout(300);
 }
 

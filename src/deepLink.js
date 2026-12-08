@@ -11,7 +11,7 @@ export const DeepLink = {
         const g = (k) => h.get(k);
         return {
             year: +g('y') || null, product: g('p'), region: g('r'), focus: g('c'),
-            lens: g('l'), tab: g('t'), group: g('g'), flowMap: g('fm'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
+            lens: g('l'), tab: g('t'), group: g('g'), flowMap: g('fm'), compareChart: g('cc'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
             flowView: g('f'),      // links from before the lenses (Importers / Top 15 / Regions / All flows)
         };
     },
@@ -35,6 +35,7 @@ export const DeepLink = {
         if (l.raceOf === 'all' || l.raceOf === 'high') STATE.raceOf = l.raceOf;
         if (l.bubble === 'imports' || l.bubble === 'duty') STATE.bubble = l.bubble;
         if (['tariff', 'region', 'dev'].includes(l.colorBy)) STATE.colorBy = l.colorBy;
+        if (l.compareChart === 'gravity') STATE.compareChart = 'gravity';
     },
 
     write() {
@@ -53,6 +54,7 @@ export const DeepLink = {
         const bubbles = STATE.tab === 'compare';
         if (bubbles && STATE.bubble !== 'duty') p.set('b', STATE.bubble);
         if (bubbles && STATE.colorBy !== 'tariff') p.set('cb', STATE.colorBy);
+        if (bubbles && STATE.compareChart !== 'need') p.set('cc', STATE.compareChart);
         history.replaceState(null, '', `#${p.toString()}`);
     },
 };

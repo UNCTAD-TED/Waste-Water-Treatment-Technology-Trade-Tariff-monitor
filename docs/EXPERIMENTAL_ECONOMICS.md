@@ -12,6 +12,7 @@ section says it is loading).
 | same menu | **Imports per $1,000 of GDP** | How much equipment does it buy for the size of its economy? |
 | same menu | **Share of all imports, against the world** | Do these goods weigh more or less in its imports than in the world's? |
 | same menu | **Imports against a gravity model** | Does it buy less than its size, distance to suppliers and tariff predict? |
+| Compare › "Imports × model" | Actual against predicted imports (log–log, 45° line), area = people without safe water | Which highest-need economies buy less than predicted, and what would removing MFN tariffs add? (27 of 38; +$1.72B a year) |
 | Profile › Trade Access | The four measures, each against the median economy and the region | The economy's position in one place |
 | Profile › Trade Access | **Tariff simulator** (slider) | What might a lower MFN tariff do to imports and to duty revenue? |
 
@@ -58,7 +59,6 @@ re-exports. Discussion material, not a ranking.
 
 ## Ideas not built (yet)
 
-- A Compare view of actual against predicted imports (log–log, 45° line), labelled by group.
 - A group simulator: cut every LDC's MFN tariff to the median and add up the change in imports and duties.
 - Importer fixed effects with a time panel (2010–2024) for an elasticity estimated within economies.
 - Applied (AHS) rates in the model, once the user has validated them.

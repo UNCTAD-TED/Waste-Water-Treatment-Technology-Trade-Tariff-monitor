@@ -187,6 +187,7 @@ export const STATE = {
     raceWho: 'suppliers',    // Over time: 'suppliers' | 'buyers'
     raceOf: 'all',           // Trends: 'all' | 'high'
     bubble: 'duty',          // Compare: bubble size = 'duty' | 'imports'
+    compareChart: 'need',    // Compare: 'need' (need against tariff) | 'gravity' (imports against a gravity model, experimental)
     colorBy: 'tariff',       // Compare: bubble colour = 'tariff' | 'region' | 'dev'
 
     // loaded data

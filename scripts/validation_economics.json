@@ -76,5 +76,12 @@
       "NGA": 1.0036,
       "DEU": 1.4022
     }
+  },
+  "compare_gravity": {
+    "high_need": 38,
+    "under": 27,
+    "under_actual": 2483145189,
+    "under_predicted": 4555976178,
+    "gain_without_mfn": 1716652211
   }
 }

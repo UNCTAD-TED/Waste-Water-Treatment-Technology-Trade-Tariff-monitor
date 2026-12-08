@@ -128,13 +128,17 @@
                         </div>
                     </div>
                     <div class="tb-fld sub-fld" id="compare-opts">
+                        <div class="tb-seg" id="cchart-group" role="group" aria-label="Chart">
+                            <button class="cchart-btn btn-toggle" data-cchart="need" title="Need for safe water against MFN tariff">Need × tariff</button>
+                            <button class="cchart-btn btn-toggle" data-cchart="gravity" title="Actual imports against a gravity model's prediction (experimental)">Imports × model</button>
+                        </div>
                         <span class="tb-cap" aria-hidden="true">Colour</span>
                         <div class="tb-seg" id="color-group" role="group" aria-label="Bubble colour">
                             <button class="color-btn btn-toggle" data-color="tariff" title="Map tariff colours with green for exactly zero and peach to red for positive rates">Tariff</button>
                             <button class="color-btn btn-toggle" data-color="region" title="Each economy's region">Region</button>
                             <button class="color-btn btn-toggle" data-color="dev" title="Developed, developing or least developed">Development</button>
                         </div>
-                        <span class="tb-cap" aria-hidden="true">Size</span>
+                        <span class="tb-cap tb-size" aria-hidden="true">Size</span>
                         <div class="tb-seg" id="bubble-group" role="group" aria-label="Bubble size">
                             <button class="bubble-btn btn-toggle" data-bubble="duty" title="Estimated duties paid">Duties paid</button>
                             <button class="bubble-btn btn-toggle" data-bubble="imports" title="Value of imports">Imports</button>

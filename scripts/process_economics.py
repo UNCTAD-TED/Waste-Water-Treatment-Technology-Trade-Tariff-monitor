@@ -229,6 +229,22 @@ def main():
     report['specialisation_2024'] = {'economies': len(spec), 'median': round(med(spec), 4), 'world_share': round(world_share, 6),
                                      'sample': {k: round(spec[k], 4) for k in ('KEN', 'ETH', 'IND', 'BRA', 'NGA', 'DEU') if k in spec}}
 
+    # The Compare chart's headline (must match src/views/compare.js _renderGravity): the highest-need economies in the model (need
+    # at or above the upper quartile of all JMP estimates, the EU apart), those buying less than predicted, and the imports the
+    # model adds with no MFN tariff (actual imports x ((1 / (1 + t)) ** elasticity - 1)).
+    water = load_json(os.path.join(DATA, 'water.json'))
+    need = sorted(w['without'] for w in water.values() if w.get('without') is not None)
+    pos = 0.75 * (len(need) - 1)
+    q3 = need[int(pos)] + (need[min(int(pos) + 1, len(need) - 1)] - need[int(pos)]) * (pos - int(pos))
+    el_used = gravity['elasticity']['used']
+    high = [j for j in importers if not countries[j].get('eu') and water.get(j, {}).get('without', -1) >= q3]
+    under = [j for j in high if actual[j] < predicted[j]]
+    report['compare_gravity'] = {
+        'high_need': len(high), 'under': len(under),
+        'under_actual': round(sum(actual[j] for j in under) * 1e6), 'under_predicted': round(sum(predicted[j] for j in under) * 1e6),
+        'gain_without_mfn': round(sum(actual[j] * 1e6 * ((1 / (1 + mfn(j) / 100)) ** el_used - 1) for j in high if mfn(j) > 0)),
+    }
+
     out = {'years': YEARS, 'gdp': gdp, 'imports': imp, 'gravity': gravity,
            'sources': {'gdp': 'World Bank, World Development Indicators (NY.GDP.MKTP.CD), retrieved 2026-12-08',
                        'imports': 'UN Comtrade, total merchandise imports (TOTAL, partner World), retrieved 2026-12-08'}}

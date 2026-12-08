@@ -189,6 +189,8 @@ const App = {
         document.querySelector('.raceof-btn[data-raceof="all"]').textContent = STATE.region === 'Global' ? 'Worldwide' : 'All in region';
         on('.bubble-btn', 'bubble', STATE.bubble);
         on('.color-btn', 'color', STATE.colorBy);
+        on('.cchart-btn', 'cchart', STATE.compareChart);
+        document.body.classList.toggle('cchart-gravity', STATE.compareChart === 'gravity');
         const b = document.body.classList;
         for (const t of ['map', ...Object.keys(VIEWS)]) b.toggle(`tab-${t}`, STATE.tab === t);
         for (const l of LENSES) b.toggle(`lens-${l}`, STATE.lens === l);
@@ -235,6 +237,7 @@ const App = {
         bind('.raceof-btn', (b) => { STATE.raceOf = b.dataset.raceof; this.update({ walls: false, flows: false }); });
         bind('.bubble-btn', (b) => { STATE.bubble = b.dataset.bubble; this.update({ walls: false, flows: false }); });
         bind('.color-btn', (b) => { STATE.colorBy = b.dataset.color; this.update({ walls: false, flows: false }); });
+        bind('.cchart-btn', (b) => { STATE.compareChart = b.dataset.cchart; this.update({ walls: false, flows: false }); });
 
         // Map tools
         $('view-zoom-in').addEventListener('click', () => Map3D.zoomBy(1.35));
