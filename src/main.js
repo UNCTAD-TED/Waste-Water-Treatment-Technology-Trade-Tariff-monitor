@@ -305,14 +305,12 @@ const App = {
 
         // Methodology, story
         const mm = $('methodology-modal');
-        const openStory = () => Story.open();
         const closeMethodology = () => {
             mm.classList.add('hidden');
             this._methodologyTrigger?.focus({ preventScroll: true });
             this._methodologyTrigger = null;
         };
         $('footer-method').addEventListener('click', () => this._showMethodology());
-        $('story-btn').addEventListener('click', openStory);
         $('methodology-modal-close').addEventListener('click', closeMethodology);
         $('methodology-modal-backdrop').addEventListener('click', closeMethodology);
         document.addEventListener('keydown', (e) => {
