@@ -221,6 +221,37 @@ print(f'  [info] tariff years of the {len(year)} reporters: ' + ', '.join(f'{y}:
 print(f'  [info] mirror share of 2024 value: {f24.v[f24.mirror].sum() / world:.1%} (importer-reported {1 - f24.v[f24.mirror].sum() / world:.1%})')
 
 
+# ── Trade flows (added 2026-12-08): supplier concentration, "What the data say", the duties exports face ────────────
+# Definitions: docs/EXPERIMENTAL_ECONOMICS.md and the Methodology (Terms). Recomputed from the raw trade and tariffs above.
+pair = f24.groupby(['exp', 'imp']).v.sum().reset_index()
+tot_imp = pair.groupby('imp').v.sum()
+shares = pair.assign(s=pair.v / pair.imp.map(tot_imp))
+measured = tot_imp[tot_imp >= 1e6].index
+hhi = shares[shares.imp.isin(measured)].groupby('imp').s.apply(lambda s: float((s ** 2).sum()))
+top_share = shares[shares.imp.isin(measured)].groupby('imp').s.max()
+H = V['hhi_2024']
+check('supplier concentration (HHI): importers measured', len(hhi), H['economies'])
+check('  median HHI', float(np.median(hhi)), H['median'], 0.0001)
+bands = [int(((hhi >= lo_) & (hhi < hi_)).sum()) for lo_, hi_ in ((0, .15), (.15, .25), (.25, .5), (.5, 9))]
+for k, (b_, p_) in enumerate(zip(bands, H['bands'])):
+    check(f'  HHI band {k + 1} (economies)', b_, p_)
+# developed economies: UNCTAD's list, and for the territories it leaves out the UN M49 'developed regions' (as the pipeline)
+developed = set(cls['development']['1500']['countries']) | set('AND FRO GIB IMN LIE MCO SMR VAT BMU SPM CCK CXR HMD NFK'.split())
+ph = pair[pair.imp.isin(high)]
+F = V['flows_facts_2024']
+check('highest-need imports from developing economies, share', ph[~ph.exp.isin(developed)].v.sum() / ph.v.sum(), F['south_share'], 0.0001)
+by_sup = ph.groupby('exp').v.sum().sort_values(ascending=False)
+check(f'  ...from the largest supplier ({by_sup.index[0]}), share', by_sup.iloc[0] / ph.v.sum(), F['top_share'], 0.0001)
+hm = [i for i in high if i in hhi.index]
+check('  highest-need economies with an HHI', len(hm), F['with_hhi'])
+check('  ...buying over half from one supplier', int((top_share[hm] > 0.5).sum()), F['over_half_one_supplier'])
+check('  ...their median HHI', float(np.median(hhi[hm])), F['median_hhi'], 0.0001)
+fv = f24[f24.has].groupby('exp').agg(v=('v', 'sum'), d=('duty', 'sum'))
+fv = fv[fv.v >= 1e6]
+faced = fv.d / fv.v * 100
+check('duties exports face: exporters measured', len(faced), V['faced_2024']['exporters'])
+check('  median exporter, USD per $100', float(np.median(faced)), V['faced_2024']['median'], 0.0001)
+
 # ── Numbers quoted in docs/METHODOLOGY.md section 5 (the EU) and 3c ─────────────────────────────────
 eu_pts = U[U.iso == 'EU'].iloc[0]
 check('METHODOLOGY: the EU common tariff on these goods, %', eu_pts.tariff, 1.23, 0.006)

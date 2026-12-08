@@ -18,6 +18,11 @@ Run it with `npm run audit`. Tolerances: the pipeline rounds trade to whole USD 
 | Ch. 3 | median tariff 4.0%; two economies 40% | median economy, EU once | 4.03%; 39.8% | Confirmed |
 | Ch. 4 | 26 of 38; 928 million | need ≥ 52.2% and tariff > 4.03% | 928.3 M | Confirmed |
 | Ch. 6 | twice their share (13.1% of duties, 6.6% of imports) | see finding 6 | 13.1% / 6.7% like for like | Confirmed |
+| Trade flows map (added 2026-12-08) | supplier concentration bands 94 / 54 / 50 / 15, median 0.17 | HHI of each importer's suppliers' shares, 2024, all goods, importers over $1M (213) | identical | Confirmed |
+| Trade flows: What the data say | 45% from developing economies; China 32%; 15 of 40 over half from one supplier; median HHI 0.24 vs 0.17 | highest-need economies (need ≥ 52.2%), 2024, all goods | identical | Confirmed |
+| Trade flows map: duties exports face | median exporter $2.40 per $100 (136 exporters) | MFN duty estimate on each exporter's sales, its markets with tariff data | identical | Confirmed (an upper bound) |
+| Compare › Need × tariff title | 26 economies; 928 million people | as ch. 4, the EU as one bubble | see ch. 4 | Confirmed |
+| Compare › Imports × model; profiles' simulators | 27 of 38; $2.48B vs $4.56B; $1.72B–$4.74B | gravity models (experimental): `scripts/process_economics.py`, `validation_economics.json` | checked by QA against the pipeline, not by this audit | Experimental |
 | Ch. 6 | $680 million less; LDCs $6.74 per $100 | rate of the best-access group (≤ Q1 of 158) | $680M; $6.74 | Confirmed |
 | Ch. 7 | 8–10 December 2026, Abu Dhabi | | UN conference page (indico.un.org/event/1025676) | Confirmed externally |
 | Ch. 7 | UNCTAD's question | quoted from UNCTAD's input, p. 15 | | Confirmed (read in the PDF) |
