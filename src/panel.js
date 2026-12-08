@@ -319,7 +319,7 @@ export const Panel = {
             <label for="sim-cut">Cut: <strong id="sim-c">0%</strong> of each member's tariff</label>
             <input id="sim-cut" type="range" min="0" max="100" step="5" value="0" aria-describedby="sim-gout">
             <div id="sim-gout" class="acc-out" aria-live="polite">${this._groupSimOut(0)}</div>
-            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2)}; the range uses the 2024 cross-section estimate, ${this.groupSimEl2.toFixed(2)}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
+            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2).replace('-', '−')}; the range uses the 2024 cross-section estimate, ${this.groupSimEl2.toFixed(2).replace('-', '−')}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
     },
 
     _groupSimOut(cut) {
@@ -595,7 +595,7 @@ export const Panel = {
                 <label for="sim-tariff">MFN tariff: <strong id="sim-t">${fmtPct(t0)}</strong> <span class="acc-ref">(now ${fmtPct(t0)})</span></label>
                 <input id="sim-tariff" type="range" min="0" max="${t0}" step="${step}" value="${t0}" aria-describedby="sim-out">
                 <div id="sim-out" class="acc-out" aria-live="polite">${this._simOut(t0, t0, tot.imp, tot.duty ?? 0, this._mfnShare(iso, tot), el, el2)}</div>
-                <p class="acc-note">Partial equilibrium: imports from suppliers that pay the MFN rate respond with the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2)}, standard error ${(g.elasticity.panel_se ?? g.elasticity.se).toFixed(2)}; the literature finds about −4 to −5); the range uses the 2024 cross-section estimate (${el2.toFixed(2)}). Prices abroad, preferences and other policies are held fixed. An illustration, not a forecast.</p>
+                <p class="acc-note">Partial equilibrium: imports from suppliers that pay the MFN rate respond with the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2).replace('-', '−')}, standard error ${(g.elasticity.panel_se ?? g.elasticity.se).toFixed(2)}; the literature finds about −4 to −5); the range uses the 2024 cross-section estimate (${el2.toFixed(2).replace('-', '−')}). Prices abroad, preferences and other policies are held fixed. An illustration, not a forecast.</p>
             </div>`;
         }
         return html;

@@ -121,6 +121,11 @@
 #mobile-filter-backdrop  { background: rgba(0, 29, 61, 0.35); z-index: 32; }
 #mobile-country-backdrop { background: rgba(0, 29, 61, 0.45); z-index: 195; }
 
+// Trends' headline on a phone: on two lines rather than cut
+@media (max-width: 767px) {
+  #race-head h2 { white-space: normal; }
+}
+
 // Compare's toolbar on a phone: the switches without their captions (Colour, Size), so the chart switch and the colours fit
 @media (max-width: 767px) {
   #compare-opts .tb-cap { display: none; }

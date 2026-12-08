@@ -159,7 +159,7 @@ const App = {
     },
 
     _syncControls() {
-        $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.group ? Groups.label(STATE.group)
+        $('scope-value').textContent = STATE.focusedIso ? Data.name(STATE.focusedIso) : STATE.group ? (Groups.get(STATE.group)?.head || Groups.label(STATE.group))
             : STATE.region === 'Global' ? 'World' : STATE.region;
         $('scope-toggle').toggleAttribute('data-world', !STATE.focusedIso && STATE.region === 'Global');
         const flag = $('scope-flag');
@@ -617,7 +617,7 @@ const App = {
             const mine = flows.filter(d => d.flowCategory === cat);
             const any = all.some(d => d.flowCategory === cat);
             if (!any) return '';                    // a direction with no route in scope: no row
-            const stat = !on ? 'off' : mine.length ? `${mine.length} · ${fmtUSD(d3.sum(mine, d => d.value))}` : '—';
+            const stat = !on ? 'off' : mine.length ? `${mine.length} ${mine.length === 1 ? 'route' : 'routes'}, ${fmtUSD(d3.sum(mine, d => d.value))}` : '—';
             return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}" title="${on ? 'Hide' : 'Show'} routes ${label.toLowerCase()}">
                 <i style="background:${CONFIG.flowColors[cat]}"></i><span>${label}</span><b>${stat}</b></button>`;
         }).join('');

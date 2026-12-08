@@ -1262,11 +1262,15 @@ export const Map3D = {
         const order = { wall: 0, node: 1, guide: 2 };
         const cands = this.labels.filter(o => o.userData.kind in order && o.element.style.display !== 'none')
             .sort((a, b) => order[a.userData.kind] - order[b.userData.kind] || a.userData.rank - b.userData.rank);
-        const placed = [];
+        const box = this.container.getBoundingClientRect();
+        // the map's floating controls count as placed: a label never hides under them
+        const placed = [...document.querySelectorAll('.map-layer-dock, #legend-panel')]
+            .map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
         for (const o of cands) {
             o.element.style.visibility = 'visible';
             const r = o.element.getBoundingClientRect();
-            const hit = placed.some(p => r.left < p.right + 6 && r.right > p.left - 6 && r.top < p.bottom + 3 && r.bottom > p.top - 3);
+            const out = r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
+            const hit = out || placed.some(p => r.left < p.right + 6 && r.right > p.left - 6 && r.top < p.bottom + 3 && r.bottom > p.top - 3);
             if (hit) o.element.style.visibility = 'hidden';
             else placed.push(r);
         }

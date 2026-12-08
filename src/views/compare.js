@@ -241,9 +241,6 @@ const gravityChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
                 <line class="cmp-diag" x1="${d1.x1}" y1="${d1.y1}" x2="${d1.x2}" y2="${d1.y2}"/>
                 <line class="cmp-med" x1="${d2.x1}" y1="${d2.y1}" x2="${d2.x2}" y2="${d2.y2}"/>
                 <line class="cmp-med" x1="${dh.x1}" y1="${dh.y1}" x2="${dh.x2}" y2="${dh.y2}"/>
-                ${narrow ? '' : `<text class="cmp-med-l" x="${d2.x1 + (d2.x2 - d2.x1) * 0.22}" y="${d2.y1 + (d2.y2 - d2.y1) * 0.22 - 6}">twice the prediction</text>
-                <text class="cmp-med-l" x="${d1.x1 + (d1.x2 - d1.x1) * 0.5}" y="${d1.y1 + (d1.y2 - d1.y1) * 0.5 - 6}">as predicted</text>
-                <text class="cmp-med-l" x="${dh.x1 + (dh.x2 - dh.x1) * 0.78}" y="${dh.y1 + (dh.y2 - dh.y1) * 0.78 + 14}">half the prediction</text>`}
                 <text class="cmp-q-l" x="${W - m.r - 6}" y="${H - m.b - 10}" text-anchor="end">${narrow ? 'Below the line: less than predicted' : 'Below the line: buys less than predicted'}</text>
                 <text class="ax-t" x="${W - m.r}" y="${H - 4}" text-anchor="end">Imports the model predicts from size, distance and tariff (2024, log scale) →</text>
                 <text class="ax-t" x="${m.l - 50}" y="${m.t - 14}">↑ Actual imports (2024)</text>`);
@@ -278,6 +275,11 @@ const gravityChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
             svg.selectAll('g.cmp-labels').data([0]).join('g').attr('class', 'cmp-labels')
                 .selectAll('text').data(labels, l => l.p.iso).join('text')
                 .attr('class', l => (l.p.iso === STATE.focusedIso ? 'focus' : '')).attr('x', l => l.x).attr('y', l => l.y).text(l => l.t);
+            // the reference lines' names above the bubbles, near the frame's ends where the cloud is thin
+            svg.selectAll('g.cmp-lines-l').data([0]).join('g').attr('class', 'cmp-lines-l').raise().html(narrow ? '' : `
+                <text class="cmp-med-l" x="${d2.x1 + (d2.x2 - d2.x1) * 0.08}" y="${d2.y1 + (d2.y2 - d2.y1) * 0.08 - 6}">twice the prediction</text>
+                <text class="cmp-med-l" x="${d1.x1 + (d1.x2 - d1.x1) * 0.93}" y="${d1.y1 + (d1.y2 - d1.y1) * 0.93 + 14}" text-anchor="end">as predicted</text>
+                <text class="cmp-med-l" x="${dh.x1 + (dh.x2 - dh.x1) * 0.9}" y="${dh.y1 + (dh.y2 - dh.y1) * 0.9 + 14}" text-anchor="end">half the prediction</text>`);
             svg.selectAll('circle.cmp-ring').remove();
             return { r, maxS: d3.max(pts, p => p.people || 0) || 0 };
         },
@@ -340,9 +342,10 @@ export const Compare = {
         const gainAt = (e) => d3.sum(high, p => (p.tariff > 0 ? p.actual * ((1 / (1 + p.tariff / 100)) ** e - 1) : 0));
         const gain = gainAt(el), elP = STATE.econ.gravity.elasticity.panel, gainP = elP != null ? gainAt(elP) : null;
         const uA = d3.sum(under, p => p.actual), uP = d3.sum(under, p => p.predicted);
+        const num = (v) => v.toFixed(2).replace('-', '−');
         $('cmp-head').innerHTML = `<h2><b>${under.length}</b> of the ${high.length} highest-need economies in the model buy less water and wastewater equipment than predicted <span class="lg-exp">Experimental</span></h2>
             <p>They bought ${fmtUSD(uA)} in 2024 where their size, distance to suppliers and tariffs predict ${fmtUSD(uP)}: ${Math.round((1 - uA / uP) * 100)}% less.
-                Without MFN tariffs on these goods, the imports of all ${high.length} would grow by ${gainP != null ? `<b>${fmtUSD(gain)}</b> to <b>${fmtUSD(gainP)}</b> a year (tariff elasticity ${el.toFixed(2)} across economies, ${elP.toFixed(2)} within them over time` : `about <b>${fmtUSD(gain)}</b> a year (tariff elasticity ${el.toFixed(2)}`}; all else equal).</p>`;
+                Without MFN tariffs on these goods, the imports of all ${high.length} would grow by ${gainP != null ? `<b>${fmtUSD(gain)}</b> to <b>${fmtUSD(gainP)}</b> a year (tariff elasticity ${num(el)} across economies, ${num(elP)} within them over time` : `about <b>${fmtUSD(gain)}</b> a year (tariff elasticity ${num(el)}`}; all else equal).</p>`;
         $('cmp-note').textContent = `A gravity model (PPML with exporter fixed effects, ${STATE.econ.gravity.pairs.toLocaleString('en')} pairs, 2024, all 16 goods): it does not follow the year or the goods chosen. An illustration for discussion; see Source & Methodology.`;
         const drawn = this.gravity.render(pts);
         $('cmp-colors').innerHTML = colorKey(pts) + sizeKey(drawn.r, drawn.maxS, 'Area: people without safe drinking water', fmtPeople);

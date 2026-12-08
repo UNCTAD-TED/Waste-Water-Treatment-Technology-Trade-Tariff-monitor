@@ -258,8 +258,9 @@
   th:first-child { width: 36%; text-align: left; font-weight: 500; color: @ungrey-dark; }
   th:last-child, td:last-child { width: 24%; padding-right: 0; }
   thead th:first-child { color: @ungrey-text; }
+  th:first-child { white-space: normal; line-height: 1.25; }
   .bd-name { display: flex; align-items: center; gap: 5px; min-width: 0;
-    > span { overflow: hidden; text-overflow: ellipsis; }
+    > span { overflow-wrap: anywhere; }
     small { flex: none; font-size: 10.5px; color: @ungrey-text; }
     .rank-flag { width: 16px; height: 11px; object-fit: cover; flex: none; } }
   .bd-imp { position: relative;
