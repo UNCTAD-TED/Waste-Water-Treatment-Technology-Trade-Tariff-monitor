@@ -48,6 +48,11 @@ export const Panel = {
         });
         // the Trade access simulator: the outputs follow the slider
         $('panel-body').addEventListener('input', (e) => {
+            if (e.target.id === 'sim-cut') {
+                $('sim-c').textContent = `${e.target.value}%`;
+                $('sim-gout').innerHTML = this._groupSimOut(+e.target.value);
+                return;
+            }
             if (e.target.id !== 'sim-tariff') return;
             const box = e.target.closest('.acc-sim'), d = box.dataset, t1 = +e.target.value;
             $('sim-t').textContent = fmtPct(t1);
@@ -251,8 +256,52 @@ export const Panel = {
                     <span class="vl"><strong>${fmtUSD(v)}</strong><small>(${(v / s.imp * 100).toFixed(0)}%${g.members.has(iso) ? ', member' : ''})</small></span></div>`).join('')}
             </div></div>`;
         }
+        html += this._groupSim(g, s);
         html += `<div class="si-foot">Totals add up the members' trade with all partners, trade between members included. Duties: MFN rates on actual trade, an upper bound.</div>`;
         $('panel-body').innerHTML = html;
+    },
+
+    // A group's tariff simulator (experimental): every member cuts its MFN tariff on the goods by the same share; imports from
+    // suppliers that pay the MFN rate respond with the gravity model's elasticity, member by member, and add up
+    _groupSim(g, s) {
+        if (!STATE.econ) {
+            Data.loadEconomics().then(() => { if (STATE.group === g.id && !STATE.focusedIso) this.render(null); });
+            return '';
+        }
+        const el = STATE.econ.gravity.elasticity.used;
+        const eu = new Set(Object.keys(STATE.countries).filter(iso => STATE.countries[iso].eu));
+        const hit = {};
+        for (const f of STATE.allFlows) {
+            if (!g.members.has(f.importer)) continue;
+            const r = (hit[f.importer] ||= { all: 0, mfn: 0 });
+            r.all += f.value;
+            if (!(eu.has(f.importer) && eu.has(f.exporter))) r.mfn += f.value;
+        }
+        this.groupSim = [...g.members].map(iso => ({ iso, t: STATE.tariffView[iso]?.value, imp: hit[iso]?.mfn || 0, duty: s.byMember[iso]?.duty || 0 }))
+            .filter(m => m.t > 0 && m.imp > 0);
+        if (!this.groupSim.length) return '';
+        this.groupSimEl = el;
+        return `<div class="acc-sim grp-sim"><h4>If every member cut its MFN tariff on these goods <span class="lg-exp">Experimental</span></h4>
+            <label for="sim-cut">Cut: <strong id="sim-c">0%</strong> of each member's tariff</label>
+            <input id="sim-cut" type="range" min="0" max="100" step="5" value="0" aria-describedby="sim-gout">
+            <div id="sim-gout" class="acc-out" aria-live="polite">${this._groupSimOut(0)}</div>
+            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the gravity model's tariff elasticity (${el.toFixed(2)}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
+    },
+
+    _groupSimOut(cut) {
+        const el = this.groupSimEl, c = cut / 100;
+        let dImp = 0, duty0 = 0, duty1 = 0;
+        const gains = [];
+        for (const m of this.groupSim) {
+            const f = ((1 + m.t * (1 - c) / 100) / (1 + m.t / 100)) ** el;
+            const d = m.imp * (f - 1);
+            dImp += d; duty0 += m.duty; duty1 += m.duty * (1 - c) * f;
+            gains.push([m.iso, d]);
+        }
+        const top = gains.sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([, d]) => d > 0);
+        const sign = (v) => (v >= 0 ? '+' : '−');
+        return `<div><span>Imports</span><strong>${sign(dImp)}${fmtUSD(Math.abs(dImp))}</strong><small>${top.length ? `most in ${top.map(([iso]) => Data.name(iso)).join(', ')}` : 'no change'}</small></div>
+            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(duty1 - duty0)}${fmtUSD(Math.abs(duty1 - duty0))} from ${fmtUSD(duty0)}</small></div>`;
     },
 
     // A breakdown table: [{ name, n?, flag?, iso | group | region (what a click opens), s: { imp, medianTariff, people } }]

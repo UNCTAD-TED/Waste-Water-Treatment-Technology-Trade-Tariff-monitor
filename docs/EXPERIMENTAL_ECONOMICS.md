@@ -15,6 +15,7 @@ section says it is loading).
 | Compare › "Imports × model" | Actual against predicted imports (log–log, 45° line), area = people without safe water | Which highest-need economies buy less than predicted, and what would removing MFN tariffs add? (27 of 38; +$1.72B a year) |
 | Profile › Trade Access | The four measures, each against the median economy and the region | The economy's position in one place |
 | Profile › Trade Access | **Tariff simulator** (slider) | What might a lower MFN tariff do to imports and to duty revenue? |
+| Group profile (e.g. LDCs) | **Group tariff simulator**: every member cuts its MFN tariff by the same share | What if the LDCs removed MFN tariffs on these goods? (+$475M imports, −$233M duties, 2024) |
 
 ## Data
 
@@ -58,7 +59,5 @@ A ratio below 1 can mean barriers, but also a smaller industrial base, aid-finan
 re-exports. Discussion material, not a ranking.
 
 ## Ideas not built (yet)
-
-- A group simulator: cut every LDC's MFN tariff to the median and add up the change in imports and duties.
 - Importer fixed effects with a time panel (2010–2024) for an elasticity estimated within economies.
 - Applied (AHS) rates in the model, once the user has validated them.

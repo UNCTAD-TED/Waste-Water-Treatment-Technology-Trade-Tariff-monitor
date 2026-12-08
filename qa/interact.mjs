@@ -415,6 +415,15 @@ ok(page.url().includes('g=ldc') && await page.textContent('#panel-country-name')
     `LDC group: ${ldc.n} members stand out on the map, imports ${await page.textContent('#panel-group-imp')} = the flows into them (g=ldc)`);
 ok(await page.locator('.bd-table').first().locator('tbody tr').count() >= 3 && await page.locator('.bd-table').nth(1).locator('tr[data-iso]').count() === 10,
     'LDC group: broken down by region and by member (10 largest importers first)');
+// the group's tariff simulator (experimental): all members' MFN tariffs cut by 100% leave no duty revenue and add imports
+await page.waitForSelector('#sim-cut', { timeout: 10000 }).catch(() => {});
+const gsim = await S(() => {
+    const s = document.getElementById('sim-cut');
+    if (!s) return null;
+    s.value = 100; s.dispatchEvent(new Event('input', { bubbles: true }));
+    return document.getElementById('sim-gout').textContent;
+});
+ok(gsim && /Imports\s*\+\$/.test(gsim) && /revenue\s*\$0(?![.\d])/.test(gsim), `LDC group: the tariff simulator at a 100% cut (${(gsim || '').replace(/\s+/g, ' ').trim().slice(0, 70)})`);
 await lens('flows');
 ok(await S(() => { const m = window.__Groups.members('ldc'); return window.__STATE.filteredFlows.length > 0 && window.__STATE.filteredFlows.every(f => m.has(f.importer)); }),
     'LDC group: Trade flows draws only routes into the members');
