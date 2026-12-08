@@ -12,42 +12,51 @@
   .stage-l > * { pointer-events: auto; }
   .stage-l > *, .stage-r { background: @veil; border-radius: @radius-ui; padding: 0 4px; }
   .stage-r { display: flex; align-items: center; border-radius: 8px; }
-  .stage-r .tab-btn {
-    border-radius: 5px;
-    &:hover { background: @unblue-bg; }
-    &.active { color: #fff; background: @unblue-dark; }
-    &:focus-visible { outline-offset: 1px; }
-  }
   .tb-seg { flex-wrap: wrap; }
-  .sub-fld { gap: 14px; .tb-cap { margin: 0 2px 0 6px; } .btn-toggle { font-size: 12.5px; padding: 4px 7px 6px; background-position: 7px 100%;
-    &.active { background-size: calc(100% - 14px) 2px; } } }
+}
+
+// ── One control language on the stage ──
+// Every control is a sheet like the profile's cards. A main choice (the view, the map layer, the chart's encoding)
+// is filled navy; a choice under it (which importers, which direction) is filled pale blue, so the two read as levels.
+.ctl-sheet() { background: #fff; border: 1px solid @ungrey-border; border-radius: @ctl-radius; box-shadow: @ctl-lift; }
+.ctl-choice() {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: @ctl-radius-in; background: none; color: @ungrey-text; font-weight: 500;
+  transition: color 0.15s, background-color 0.15s;
+  &:hover { color: @ungrey-dark; background: @unblue-bg; }
+  &:focus-visible { outline: 2px solid @unblue; outline-offset: 1px; }
+}
+.stage-top {
+  #tab-group, #lens-group, #race-opts, #compare-opts {
+    .ctl-sheet(); align-items: center; gap: 2px; min-height: @ctl-h; padding: 3px;
+  }
+  #tab-group, #lens-group { display: flex; }
+  :is(#tab-group, #lens-group, #race-opts, #compare-opts) .btn-toggle {
+    .ctl-choice(); min-height: 28px; padding: 4px 10px; font-size: 13px;
+    &.active { color: #fff; background: @unblue-dark; }
+  }
+  .flow-switch {
+    .ctl-sheet(); display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    .btn-toggle {
+      .ctl-choice(); min-height: 24px; padding: 3px 10px; font-size: 12px;
+      &.active { color: @unblue-dark; background: @unblue-bg; font-weight: 600; box-shadow: inset 0 0 0 1px #c3d5e3; }
+    }
+  }
+  #race-opts, #compare-opts {
+    gap: 2px;
+    .tb-seg { gap: 2px; flex-wrap: nowrap; }
+    .tb-cap { margin: 0 4px 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+    // two groups in one sheet: a hairline between them
+    #race-of, > .tb-cap:not(:first-child) { margin-inline-start: 4px; padding-inline-start: 8px; border-inline-start: 1px solid @rule-soft; }
+    #race-of { padding-inline-start: 4px; }
+  }
 }
 // each option row only where it applies
 #race-opts, #compare-opts { display: none; }
 body:not(.lens-flows) #into-group, body.has-focus #into-group { display: none; }
 body:not(.has-focus):not(.has-group) #dir-group, body.has-group:not(.lens-flows) #dir-group { display: none; }
 body.has-group #into-group, body.has-group #race-of { display: none; }
-.map-layer-dock .flow-switch {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0; width: auto; overflow: visible; padding: 3px;
-  background: @unblue-bg; border: 1px solid @ungrey-border; border-radius: 7px;
-  &::before {
-    content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px;
-    width: calc(50% - 3px); background: @unblue-dark; border-radius: 4px;
-    transition: transform 160ms ease;
-    @media (prefers-reduced-motion: reduce) { transition: none; }
-  }
-  &:has(> button:last-child.active)::before { transform: translateX(100%); }
-  .btn-toggle {
-    padding: 4px 9px; background: transparent; border-radius: 4px; color: @ungrey-text;
-    &.active { color: #fff; }
-  }
-}
 body.tab-race #race-opts { display: flex; }
-#race-opts, #compare-opts {
-  gap: 6px; border: 1px solid @ungrey-border; border-radius: 9px;
-  #race-of, #bubble-group { padding-inline-start: 6px; border-inline-start: 1px solid @ungrey-border; }
-}
 body.tab-compare #compare-opts { display: flex; }
 .stage-top .stage-r { flex-shrink: 0; }
 body:not(.tab-map) .stage-top .map-layer-dock { display: none; }
@@ -59,7 +68,6 @@ body.tab-map .stage-top .flow-switch {
   opacity: var(--map-control-opacity, 0.95);
   &:hover, &:focus-within { opacity: 1; }
 }
-body.tab-map .stage-top .flow-switch { --map-control-opacity: 0.9; }
 
 @media (min-width: @bp-md) {
   .stage-top {
@@ -72,7 +80,6 @@ body.tab-map .stage-top .flow-switch { --map-control-opacity: 0.9; }
       .tb-sel { max-inline-size: 100%; }
     }
     .stage-r { grid-area: 1 / 3; justify-self: end; gap: 6px; padding: 0; background: none; }
-    #tab-group { background: @veil; border-radius: 8px; padding-inline: 4px; }
     .map-layer-dock { grid-area: 1 / 2; justify-self: center; }
     #race-opts, #compare-opts { grid-area: 1 / 2; justify-self: center; min-height: 36px; }
   }
@@ -81,8 +88,8 @@ body.tab-map .stage-top .flow-switch { --map-control-opacity: 0.9; }
 }
 #chart-profile-toggle {
   display: none; align-items: center; justify-content: center;
-  flex: 0 0 30px; height: 30px; padding: 0; border: 1px solid @ungrey-border; border-radius: 5px; background: @veil;
-  &:hover, &[aria-expanded='true'] { background: @unblue-bg; }
+  flex: 0 0 @ctl-h; height: @ctl-h; padding: 0; .ctl-sheet(); color: @ungrey-text;
+  &:hover, &[aria-expanded='true'] { background: @unblue-bg; color: @unblue-dark; }
 }
 @media (min-width: @bp-md) and (max-width: 1050px) {
   .stage-top {
@@ -205,7 +212,10 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
     .sub-fld .btn-toggle { font-size: 13px; padding: 7px 9px 8px; background-position: 9px 100%; &.active { background-size: calc(100% - 18px) 2px; } }
     #race-opts, #compare-opts { border: 0; }
   }
-  .stage-top .map-layer-dock .flow-switch .btn-toggle { padding-block: 5px; }
+  // on the phone's white band the views need no sheet of their own; the lens and its options keep theirs
+  .stage-top #tab-group { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 4px 6px; }
+  .stage-top .map-layer-dock .flow-switch { width: auto; margin: 0 auto; padding: 2px;
+    .btn-toggle { padding-block: 5px; background-image: none; } }
   .view { padding: 90px 12px 12px; }
   body.tab-race .view, body.tab-compare .view { padding-top: 90px; }
   .v-head h2 { font-size: 19px; }

@@ -263,7 +263,6 @@ const App = {
             lg.classList.toggle('min', min);
             lgBtn.setAttribute('aria-expanded', String(!min));
             lgBtn.title = min ? 'Show the legend' : 'Hide the legend';
-            lgBtn.firstElementChild.innerHTML = min ? '+' : '&minus;';
             try { localStorage.setItem(LG_KEY, min ? '1' : '0'); } catch { /* storage unavailable */ }
         };
         let lgPref = null;
@@ -559,7 +558,8 @@ const App = {
             const latest = STATE.mapTariffUsesSnapshot;
             const basis = latest ? 'using the latest available rate for each economy' : `averaged over comparable rates reported in ${STATE.year}`;
             html = `<div class="legend-section" title="MFN tariff for ${goods}, ${basis}. The colour caps at ${t.cap}%. Dots mark small economies.">
-                <div class="lg-row lg-tariff-row"><span class="lg-h">${latest ? 'Latest MFN tariff' : `MFN tariff · ${STATE.year}`}</span>${tariffRow}${noData}</div></div>`;
+                <div class="lg-h">${latest ? 'Latest MFN tariff' : `MFN tariff, ${STATE.year}`}</div>
+                <div class="lg-row lg-tariff-row">${tariffRow}${noData}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
             const focus = STATE.focusedIso;
@@ -571,6 +571,7 @@ const App = {
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
             html = `${this._flowMapKey(goods)}
                 <div class="legend-section">
+                <div class="lg-cap">Routes</div>
                 <div class="lg-h">${title}</div>
                 ${this._flowKey()}
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
@@ -593,14 +594,14 @@ const App = {
             intensity: `Imports of ${goods} per $1,000 of GDP, ${STATE.year}`,
             special: `Their share of all merchandise imports ÷ the world's share, ${STATE.year}`,
         }[m];
-        const ref = m === 'special' && STATE.flowMapValues?._world ? ` World share ${(STATE.flowMapValues._world * 100).toFixed(2)}%.`
-            : m === 'intensity' ? '' : '';
+        const ref = m === 'special' && STATE.flowMapValues?._world ? ` World share ${(STATE.flowMapValues._world * 100).toFixed(2)}%.` : '';
         const key = fm.colors.map((c, i) => `<span class="lg-hhi"${m === 'hhi' ? ` title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers"` : ''}>
             <span class="lg-swatch" style="background:${c}"></span>${fm.labels[i]}</span>`).join('');
         const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'faced' ? `Exports under $${H.minImports / 1e6}M or none`
             : 'No data';
         return `<div class="legend-section lg-hhi-section">
-            <div class="lg-h">Map: ${menu}${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</div>
+            <label class="lg-cap" for="flow-map">Map colour${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</label>
+            ${menu}
             <div class="lg-hint">${what}.${ref}</div>
             <div class="lg-hhi-row">${key}<span class="lg-hhi"><span class="lg-swatch lg-nodata"></span>${none}</span></div></div>`;
     },
@@ -693,8 +694,7 @@ const App = {
         const val = m === 'intensity' || m === 'faced' ? `$${x.v.toFixed(2)}` : `${x.v.toFixed(2)}×`;
         const sub = m === 'faced' ? `${fmtUSD(x.duty)} of estimated duties on ${fmtUSD(x.exp)} of exports; largest market ${Data.name(x.top)}`
             : m === 'intensity' ? `${fmtUSD(x.imp)} of imports, GDP ${fmtUSD(x.gdp)} (${x.gdpYear})`
-            : m === 'special' ? `${(x.share * 100).toFixed(2)}% of its ${fmtUSD(x.tot)} of merchandise imports (${x.totYear})`
-            : `${fmtUSD(x.actual)} imported in 2024 against ${fmtUSD(x.predicted)} predicted`;
+            : `${(x.share * 100).toFixed(2)}% of its ${fmtUSD(x.tot)} of merchandise imports (${x.totYear})`;
         return `<div class="tt-row"><span>${f.label}${m === 'faced' ? ' (per $100)' : ''}</span><b>${val}</b></div><div class="tt-sub">${sub}${f.exp ? ' · experimental' : ''}</div>`;
     },
 
