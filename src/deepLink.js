@@ -11,7 +11,7 @@ export const DeepLink = {
         const g = (k) => h.get(k);
         return {
             year: +g('y') || null, product: g('p'), region: g('r'), focus: g('c'),
-            lens: g('l'), tab: g('t'), group: g('g'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
+            lens: g('l'), tab: g('t'), group: g('g'), flowMap: g('fm'), into: g('fi'), dir: g('fd'), raceWho: g('rw'), raceOf: g('ro'), bubble: g('b'), colorBy: g('cb'),
             flowView: g('f'),      // links from before the lenses (Importers / Top 15 / Regions / All flows)
         };
     },
@@ -29,6 +29,7 @@ export const DeepLink = {
         else if (LENSES.includes(l.lens)) STATE.lens = l.lens;
         if (TABS.includes(l.tab)) STATE.tab = l.tab;
         if (l.into === 'all' || l.into === 'high') STATE.flowInto = l.into;
+        if (['intensity', 'special', 'potential'].includes(l.flowMap)) STATE.flowMap = l.flowMap;
         if (l.dir === 'exp' || l.dir === 'imp') STATE.focusDir = l.dir;
         if (l.raceWho === 'buyers' || l.raceWho === 'suppliers') STATE.raceWho = l.raceWho;
         if (l.raceOf === 'all' || l.raceOf === 'high') STATE.raceOf = l.raceOf;
@@ -43,6 +44,7 @@ export const DeepLink = {
         if (STATE.lens !== 'tariffs' && LENSES.includes(STATE.lens)) p.set('l', STATE.lens);
         if (STATE.tab !== 'map') p.set('t', STATE.tab);
         if (STATE.lens === 'flows' && STATE.flowInto !== 'high') p.set('fi', STATE.flowInto);
+        if (STATE.lens === 'flows' && STATE.flowMap !== 'hhi') p.set('fm', STATE.flowMap);
         if (STATE.focusedIso && STATE.focusDir !== 'imp') p.set('fd', STATE.focusDir);
         if (STATE.tab === 'race') {
             if (STATE.raceWho !== 'suppliers') p.set('rw', STATE.raceWho);

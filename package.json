@@ -12,6 +12,7 @@
     "preview": "vite preview --port 8080",
     "data": "python scripts/process_wwt.py",
     "data:treatment": "python scripts/process_treatment.py",
+    "data:economics": "python scripts/process_economics.py",
     "audit": "python scripts/audit_figures.py",
     "lint": "eslint .",
     "test": "npm run build && node qa/run.mjs",

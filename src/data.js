@@ -459,6 +459,65 @@ export const Data = {
     },
     hhiBand(h) { return d3.bisectRight(CONFIG.hhi.bands, h); },
 
+    // ── Experimental trade economics (public/data/economics.json, scripts/process_economics.py) ──
+    loadEconomics() {
+        this._econ ||= getJSON('data/economics.json').then(e => { STATE.econ = e; return e; });
+        return this._econ;
+    },
+    // GDP ('gdp') or total merchandise imports ('imports') of an economy in a year, else the latest of the two years before
+    econAt(series, iso, year = STATE.year) {
+        const s = STATE.econ?.[series]?.[iso], i = year - CONFIG.years[0];
+        if (!s) return null;
+        for (let k = i; k >= Math.max(0, i - 2); k--) if (s[k] != null) return { v: s[k], year: CONFIG.years[0] + k };
+        return null;
+    },
+    // Imports of the selected goods in the active year, per importer (all partners)
+    importsBy() {
+        if (this._impKey === STATE.allFlows) return this._imp;
+        const out = {};
+        for (const f of STATE.allFlows) out[f.importer] = (out[f.importer] || 0) + f.value;
+        this._impKey = STATE.allFlows;
+        return (this._imp = out);
+    },
+    // Imports of the selected goods per $1,000 of GDP. Must match scripts/process_economics.py (intensity_2024).
+    intensity() {
+        const out = {};
+        for (const [iso, v] of Object.entries(this.importsBy())) {
+            const g = this.econAt('gdp', iso);
+            if (g) out[iso] = { v: v / g.v * 1000, imp: v, gdp: g.v, gdpYear: g.year };
+        }
+        return out;
+    },
+    // The goods' share of the economy's total merchandise imports, over the same share for all the economies with both figures
+    // (1 = the world's share). Must match scripts/process_economics.py (specialisation_2024).
+    specialisation() {
+        const by = this.importsBy(), rows = [];
+        for (const [iso, v] of Object.entries(by)) { const t = this.econAt('imports', iso); if (t) rows.push([iso, v, t]); }
+        const world = d3.sum(rows, r => r[1]) / d3.sum(rows, r => r[2].v);
+        const out = { _world: world };
+        for (const [iso, v, t] of rows) out[iso] = { v: v / t.v / world, share: v / t.v, tot: t.v, totYear: t.year };
+        return out;
+    },
+    // Actual imports against the gravity model's prediction (2024, all goods; the model does not follow the year or the goods)
+    potential() {
+        const fit = STATE.econ?.gravity?.importers_fit || {};
+        const out = {};
+        for (const [iso, [a, p]] of Object.entries(fit)) if (p > 0) out[iso] = { v: a / p, actual: a, predicted: p };
+        return out;
+    },
+    // What the Trade flows land shows: { iso: { v, … } } for STATE.flowMap
+    flowMapValues() {
+        const m = STATE.flowMap;
+        if (m === 'intensity') return this.intensity();
+        if (m === 'special') return this.specialisation();
+        if (m === 'potential') return this.potential();
+        return Object.fromEntries(Object.entries(this.hhi()).map(([iso, h]) => [iso, { ...h, v: h.hhi }]));
+    },
+    flowMapColor(v) {
+        const fm = STATE.flowMap === 'hhi' ? CONFIG.hhi : CONFIG.flowMaps[STATE.flowMap];
+        return fm.colors[d3.bisectRight(fm.bands, v)];
+    },
+
     importerTotals() {
         if (this._totKey !== STATE.allFlows) { this._totKey = STATE.allFlows; this._tot = this.importerStats(STATE.allFlows); }
         return this._tot;

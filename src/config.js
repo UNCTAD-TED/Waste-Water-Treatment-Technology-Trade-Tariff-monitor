@@ -50,6 +50,22 @@ export const CONFIG = {
         equal: ['more than 6.7', '4 to 6.7', '2 to 4', 'fewer than 2'],
     },
 
+    // Trade flows: what the land shows (STATE.flowMap). Supplier concentration (above), then three experimental measures from
+    // public/data/economics.json (scripts/process_economics.py): bands, colours (sequential teal; diverging brown-teal around
+    // the world's level) and the words of their key. `basis` says what the measure rests on.
+    flowMaps: {
+        hhi: { label: 'Supplier concentration', short: 'concentration' },
+        intensity: { label: 'Imports per $1,000 of GDP', short: 'per $1,000 of GDP', exp: true, bands: [1.5, 3, 6],
+            colors: ['#e5f0ed', '#b0d5cb', '#69ab9a', '#2a7968'], labels: ['Under $1.50', '$1.50 to $3', '$3 to $6', '$6 or more'],
+            basis: 'World Bank GDP (current US$)' },
+        special: { label: 'Share of all imports, against the world', short: 'against the world share', exp: true, bands: [0.5, 0.8, 1.25, 2],
+            colors: ['#a8743f', '#ddc49c', '#ecebe5', '#92c5ba', '#2e8577'], labels: ['Under half the world share', '0.5 to 0.8×', 'About the world share', '1.25 to 2×', 'Twice or more'],
+            basis: 'UN Comtrade total merchandise imports' },
+        potential: { label: 'Imports against a gravity model', short: 'actual ÷ predicted', exp: true, bands: [0.5, 0.8, 1.25, 2],
+            colors: ['#a8743f', '#ddc49c', '#ecebe5', '#92c5ba', '#2e8577'], labels: ['Under half the prediction', '0.5 to 0.8×', 'About as predicted', '1.25 to 2×', 'Twice or more'],
+            basis: 'PPML gravity model, 2024, all 16 goods' },
+    },
+
     // Compare bubbles coloured by group instead of by tariff. Regions: five hues that stay apart for colour-blind readers
     // in a scatter (any two can touch); development is ordered, so one hue from light to dark (least developed = darkest).
     // `id` matches countries.json (region; dev 'north' / 'south'; ldc).
@@ -166,7 +182,8 @@ export const STATE = {
     lens: 'tariffs',         // 'tariffs' | 'flows' | 'water' ('story' while the story draws the map)
     storyNodes: 'duty',      // the story's circles: 'duty' (duties paid, coloured by tariff) | 'perPerson' (imports per person)
     flowInto: 'high',        // Trade flows: into the highest-need economies or all
-    focusDir: 'imp',         // the focused economy's suppliers ('imp') or markets ('exp')
+    focusDir: 'imp',
+    flowMap: 'hhi',          // Trade flows: the land shows 'hhi' | 'intensity' | 'special' | 'potential' (CONFIG.flowMaps)         // the focused economy's suppliers ('imp') or markets ('exp')
     raceWho: 'suppliers',    // Over time: 'suppliers' | 'buyers'
     raceOf: 'all',           // Trends: 'all' | 'high'
     bubble: 'duty',          // Compare: bubble size = 'duty' | 'imports'

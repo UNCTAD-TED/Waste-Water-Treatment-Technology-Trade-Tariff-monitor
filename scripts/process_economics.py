@@ -1,0 +1,246 @@
+"""Experimental trade-economics indicators for the Monitor's Trade flows lens and its profiles: the size of each economy
+(GDP), its total merchandise imports, and a gravity model of the trade in the 16 goods. Writes public/data/economics.json
+and scripts/validation_economics.json. Run after `npm run data` (it reads the outputs of process_wwt.py).
+
+Inputs:
+  data/raw/wdi_gdp.csv                  World Bank WDI, GDP (current US$), 2010-2024   (scripts/fetch_wdi_gdp.py)
+  data/raw/comtrade_total_imports.csv   UN Comtrade, total merchandise imports, 2010-2024 (scripts/fetch_comtrade_total.py)
+  data/raw/ghs_ucdb_2025.csv            GHS urban centres: each economy's largest city places it for distances
+  public/data/countries.json, tariffs.json, water.json, flows/2024.json   (npm run data)
+
+Outputs (public/data/economics.json):
+  years                 2010..2024 (the index of the two series below)
+  gdp[iso]              GDP, current USD, one value per year (null where WDI has none)
+  imports[iso]          total merchandise imports, current USD, one value per year (null where Comtrade has none)
+  gravity               the model (2024, all 16 goods): method, sample, coefficients with robust standard errors, fit, the
+                        tariff elasticity, and per importer [actual imports from the exporters in the sample, predicted]
+
+The gravity model (Santos Silva and Tenreyro 2006, Poisson pseudo-maximum likelihood, PPML): for every exporter i that sold more
+than $1M of the goods in 2024 and every importer j with a GDP, an MFN tariff and a place,
+    X_ij = exp(a_i + b1 ln GDP_j + b2 ln distance_ij + b3 ln(1 + t_ij) + b4 same region_ij) * e_ij
+with exporter fixed effects a_i (each exporter's capacity to supply), zeros kept, t_ij = the importer's simple-average MFN tariff
+(0 between EU members, as the duties assume), distance between the economies' largest cities (great circle, km). b3 is the
+elasticity of imports to (1 + tariff). Predicted imports of j = sum over i of the fitted X_ij: an importer buying less than
+predicted trades below what its size, distance and tariff suggest. A cross-section of one year, no importer effects, no trade
+agreements other than the EU: experimental, for discussion, not for ranking economies.
+
+Usage:  python scripts/process_economics.py      (npm run data:economics)
+"""
+import csv
+import json
+import math
+import os
+import unicodedata
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+RAW = os.path.join(REPO, 'data', 'raw')
+DATA = os.path.join(REPO, 'public', 'data')
+
+YEARS = list(range(2010, 2025))
+MIN_EXPORTS = 1e6           # exporters in the gravity sample: more than this in 2024 (a fixed effect needs trade to estimate)
+LIT_ELASTICITY = -4.0       # trade elasticity used when the estimate is not usable (Head and Mayer 2014: around -4 to -5)
+
+
+def load_json(p):
+    with open(p, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def fold(s):
+    return ''.join(ch for ch in unicodedata.normalize('NFD', s) if unicodedata.category(ch) != 'Mn').lower().replace('’', "'")
+
+
+def series(path, col, key='iso3'):
+    out = {}
+    with open(path, encoding='utf-8') as f:
+        for r in csv.DictReader(f):
+            y = int(r['year'])
+            if y in YEARS and r[col] not in ('', None):
+                out.setdefault(r[key], [None] * len(YEARS))[YEARS.index(y)] = float(r[col])
+    return out
+
+
+def great_circle(a, b):
+    (lon1, lat1), (lon2, lat2) = a, b
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dl = math.radians(lon2 - lon1)
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, h)))
+
+
+def ppml(y, X, fe, iters=200, tol=1e-10):
+    """Poisson pseudo-maximum likelihood with one set of fixed effects (`fe`: group index per row), by iteratively
+    reweighted least squares; the fixed effects are concentrated out at each step (their closed form). Returns the
+    coefficients, robust (sandwich, clustered by nothing: HC0) standard errors, the fitted values and the iterations."""
+    n, k = X.shape
+    g = fe.max() + 1
+    b = np.zeros(k)
+    a = np.log(np.bincount(fe, weights=y, minlength=g) / np.bincount(fe, minlength=g) + 1e-12)
+    dev_old = None
+    for it in range(iters):
+        eta = a[fe] + X @ b
+        mu = np.exp(eta)
+        # Newton step on b with the fixed effects partialled out (weighted within transformation)
+        w = mu
+        z = eta - a[fe] + (y - mu) / mu
+        sw = np.bincount(fe, weights=w, minlength=g)
+        Xm = np.stack([np.bincount(fe, weights=w * X[:, j], minlength=g) / sw for j in range(k)], axis=1)
+        zm = np.bincount(fe, weights=w * z, minlength=g) / sw
+        Xt = X - Xm[fe]
+        zt = z - zm[fe]
+        b = np.linalg.solve(Xt.T @ (Xt * w[:, None]), Xt.T @ (w * zt))
+        # fixed effects in closed form given b: a_i = log(sum y / sum exp(Xb)) over the exporter's rows
+        xb = X @ b
+        a = np.log(np.bincount(fe, weights=y, minlength=g) / np.bincount(fe, weights=np.exp(xb), minlength=g))
+        mu = np.exp(a[fe] + xb)
+        pos = y > 0
+        dev = 2 * (np.sum(y[pos] * np.log(y[pos] / mu[pos])) - np.sum(y - mu))
+        if dev_old is not None and abs(dev - dev_old) <= tol * max(1.0, abs(dev)):
+            break
+        dev_old = dev
+    # robust variance of b (the fixed effects partialled out)
+    w = mu
+    sw = np.bincount(fe, weights=w, minlength=g)
+    Xm = np.stack([np.bincount(fe, weights=w * X[:, j], minlength=g) / sw for j in range(k)], axis=1)
+    Xt = X - Xm[fe]
+    H = Xt.T @ (Xt * w[:, None])
+    S = Xt.T @ (Xt * ((y - mu) ** 2)[:, None])
+    Hi = np.linalg.inv(H)
+    V = Hi @ S @ Hi
+    return b, np.sqrt(np.diag(V)), mu, it + 1
+
+
+def main():
+    countries = load_json(os.path.join(DATA, 'countries.json'))
+    tariffs = load_json(os.path.join(DATA, 'tariffs.json'))
+    flows = load_json(os.path.join(DATA, 'flows', '2024.json'))
+    report = {}
+
+    # ── Size and total imports ─────────────────────────────────────────────
+    gdp = series(os.path.join(RAW, 'wdi_gdp.csv'), 'gdp_usd')
+    imp = series(os.path.join(RAW, 'comtrade_total_imports.csv'), 'import_usd')
+    gdp = {k: v for k, v in gdp.items() if k in countries}
+    imp = {k: v for k, v in imp.items() if k in countries}
+    i24 = YEARS.index(2024)
+    report['gdp'] = {'economies': len(gdp), 'with_2024': sum(1 for v in gdp.values() if v[i24]),
+                     'world_2024': round(sum(v[i24] or 0 for v in gdp.values()))}
+    report['imports'] = {'economies': len(imp), 'with_2024': sum(1 for v in imp.values() if v[i24]),
+                         'world_2024': round(sum(v[i24] or 0 for v in imp.values()))}
+
+    # ── Where each economy is: its largest urban centre (GHS UCDB), else its label point ──────────────────
+    by_name = {fold(c['name']): iso for iso, c in countries.items()}
+    place, biggest = {}, {}
+    with open(os.path.join(RAW, 'ghs_ucdb_2025.csv'), encoding='utf-8') as f:
+        for r in csv.DictReader(f):
+            iso = by_name.get(fold(r['country']))
+            if iso and float(r['pop'] or 0) > biggest.get(iso, -1):
+                biggest[iso] = float(r['pop'] or 0)
+                place[iso] = (float(r['lon']), float(r['lat']))
+    report['places'] = {'largest_city': len(place)}
+    for iso, c in countries.items():
+        if iso not in place and c.get('coords'):
+            place[iso] = tuple(c['coords'])
+    report['places']['label_point'] = len(place) - report['places']['largest_city']
+
+    # ── Gravity model, 2024, all goods ───────────────────────────────────────
+    def mfn(iso):
+        r = (tariffs.get(iso) or {}).get('MFN')
+        v = [x for x in (r or {}).get('r', []) if x is not None]
+        return sum(v) / len(v) if v else None
+
+    trade, exports = {}, {}
+    for e, i, vals in flows:
+        v = sum(vals)
+        if v > 0:
+            trade[(e, i)] = v
+            exports[e] = exports.get(e, 0) + v
+
+    def gdp_at(iso):        # 2024, else 2023 (WDI is a year behind for some economies)
+        s = gdp.get(iso)
+        return s and (s[i24] or s[i24 - 1])
+
+    importers = sorted(j for j in countries if gdp_at(j) and mfn(j) is not None and j in place
+                       and any(k[1] == j for k in trade))
+    exporters = sorted(i for i, v in exports.items() if v > MIN_EXPORTS and i in place)
+    region = {k: c.get('region') for k, c in countries.items()}
+    rows, ys, fes = [], [], []
+    for fi, i in enumerate(exporters):
+        for j in importers:
+            if i == j:
+                continue
+            eu = bool(countries[i].get('eu') and countries[j].get('eu'))
+            t = 0.0 if eu else mfn(j)
+            d = max(great_circle(place[i], place[j]), 50.0)     # neighbours' largest cities can be close: a floor of 50 km
+            rows.append([math.log(gdp_at(j)), math.log(d), math.log(1 + t / 100), float(region[i] == region[j] and region[i] is not None)])
+            ys.append(trade.get((i, j), 0.0) / 1e6)            # USD millions: keeps the exponentials tame
+            fes.append(fi)
+    X, y, fe = np.array(rows), np.array(ys), np.array(fes)
+    names = ['ln_gdp_importer', 'ln_distance', 'ln_1_plus_tariff', 'same_region']
+    b, se, mu, iters = ppml(y, X, fe)
+    pseudo_r2 = float(np.corrcoef(y, mu)[0, 1] ** 2)
+    est = float(b[2])
+    usable = -15 < est < -0.5 and abs(est / se[2]) >= 2
+    actual, predicted = {}, {}
+    pairs = [(i, j) for i in exporters for j in importers if i != j]
+    for (i, j), yy, m in zip(pairs, y, mu):
+        actual[j] = actual.get(j, 0.0) + yy
+        predicted[j] = predicted.get(j, 0.0) + m
+    gravity = {
+        'year': 2024, 'goods': 'all', 'method': 'PPML with exporter fixed effects (Santos Silva and Tenreyro 2006)',
+        'exporters': len(exporters), 'importers': len(importers), 'pairs': len(y), 'positive': int((y > 0).sum()),
+        'coef': {n: round(float(v), 4) for n, v in zip(names, b)},
+        'se': {n: round(float(v), 4) for n, v in zip(names, se)},
+        'pseudo_r2': round(pseudo_r2, 4), 'iterations': iters,
+        'elasticity': {'estimate': round(est, 3), 'se': round(float(se[2]), 3), 'used': round(est, 3) if usable else LIT_ELASTICITY,
+                       'source': 'model' if usable else 'literature (Head and Mayer 2014)'},
+        # [actual imports from the sample's exporters, predicted], USD
+        'importers_fit': {j: [round(actual[j] * 1e6), round(predicted[j] * 1e6)] for j in importers},
+    }
+    ratio = sorted(actual[j] / predicted[j] for j in importers if predicted[j] > 0)
+    report['gravity'] = {k: v for k, v in gravity.items() if k != 'importers_fit'}
+    report['gravity']['ratio_median'] = round((ratio[len(ratio) // 2] + ratio[(len(ratio) - 1) // 2]) / 2, 4)
+    report['gravity']['sample'] = {j: round(actual[j] / predicted[j], 4) for j in ('KEN', 'ETH', 'IND', 'BRA', 'NGA', 'DEU') if j in predicted}
+
+    # ── Indicators the browser computes (must match src/data.js Data.econAt / intensity / specialisation), 2024, all goods:
+    # imports of the 16 goods per $1,000 of GDP; their share of the economy's total merchandise imports over the world's share
+    # (the economies with both figures). GDP and total imports: the year, else the latest of the two years before.
+    def latest(s, iso):
+        v = s.get(iso)
+        return next((v[k] for k in (i24, i24 - 1, i24 - 2) if v and v[k]), None)
+    wwt = {}
+    for e, i, vals in flows:
+        v = sum(vals)
+        if v > 0:
+            wwt[i] = wwt.get(i, 0.0) + v
+    inten = {i: v / latest(gdp, i) * 1000 for i, v in wwt.items() if latest(gdp, i)}
+    both = [i for i in wwt if latest(imp, i)]
+    world_share = sum(wwt[i] for i in both) / sum(latest(imp, i) for i in both)
+    spec = {i: wwt[i] / latest(imp, i) / world_share for i in both}
+
+    def med(d):
+        v = sorted(d.values())
+        return (v[len(v) // 2] + v[(len(v) - 1) // 2]) / 2
+    report['intensity_2024'] = {'economies': len(inten), 'median': round(med(inten), 4),
+                                'world': round(sum(wwt[i] for i in inten) / sum(latest(gdp, i) for i in inten) * 1000, 4),
+                                'sample': {k: round(inten[k], 4) for k in ('KEN', 'ETH', 'IND', 'BRA', 'NGA', 'DEU') if k in inten}}
+    report['specialisation_2024'] = {'economies': len(spec), 'median': round(med(spec), 4), 'world_share': round(world_share, 6),
+                                     'sample': {k: round(spec[k], 4) for k in ('KEN', 'ETH', 'IND', 'BRA', 'NGA', 'DEU') if k in spec}}
+
+    out = {'years': YEARS, 'gdp': gdp, 'imports': imp, 'gravity': gravity,
+           'sources': {'gdp': 'World Bank, World Development Indicators (NY.GDP.MKTP.CD), retrieved 2026-12-08',
+                       'imports': 'UN Comtrade, total merchandise imports (TOTAL, partner World), retrieved 2026-12-08'}}
+
+    out['gdp'] = {k: [None if x is None else round(x) for x in v] for k, v in sorted(gdp.items())}
+    out['imports'] = {k: [None if x is None else round(x) for x in v] for k, v in sorted(imp.items())}
+    with open(os.path.join(DATA, 'economics.json'), 'w', encoding='utf-8') as f:
+        json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
+    with open(os.path.join(HERE, 'validation_economics.json'), 'w', encoding='utf-8') as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == '__main__':
+    main()

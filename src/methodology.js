@@ -17,10 +17,10 @@ export const METHODOLOGY_HTML = `
 <section class="method-section">
     <h3 class="method-section-title">What the explorer shows</h3>
     <p class="method-note">The map shows <strong>water need</strong> in cream, amber, orange and brick, and <strong>tariffs</strong> in peach, coral and crimson.
-    Blue <strong>trade routes</strong> are sized by trade value. The map has three lenses:</p>
+    <strong>Trade routes</strong> are sized by trade value and coloured by the direction of trade between developed and developing economies. The map has three lenses:</p>
     <dl class="method-dl">
         <dt>Tariffs</dt><dd>Each economy is coloured by its simple-average MFN tariff on the selected goods. Pale peach shows lower tariffs and deeper red shows higher tariffs. The tick on the scale marks the median economy.</dd>
-        <dt>Trade flows</dt><dd>The ten largest routes by trade value for the selected scope. Select an economy to see its suppliers or export markets. Moving blue dashes show the direction of each visible route.</dd>
+        <dt>Trade flows</dt><dd>The 15 largest routes into the highest-need economies (or the 25 largest into all economies, an economic group or a selected economy), coloured by the direction of trade: developed → developing (blue), developing → developed (green), developing → developing (yellow), developed → developed (purple), as in UNCTAD's SHC monitor; the legend switches each direction off and on. Width is the square root of trade value (the 98th percentile of the routes drawn at full width). Moving dashes show the direction. The land shows each economy's supplier concentration (HHI), or one of three experimental measures (below).</dd>
         <dt>Safe water</dt><dd>The share of the population without safely managed drinking water. Darker brick shows a larger share. Hatching marks economies without a WHO/UNICEF estimate.</dd>
     </dl>
     <p class="method-note">The other views are <strong>Trends</strong> (who supplies and who buys, year by year) and <strong>Compare</strong> (need against tariff, one bubble per economy). The profile on the right shows the world or region in scope, or the selected economy and its estimated import duties by supplier.</p>
@@ -100,6 +100,22 @@ export const METHODOLOGY_HTML = `
 </section>
 
 <section class="method-section">
+    <h3 class="method-section-title" id="methodology-economics">Trade economics (experimental)</h3>
+    <p class="method-note">Three measures on the Trade flows map and the <strong>Trade Access</strong> section of a profile are experimental: offered for discussion,
+    not for ranking economies. These goods also serve industry, mining and buildings, so they measure equipment trade, not water investment.</p>
+    <dl class="method-dl">
+        <dt>Imports per $1,000 of GDP</dt><dd>Imports of the selected goods in the selected year ÷ GDP (World Bank WDI, current US$; the latest of the two years before when the year is missing) × 1,000.</dd>
+        <dt>Share of all imports, against the world</dt><dd>The goods' share of the economy's total merchandise imports (UN Comtrade, TOTAL from all partners) ÷ the same share for all the economies with both figures (1 = the world's share): an import counterpart of Balassa's revealed comparative advantage.</dd>
+        <dt>Imports against a gravity model</dt><dd>A gravity model of the 2024 trade in all 16 goods, estimated by Poisson pseudo-maximum likelihood (PPML; Santos Silva and Tenreyro, 2006) with exporter fixed effects, zero flows kept:
+        X<sub>ij</sub> = exp(a<sub>i</sub> + b<sub>1</sub> ln GDP<sub>j</sub> + b<sub>2</sub> ln distance<sub>ij</sub> + b<sub>3</sub> ln(1 + tariff<sub>ij</sub>) + b<sub>4</sub> same region<sub>ij</sub>).
+        136 exporters (over $1 million of sales) × 184 importers with a GDP and an MFN tariff, 24,894 pairs (12,962 with trade). Distance: between the economies' largest cities (GHS Urban Centre Database), else their label points.
+        Estimates (robust standard errors): GDP of the importer 0.8819 (0.0219), distance -0.4955 (0.0678), tariff -2.0698 (0.9926), same region 0.3202 (0.1494); pseudo-R² 0.7534.
+        The map shows each importer's actual imports from the model's exporters ÷ the sum of its fitted values: below 1, it buys less than its size, distance and tariff predict. One year, no importer effects, no trade agreements other than the EU's customs union.</dd>
+        <dt>Tariff simulator</dt><dd>In a profile's Trade Access section: imports from suppliers that pay the MFN rate change by ((1 + new tariff) ÷ (1 + current tariff))<sup>b<sub>3</sub></sup>, with b<sub>3</sub> the model's tariff elasticity; the duty revenue scales the HS rates in proportion. Partial equilibrium: prices abroad, preferences and other policies stay as they are. An illustration, not a forecast.</dd>
+    </dl>
+</section>
+
+<section class="method-section">
     <h3 class="method-section-title">Estimated import duties</h3>
     <dl class="method-dl">
         <dt>Formula</dt>
@@ -117,9 +133,9 @@ export const METHODOLOGY_HTML = `
         <dt>Duties by supplier</dt>
         <dd>The country profile shows annual imports, estimated duties and duty per $100 imported for each supplier. The effective rate can differ by supplier because each sends a different mix of products. With a single HS code selected, covered imports share its rate, except for duty-free intra-EU trade.</dd>
         <dt>Compare (need against tariff)</dt>
-        <dd>Each bubble is an economy with both a water-need and a tariff estimate; size = estimated duties paid (or imports), colour = tariff on the map's scale,
+        <dd>Each bubble is an economy with both a water-need and a tariff estimate, the EU as one bubble (one common tariff; need population-weighted; duties and imports added up); size = estimated duties paid (or imports), colour = tariff on the map's scale,
         or the region or level of development (developed, developing, least developed).
-        The outlined corner is the <strong>high need · high tariff</strong> group: the top-quarter need cut-off (about the point where a majority lacks safely managed water)
+        The shaded corner is the <strong>high need · high tariff</strong> group, counted in the chart's title with the people without safely managed drinking water who live there: the top-quarter need cut-off (about the point where a majority lacks safely managed water)
         and a tariff above the median economy. These thresholds are relative, not policy standards. Need and tariff are single-year figures, so choosing another year only
         changes the bubble sizes. Economies without a safely-managed-water estimate (e.g. China) cannot be placed and are named under the chart.</dd>
         <dt>Trends</dt>

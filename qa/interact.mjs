@@ -90,6 +90,26 @@ const hhi = await S(() => {
         ground: window.Map3D.groundMode };
 });
 const vh = validation.hhi_2024;
+// Experimental measures (economics.json, scripts/process_economics.py): the browser's figures = the pipeline's (2024, all goods)
+const econ = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8'));
+for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialisation_2024'], ['potential', 'gravity']]) {
+    await page.selectOption('#flow-map', fm); await page.waitForTimeout(900);
+    const got = await S(() => {
+        const v = window.__STATE.flowMapValues, e = Object.entries(v).filter(([k]) => k[0] !== '_').map(([k, x]) => [k, x.v]);
+        const s = e.map(x => x[1]).sort((a, b) => a - b);
+        return { n: e.length, median: (s[s.length >> 1] + s[(s.length - 1) >> 1]) / 2, sample: Object.fromEntries(e), world: v._world, ground: window.Map3D.groundMode };
+    });
+    const want = econ[key];
+    const med = key === 'gravity' ? want.ratio_median : want.median;
+    ok(got.ground === 'hhi' && page.url().includes(`fm=${fm}`) && Math.abs(got.median - med) < 1e-3 && (key === 'gravity' ? got.n === want.importers : got.n === want.economies)
+        && Object.entries(want.sample).every(([iso, x]) => Math.abs(got.sample[iso] - x) < 1e-3) && (key !== 'specialisation_2024' || Math.abs(got.world - want.world_share) < 1e-6),
+        `Trade flows map, experimental "${fm}": ${got.n} economies, median ${got.median.toFixed(3)} = the pipeline's`);
+}
+const method = await S(() => window.__METHODOLOGY || document.getElementById('methodology-body').textContent);
+ok(Object.entries(econ.gravity.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.se[k]})`)) && method.includes(`pseudo-R² ${econ.gravity.pseudo_r2}`),
+    'methodology: the gravity model estimates = scripts/validation_economics.json');
+await page.selectOption('#flow-map', 'hhi'); await page.waitForTimeout(700);
+ok(!page.url().includes('fm='), 'Trade flows map: back to supplier concentration (the default, not in the link)');
 ok(hhi.ground === 'hhi' && hhi.n === vh.economies && Math.abs(hhi.median - vh.median) < 1e-4 && hhi.bands.join() === vh.bands.join()
     && Object.entries(vh.sample).every(([iso, x]) => Math.abs(hhi.sample[iso] - x) < 1e-4) && await page.locator('.lg-hhi .lg-swatch').count() === 5,
     `Trade flows: the map colours supplier concentration (HHI) = pipeline (${hhi.n} economies, median ${hhi.median.toFixed(3)}, bands ${hhi.bands.join('/')})`);
@@ -192,6 +212,18 @@ ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
     'Switching to exports animates routes out of Kenya and records direction in the link');
 await lens('flows');
 ok(await page.isVisible('#dir-group') && await arcsIn() > 0, 'Trade flows retains the country routes');
+// Trade access (experimental) in Kenya's profile: four measures and the tariff simulator (at 0%: imports grow by the model's elasticity)
+await page.click('#profile-shortcut-access'); await page.waitForTimeout(1500);
+const sim = await S(() => {
+    const box = document.querySelector('.acc-sim'), d = box?.dataset;
+    if (!d) return null;
+    const s = document.getElementById('sim-tariff'); s.value = 0; s.dispatchEvent(new Event('input', { bubbles: true }));
+    const f = (1 / (1 + d.t0 / 100)) ** d.el, imp1 = d.imp * (1 - d.hit) + d.imp * d.hit * f;
+    return { rows: document.querySelectorAll('.acc-row').length, out: document.getElementById('sim-out').textContent, imp1, el: +d.el };
+});
+ok(sim && sim.rows === 4 && sim.out.includes(fmtM(sim.imp1)) && /\$0\b/.test(sim.out) && Math.abs(sim.el - econ.gravity.elasticity.used) < 1e-9,
+    `Trade access (experimental): 4 measures; at a 0% tariff imports ${fmtM(sim?.imp1 ?? 0)}, no duty revenue (elasticity ${sim?.el})`);
+await page.click('#profile-shortcut-access'); await page.waitForTimeout(300);
 await page.click('#dir-group [data-dir="imp"]');
 await page.click('#panel-close-btn'); await page.waitForTimeout(500);
 ok(await page.textContent('#panel-country-name') === 'World', 'closing the economy gives the world profile back');
@@ -207,7 +239,7 @@ ok((await page.textContent('#panel-country-meta')).includes('Africa | 2024')
     && await page.locator('.profile-tariff-figure .profile-figure-rank').isVisible()
     && await page.locator('.panel-country-name-row #panel-close-btn').isVisible()
     && await page.locator('.panel-country-meta-row').getByRole('button', { name: 'Download country data (CSV)' }).isVisible()
-    && await page.locator('[data-profile-section]').count() === 6
+    && await page.locator('[data-profile-section]').count() === 7
     && await profileSection('trend').getAttribute('aria-expanded') === 'true',
     'the country overview has a region and year row, close and CSV icons, and three summary cards');
 await profileSection('duties').click();

@@ -243,6 +243,11 @@ const App = {
         $('view-png').addEventListener('click', () => downloadMapPNG());
 
         // Legend: collapses to its title (remembered per viewer); phones start folded
+        $('legend-content').addEventListener('change', (e) => {
+            if (e.target.id !== 'flow-map') return;
+            STATE.flowMap = e.target.value;
+            this.update({ walls: false });
+        });
         // the routes' key doubles as a filter: one direction of trade on or off (at least one stays on)
         $('legend-content').addEventListener('click', (e) => {
             const b = e.target.closest('.lg-flow');
@@ -482,7 +487,9 @@ const App = {
         }
         if (flowGround) {
             if (!flows && STATE.tab !== 'map') { await Data.loadYear(STATE.year); Data.buildFlows(); }
+            if (STATE.flowMap !== 'hhi') await Data.loadEconomics();
             STATE.hhi = Data.hhi();
+            STATE.flowMapValues = Data.flowMapValues();
             Map3D.setGroundMode('hhi', true);
         }
         if (STATE.lens !== 'story') Map3D.setEmphasis(STATE.group ? Groups.members(STATE.group) : null);
@@ -561,12 +568,7 @@ const App = {
                 : g ? `${n} largest routes ${STATE.focusDir === 'exp' ? 'out of' : 'into'} ${g.short || g.label}`
                 : `${n} largest routes into ${STATE.flowInto === 'high' ? 'the highest-need economies' : 'all economies'}`;
             const shown = d3.sum(STATE.filteredFlows, d => d.value);
-            const H = CONFIG.hhi;
-            const hhiKey = H.colors.map((c, i) => `<span class="lg-hhi" title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers">
-                <span class="lg-swatch" style="background:${c}"></span>${H.labels[i]}</span>`).join('');
-            html = `<div class="legend-section lg-hhi-section" title="Herfindahl–Hirschman index of each economy's suppliers' shares of its imports of ${goods} in ${STATE.year}">
-                <div class="lg-h">Map: how concentrated each economy's suppliers are <span class="lg-when">(HHI, ${STATE.year})</span></div>
-                <div class="lg-hhi-row">${hhiKey}<span class="lg-hhi"><span class="lg-swatch lg-nodata"></span>Imports under $${H.minImports / 1e6}M or none</span></div></div>
+            html = `${this._flowMapKey(goods)}
                 <div class="legend-section">
                 <div class="lg-h">${title}</div>
                 ${this._flowKey()}
@@ -575,6 +577,30 @@ const App = {
             html = need();
         }
         $('legend-content').innerHTML = html;
+    },
+
+    // The land's key in Trade flows: a menu of measures (supplier concentration; experimental: size, share, gravity), the bands
+    _flowMapKey(label) {
+        const goods = label.startsWith('All ') ? label[0].toLowerCase() + label.slice(1) : label;
+        const m = STATE.flowMap, H = CONFIG.hhi, F = CONFIG.flowMaps;
+        const fm = m === 'hhi' ? { ...H, ...F.hhi } : F[m];
+        const menu = `<select id="flow-map" class="lg-select" aria-label="What the map shows">${Object.entries(F).map(([k, f]) =>
+            `<option value="${k}"${k === m ? ' selected' : ''}>${f.label}</option>`).join('')}</select>`;
+        const what = {
+            hhi: `How concentrated each economy's suppliers of ${goods} are (Herfindahl–Hirschman index, ${STATE.year})`,
+            intensity: `Imports of ${goods} for every $1,000 the economy produces (${STATE.year}; GDP of the latest year available)`,
+            special: `The goods' share of all the economy's merchandise imports, against that share for the world (${STATE.year}, latest available)`,
+            potential: 'Actual imports of the 16 goods in 2024 against what a gravity model expects from the economy\'s size, distance to suppliers and tariff',
+        }[m];
+        const ref = m === 'special' && STATE.flowMapValues?._world ? ` World share ${(STATE.flowMapValues._world * 100).toFixed(2)}%.`
+            : m === 'intensity' ? '' : '';
+        const key = fm.colors.map((c, i) => `<span class="lg-hhi"${m === 'hhi' ? ` title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers"` : ''}>
+            <span class="lg-swatch" style="background:${c}"></span>${fm.labels[i]}</span>`).join('');
+        const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'potential' ? 'Not in the model' : 'No data';
+        return `<div class="legend-section lg-hhi-section">
+            <div class="lg-h">Map: ${menu}${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</div>
+            <div class="lg-hint">${what}.${ref}</div>
+            <div class="lg-hhi-row">${key}<span class="lg-hhi"><span class="lg-swatch lg-nodata"></span>${none}</span></div></div>`;
     },
 
     // The routes' key: one switch per direction of trade (colour, routes drawn, their value) and the line widths
@@ -616,7 +642,7 @@ const App = {
                 <div class="tt-row"><span>MFN tariff${t || STATE.lens === 'tariffs' ? ` (${t?.year ?? STATE.year})` : ''}</span><b class="tt-tariff">${t ? fmtPct(t.value) : 'no data'}</b></div>
                 ${t && STATE.lens === 'tariffs' && !STATE.mapTariffUsesSnapshot ? `<div class="tt-sub">${t.n} of ${STATE.mapTariffProductCount} comparable goods reported</div>` : ''}
                 <div class="tt-row"><span>Imports ${STATE.year}</span><b>${tot ? fmtUSD(tot.imp) : '—'}</b></div>
-                ${STATE.lens === 'flows' ? this._hhiRows(iso) : ''}
+                ${STATE.lens === 'flows' ? (STATE.flowMap === 'hhi' ? this._hhiRows(iso) : this._flowMapRows(iso)) : ''}
                 <div class="tt-foot">${prod} · click for its profile</div>`;
         tip.style.display = 'block';
         const area = $('map-container').getBoundingClientRect();
@@ -635,6 +661,17 @@ const App = {
         return `<div class="tt-row"><span>Supplier concentration (HHI)</span><b class="tt-hhi">${h.hhi.toFixed(2)}</b></div>
             <div class="tt-sub">${CONFIG.hhi.labels[Data.hhiBand(h.hhi)]}: like buying from ${h.eq < 10 ? h.eq.toFixed(1) : Math.round(h.eq)} equal suppliers;
                 largest supplier ${Data.name(h.top)} (${Math.round(h.topShare * 100)}%), ${h.n} suppliers in all</div>`;
+    },
+
+    // The experimental measure in the tooltip, with what it rests on
+    _flowMapRows(iso) {
+        const x = STATE.flowMapValues?.[iso], m = STATE.flowMap, f = CONFIG.flowMaps[m];
+        if (!x) return `<div class="tt-row"><span>${f.label}</span><b>no data</b></div>`;
+        const val = m === 'intensity' ? `$${x.v.toFixed(2)}` : `${x.v.toFixed(2)}×`;
+        const sub = m === 'intensity' ? `${fmtUSD(x.imp)} of imports, GDP ${fmtUSD(x.gdp)} (${x.gdpYear})`
+            : m === 'special' ? `${(x.share * 100).toFixed(2)}% of its ${fmtUSD(x.tot)} of merchandise imports (${x.totYear})`
+            : `${fmtUSD(x.actual)} imported in 2024 against ${fmtUSD(x.predicted)} predicted`;
+        return `<div class="tt-row"><span>${f.label}</span><b>${val}</b></div><div class="tt-sub">${sub} · experimental</div>`;
     },
 
     onMapClick(hit) {
