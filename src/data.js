@@ -458,6 +458,28 @@ export const Data = {
         return (this._hhi = out);
     },
     hhiBand(h) { return d3.bisectRight(CONFIG.hhi.bands, h); },
+    // An importer's supplier concentration in every year loaded, for the selected goods: [{ y, hhi, top, topShare, imp }]
+    // (years with less than CONFIG.hhi.minImports of imports are left out, as on the map)
+    hhiTrend(iso, idx = this.productIndices()) {
+        const out = [];
+        for (const y of CONFIG.years) {
+            const raw = STATE.flowsByYear[y];
+            if (!raw) continue;
+            const by = {};
+            for (const [e, i, vals] of raw) {
+                if (i !== iso) continue;
+                let v = 0;
+                for (const k of idx) v += vals[k];
+                if (v > 0) by[e] = (by[e] || 0) + v;
+            }
+            const t = d3.sum(Object.values(by));
+            if (t < CONFIG.hhi.minImports) continue;
+            let h = 0, top = null;
+            for (const [e, v] of Object.entries(by)) { h += (v / t) ** 2; if (!top || v > by[top]) top = e; }
+            out.push({ y, hhi: h, top, topShare: by[top] / t, imp: t });
+        }
+        return out;
+    },
 
     // ── Experimental trade economics (public/data/economics.json, scripts/process_economics.py) ──
     loadEconomics() {

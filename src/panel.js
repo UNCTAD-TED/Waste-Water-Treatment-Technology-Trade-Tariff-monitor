@@ -43,6 +43,12 @@ export const Panel = {
                 }
                 return;
             }
+            if (e.target.closest('[data-load-years]')) {
+                const iso = this.iso;
+                e.target.closest('[data-load-years]').textContent = 'Loading the years…';
+                Data.prefetchAll().then(() => { if (this.section === 'access' && this.iso === iso) this.renderDetail(); });
+                return;
+            }
             if (this._go(e.target)) return;
             if (e.target.closest('.gb-more')) { this.allMembers = !this.allMembers; this.render(null); }
         });
@@ -550,6 +556,7 @@ export const Panel = {
             sp[iso] ? `These goods are ${(sp[iso].share * 100).toFixed(2)}% of its merchandise imports (${sp[iso].totYear}, UN Comtrade); ${(sp._world * 100).toFixed(2)}% for the world. Many of them also serve industry and mining.` : 'Total imports missing.');
         html += row('Supplier concentration (HHI)', peers(Object.fromEntries(Object.entries(hhi).map(([k, x]) => [k, { v: x.hhi }]))), v => v.toFixed(2),
             h ? `${CONFIG.hhi.labels[Data.hhiBand(h.hhi)]}: like buying from ${h.eq < 10 ? h.eq.toFixed(1) : Math.round(h.eq)} equal suppliers. Largest: ${top3.map(([s, v]) => `${Data.name(s)} ${Math.round(v / tot.imp * 100)}%`).join(', ')}.` : 'Too little trade to measure.');
+        html += this._hhiTrendBlock(iso);
         html += row('Imports against a gravity model', peers(pot), v => `${v.toFixed(2)}×`,
             pot[iso] ? `${fmtUSD(pot[iso].actual)} bought in 2024 from the model's ${g.exporters} supplying economies, against ${fmtUSD(pot[iso].predicted)} predicted from its GDP, its distance to them and its tariff (PPML, all 16 goods; below 1 = less than predicted).` : 'Not in the model (no GDP, tariff or imports).');
         // the simulator: the MFN tariff on the goods, down to zero
@@ -565,6 +572,32 @@ export const Panel = {
             </div>`;
         }
         return html;
+    },
+
+    // Supplier concentration over time: the HHI and the largest supplier's share, 2010-2024, with who that supplier was
+    // at the start and at the end (every year's flows are fetched the first time)
+    _hhiTrendBlock(iso) {
+        // every year's flows are only fetched on request (the map views load one year at a time)
+        if (CONFIG.years.some(y => !STATE.flowsByYear[y])) {
+            return `<button type="button" class="btn-line acc-load" data-load-years>Show supplier concentration ${CONFIG.years[0]}–${CONFIG.years.at(-1)}</button>`;
+        }
+        const rows = Data.hhiTrend(iso);
+        if (rows.length < 3) return '';
+        const W = 300, H = 110, m = { l: 26, r: 8, t: 8, b: 16 };
+        const x = d3.scaleLinear().domain([CONFIG.years[0], CONFIG.years.at(-1)]).range([m.l, W - m.r]);
+        const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+        const line = (k) => d3.line().x(r => x(r.y)).y(r => y(r[k]))(rows);
+        const first = rows[0], last = rows.at(-1);
+        const who = first.top === last.top ? `${Data.name(last.top)} throughout`
+            : `${Data.name(first.top)} in ${first.y} (${Math.round(first.topShare * 100)}%), ${Data.name(last.top)} in ${last.y} (${Math.round(last.topShare * 100)}%)`;
+        const bands = CONFIG.hhi.bands.map((b, i) => `<rect x="${m.l}" width="${W - m.l - m.r}" y="${y(CONFIG.hhi.bands[i + 1] ?? 1)}" height="${y(b) - y(CONFIG.hhi.bands[i + 1] ?? 1)}" fill="${CONFIG.hhi.colors[i + 1]}" opacity="0.28"/>`).join('');
+        return `<div class="acc-trend" role="img" aria-label="Supplier concentration ${first.y}–${last.y}: HHI from ${first.hhi.toFixed(2)} to ${last.hhi.toFixed(2)}, the largest supplier's share from ${Math.round(first.topShare * 100)}% to ${Math.round(last.topShare * 100)}%">
+            <svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true">${bands}
+                ${[0, 0.5, 1].map(v => `<text x="${m.l - 4}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+                <text x="${x(first.y)}" y="${H - 3}" text-anchor="start">${first.y}</text><text x="${x(last.y)}" y="${H - 3}" text-anchor="end">${last.y}</text>
+                <path d="${line('topShare')}" class="acc-top"/><path d="${line('hhi')}" class="acc-hhi"/></svg>
+            <div class="acc-legend"><span><i class="acc-top"></i>Largest supplier's share</span><span><i class="acc-hhi"></i>HHI (shading: its bands)</span></div>
+            <p class="acc-note">Largest supplier: ${who}.</p></div>`;
     },
 
     // Share of the economy's imports that pays its MFN rate (all but intra-EU trade for an EU member)

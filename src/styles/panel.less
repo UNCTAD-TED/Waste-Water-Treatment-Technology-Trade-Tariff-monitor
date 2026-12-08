@@ -279,6 +279,12 @@
   strong { font-size: 16px; color: @unblue-dark; font-variant-numeric: tabular-nums; } }
 .acc-ref { font-size: 11px; color: @ungrey-text; }
 .acc-note { margin: 3px 0 0; font-size: 11.5px; line-height: 1.45; color: @ungrey-text; }
+.acc-load { margin: 0 0 8px; font-size: 12px; }
+.acc-trend { margin: -2px 0 8px;
+  svg { display: block; overflow: visible; text { font-size: 9px; fill: @ungrey-text; } path { fill: none; stroke-width: 1.8; } }
+  .acc-hhi { stroke: #414b80; background: #414b80; } .acc-top { stroke: #c27a2c; background: #c27a2c; stroke-dasharray: 4 3; }
+  .acc-legend { display: flex; gap: 12px; font-size: 11px; color: @ungrey-text;
+    span { display: inline-flex; align-items: center; gap: 4px; } i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } } }
 .acc-sim { margin-top: 10px; padding: 10px 12px; border: 1px solid @ungrey-border; border-radius: 8px; background: #fbfaf8;
   h4 { margin: 0 0 6px; font-size: 13px; color: @ungrey-dark; }
   label { display: block; font-size: 12px; color: @ungrey-dark; strong { color: #8e1326; } }

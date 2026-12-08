@@ -215,6 +215,8 @@ await lens('flows');
 ok(await page.isVisible('#dir-group') && await arcsIn() > 0, 'Trade flows retains the country routes');
 // Trade access (experimental) in Kenya's profile: four measures and the tariff simulator (at 0%: imports grow by the model's elasticity)
 await page.click('#profile-shortcut-access'); await page.waitForTimeout(1500);
+// the concentration trend needs every year's flows: only on request (a button, checked below), so the map views load one year
+ok(await page.locator('[data-load-years]').count() === 1, 'Trade access: the 2010-2024 concentration trend waits for a click');
 const sim = await S(() => {
     const box = document.querySelector('.acc-sim'), d = box?.dataset;
     if (!d) return null;
@@ -265,6 +267,13 @@ ok(/known only from the exporters' reports/.test((await page.textContent('#profi
     'the trend explains which of Ethiopia’s 2024 imports use mirror data');
 ok(trendRequests === 1, `trend.json loaded once (${trendRequests} request)`);
 ok(flowYears.size < 15, `the map views do not load every year (${flowYears.size} of 15 flows files so far)`);
+// …and on request the Trade access section draws supplier concentration 2010-2024 (all years fetched)
+await profileSection('access').click(); await page.waitForTimeout(1200);
+await page.click('[data-load-years]');
+await page.waitForSelector('.acc-trend svg path.acc-hhi', { timeout: 30000 }).catch(() => {});
+ok(await page.locator('.acc-trend svg path.acc-hhi').count() === 1 && /Largest supplier:/.test(await page.textContent('.acc-trend')) && flowYears.size === 15,
+    'Trade access: supplier concentration 2010-2024 (HHI and the largest supplier share), with who led at each end');
+await profileSection('trend').click(); await page.waitForTimeout(300);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#panel-export-btn')]);
 const f = path.join(OUT, await dl.suggestedFilename());
 await dl.saveAs(f);
