@@ -441,6 +441,34 @@ def main():
         'sample': {iso: round(hhi[iso], 4) for iso in ('KEN', 'IND', 'BRA', 'RUS', 'ETH', 'DEU') if iso in hhi},
     }
 
+    # Trade flows' "What the data say" for the highest-need economies (must match src/data.js Data.flowFacts): developing
+    # economies' share of their imports, the largest supplier's, how many buy over half from one supplier (among those with an
+    # HHI), their median HHI against all importers'
+    high_imp = {i for i, w in water.items() if w.get('without', -1) >= q3}
+    tot = south = 0.0
+    sup_high = {}
+    for e, i, vals in flows24:
+        v = sum(vals)
+        if v <= 0 or i not in high_imp:
+            continue
+        tot += v
+        if countries.get(e, {}).get('dev', 'south') != 'north':
+            south += v
+        sup_high[e] = sup_high.get(e, 0.0) + v
+    top_e = max(sup_high, key=sup_high.get)
+    top_share = {}
+    for i, vs in sup.items():
+        if sum(vs) >= HHI_MIN_IMPORTS:
+            top_share[i] = max(vs) / sum(vs)
+    mine = sorted(hhi[i] for i in high_imp if i in hhi)
+    allh = sorted(hhi.values())
+    med = lambda v: (v[len(v) // 2] + v[(len(v) - 1) // 2]) / 2      # noqa: E731
+    report['flows_facts_2024'] = {
+        'south_share': round(south / tot, 4), 'top': top_e, 'top_share': round(sup_high[top_e] / tot, 4),
+        'with_hhi': len(mine), 'over_half_one_supplier': sum(1 for i in high_imp if i in top_share and top_share[i] > 0.5),
+        'median_hhi': round(med(mine), 4), 'median_hhi_all': round(med(allh), 4),
+    }
+
     report['download'] = write_download(countries, tariffs, water, trend, duty_mfn)
     with open(os.path.join(HERE, 'validation.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)

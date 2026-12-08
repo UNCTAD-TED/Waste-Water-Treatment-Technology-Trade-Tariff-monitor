@@ -184,8 +184,9 @@ export const Panel = {
         });
         const isWorld = STATE.region === 'Global';
         const comparison = showReference ? this._needComparison(isWorld, dutyNote) : '';
-        let html = isWorld ? comparison + this._metricCards(cards)
-            : this._metricCards(cards) + (comparison ? `<section class="profile-summary">${comparison}</section>` : '');
+        const facts = STATE.lens === 'flows' && isWorld ? this._flowFacts(new Set(Object.keys(STATE.water).filter(iso => (Data.needOf(iso) ?? -1) >= Data.highNeedThreshold())), 'the highest-need economies') : '';
+        let html = facts + (isWorld ? comparison + this._metricCards(cards)
+            : this._metricCards(cards) + (comparison ? `<section class="profile-summary">${comparison}</section>` : ''));
         if (!comparison) html += dutyNote;
         const list = (title, rows, fmt, color, detail) => `<div class="si-section"><div class="si-label">${title}</div><div class="si-partners">
             ${rows.slice(0, 6).map(([iso, v], i) => {
@@ -204,6 +205,18 @@ export const Panel = {
         html += this._scopeBreakdown();
         html += `<div class="si-foot">Select an economy on the map, in a chart, in a list or in the location dropdown to open its profile.</div>`;
         $('panel-body').innerHTML = html;
+    },
+
+    // Trade flows: what the data say about a set of importers (the highest-need economies for the world, else a group's members)
+    _flowFacts(members, who) {
+        const f = Data.flowFacts(members);
+        if (!f) return '';
+        const eq = (h) => (1 / h).toFixed(1);
+        return `<section class="facts-box"><h3>What the data say <span>${STATE.year} · ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}</span></h3><ul>
+            <li>Developing economies supply <b>${Math.round(f.southShare * 100)}%</b> of ${who}${who.endsWith('s') ? '’' : '’s'} imports; ${Data.name(f.top)} alone <b>${Math.round(f.topShare * 100)}%</b>.</li>
+            <li><b>${f.over50}</b> of the ${f.n} with enough trade to measure buy over half from a single supplier.</li>
+            <li>Their median supplier concentration is <b>${f.medianHHI.toFixed(2)}</b> (like buying from ${eq(f.medianHHI)} equal suppliers), against ${f.medianAll.toFixed(2)} for all importers.</li>
+        </ul></section>`;
     },
 
     // The world broken down by region and by economic group; a region by its subregions. Each row opens what it names.
@@ -239,7 +252,7 @@ export const Panel = {
             sub: eu ? 'Latest available rates · the EU counted once' : 'Latest available rates' },
         { cls: 'need', label: 'Without safe drinking water', value: s.people ? fmtPeople(s.people) : '—',
             title: 'People without safely managed drinking water', sub: '2024 · WHO/UNICEF JMP' });
-        let html = (g.note ? `<p class="profile-group-note">${g.note}.</p>` : '') + this._metricCards(cards);
+        let html = (g.note ? `<p class="profile-group-note">${g.note}.</p>` : '') + (STATE.lens === 'flows' ? this._flowFacts(g.members, g.who) : '') + this._metricCards(cards);
         if (g.kind === 'status') {
             const regions = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map(r => {
                 const m = new Set([...g.members].filter(iso => STATE.countries[iso]?.region === r));

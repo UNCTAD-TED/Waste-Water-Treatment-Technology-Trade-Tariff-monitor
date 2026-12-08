@@ -90,6 +90,11 @@ const hhi = await S(() => {
         ground: window.Map3D.groundMode };
 });
 const vh = validation.hhi_2024;
+// "What the data say" (world profile, Trade flows): the highest-need economies' suppliers in sentences = the pipeline's figures
+const ff = validation.flows_facts_2024, factsText = (await page.textContent('.facts-box')).replace(/\s+/g, ' ');
+ok(factsText.includes(`supply ${Math.round(ff.south_share * 100)}% of the highest-need economies’ imports`) && factsText.includes(`China alone ${Math.round(ff.top_share * 100)}%`)
+    && factsText.includes(`${ff.over_half_one_supplier} of the ${ff.with_hhi} with enough trade`) && factsText.includes(`is ${ff.median_hhi.toFixed(2)} `) && factsText.includes(`against ${ff.median_hhi_all.toFixed(2)} for all`),
+    `Trade flows, what the data say: ${Math.round(ff.south_share * 100)}% from developing economies, China ${Math.round(ff.top_share * 100)}%, ${ff.over_half_one_supplier} of ${ff.with_hhi} over half from one supplier = the pipeline's`);
 // Experimental measures (economics.json, scripts/process_economics.py): the browser's figures = the pipeline's (2024, all goods)
 const econ = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8'));
 for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialisation_2024'], ['potential', 'gravity']]) {

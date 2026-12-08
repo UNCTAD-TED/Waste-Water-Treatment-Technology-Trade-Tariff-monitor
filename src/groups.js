@@ -6,13 +6,13 @@ import { STATE } from './config.js';
 import { Data } from './data.js';
 
 const STATUS = [
-    { id: 'developed', label: 'Developed economies', test: (c) => c.dev === 'north' },
-    { id: 'developing', label: 'Developing economies', test: (c) => c.dev !== 'north' },
-    { id: 'ldc', label: 'Least developed countries (LDCs)', short: 'LDCs', test: (c) => c.ldc },
-    { id: 'lldc', label: 'Landlocked developing countries (LLDCs)', short: 'LLDCs', test: (c) => c.lldc },
-    { id: 'sids', label: 'Small island developing States (SIDS)', short: 'SIDS', test: (c) => c.sids },
-    { id: 'eu', label: 'European Union (27)', short: 'the EU', test: (c) => c.eu },
-    { id: 'need', label: 'Highest-need economies', note: 'The quarter of economies with a JMP estimate where the most people lack safely managed drinking water',
+    { id: 'developed', label: 'Developed economies', who: 'developed economies', test: (c) => c.dev === 'north' },
+    { id: 'developing', label: 'Developing economies', who: 'developing economies', test: (c) => c.dev !== 'north' },
+    { id: 'ldc', label: 'Least developed countries (LDCs)', short: 'LDCs', who: 'the least developed countries', test: (c) => c.ldc },
+    { id: 'lldc', label: 'Landlocked developing countries (LLDCs)', short: 'LLDCs', who: 'landlocked developing countries', test: (c) => c.lldc },
+    { id: 'sids', label: 'Small island developing States (SIDS)', short: 'SIDS', who: 'small island developing States', test: (c) => c.sids },
+    { id: 'eu', label: 'European Union (27)', short: 'the EU', who: 'EU members', test: (c) => c.eu },
+    { id: 'need', label: 'Highest-need economies', who: 'the highest-need economies', note: 'The quarter of economies with a JMP estimate where the most people lack safely managed drinking water',
         test: (c, iso) => (Data.needOf(iso) ?? -1) >= Data.highNeedThreshold() },
 ];
 
@@ -31,7 +31,7 @@ function build() {
     for (const [iso, c] of economies.sort((a, b) => a[1].name.localeCompare(b[1].name))) {
         if (!c.sub || !c.region) continue;
         const id = `sub:${c.sub}`;
-        if (!subs.has(id)) subs.set(id, { id, label: c.sub, head: c.sub, kind: 'sub', region: c.region, members: new Set() });
+        if (!subs.has(id)) subs.set(id, { id, label: c.sub, head: c.sub, who: `economies of ${c.sub}`, kind: 'sub', region: c.region, members: new Set() });
         subs.get(id).members.add(iso);
     }
     for (const [id, g] of [...subs].sort((a, b) => a[1].label.localeCompare(b[1].label))) out.set(id, g);

@@ -291,6 +291,15 @@
       "DEU": 0.0537
     }
   },
+  "flows_facts_2024": {
+    "south_share": 0.4548,
+    "top": "CHN",
+    "top_share": 0.3183,
+    "with_hhi": 40,
+    "over_half_one_supplier": 15,
+    "median_hhi": 0.2411,
+    "median_hhi_all": 0.1668
+  },
   "download": {
     "release": "1.0 (November 2026)",
     "economies": 243,

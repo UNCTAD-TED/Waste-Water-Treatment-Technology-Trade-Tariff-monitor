@@ -458,6 +458,28 @@ export const Data = {
         return (this._hhi = out);
     },
     hhiBand(h) { return d3.bisectRight(CONFIG.hhi.bands, h); },
+    // Trade flows, in figures one can quote, for a set of importers (the active year and goods): who supplies them (developing
+    // economies' share, the largest supplier), how many buy over half from one supplier, their median supplier concentration
+    // against all importers'. Must match scripts/process_wwt.py (flows_facts_2024, the highest-need economies, all goods).
+    flowFacts(members) {
+        let imp = 0, south = 0;
+        const by = {};
+        for (const f of STATE.allFlows) {
+            if (!members.has(f.importer)) continue;
+            imp += f.value;
+            if (this.dev(f.exporter) !== 'north') south += f.value;
+            by[f.exporter] = (by[f.exporter] || 0) + f.value;
+        }
+        if (!imp) return null;
+        const [topIso, topV] = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+        const h = this.hhi();
+        const mine = [...members].map(iso => h[iso]).filter(Boolean);
+        return {
+            imp, southShare: south / imp, top: topIso, topShare: topV / imp, n: mine.length,
+            over50: mine.filter(x => x.topShare > 0.5).length,
+            medianHHI: d3.median(mine, x => x.hhi), medianAll: d3.median(Object.values(h), x => x.hhi),
+        };
+    },
     // An importer's supplier concentration in every year loaded, for the selected goods: [{ y, hhi, top, topShare, imp }]
     // (years with less than CONFIG.hhi.minImports of imports are left out, as on the map)
     hhiTrend(iso, idx = this.productIndices()) {
