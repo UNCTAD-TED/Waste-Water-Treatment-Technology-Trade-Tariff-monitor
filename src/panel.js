@@ -43,6 +43,14 @@ export const Panel = {
                 }
                 return;
             }
+            if (e.target.closest('[data-copy-facts]')) {
+                const btn = e.target.closest('[data-copy-facts]'), box = btn.closest('.facts-box');
+                const lines = [...box.querySelectorAll('li')].map(li => `• ${li.textContent.replace(/\s+/g, ' ').trim()}`);
+                const text = [...lines, `Source: UNCTAD Wastewater Treatment Technology: Trade & Tariff Monitor, based on UN Comtrade (${STATE.year}). ${location.href}`].join('\n');
+                navigator.clipboard?.writeText(text).then(() => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1800); })
+                    .catch(() => { btn.textContent = 'Copy failed'; });
+                return;
+            }
             if (e.target.closest('[data-load-years]')) {
                 const iso = this.iso;
                 e.target.closest('[data-load-years]').textContent = 'Loading the years…';
@@ -212,7 +220,8 @@ export const Panel = {
         const f = Data.flowFacts(members);
         if (!f) return '';
         const eq = (h) => (1 / h).toFixed(1);
-        return `<section class="facts-box"><h3>What the data say <span>${STATE.year} · ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}</span></h3><ul>
+        return `<section class="facts-box"><h3>What the data say <span>${STATE.year} · ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}</span>
+            <button type="button" class="btn-line facts-copy" data-copy-facts title="Copy these sentences with their source">Copy</button></h3><ul>
             <li>Developing economies supply <b>${Math.round(f.southShare * 100)}%</b> of ${who}${who.endsWith('s') ? '’' : '’s'} imports; ${Data.name(f.top)} alone <b>${Math.round(f.topShare * 100)}%</b>.</li>
             <li><b>${f.over50}</b> of the ${f.n} with enough trade to measure buy over half from a single supplier.</li>
             <li>Their median supplier concentration is <b>${f.medianHHI.toFixed(2)}</b> (like buying from ${eq(f.medianHHI)} equal suppliers), against ${f.medianAll.toFixed(2)} for all importers.</li>

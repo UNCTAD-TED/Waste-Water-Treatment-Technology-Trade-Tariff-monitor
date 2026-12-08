@@ -7,6 +7,13 @@ import * as d3 from 'd3';
 import { CONFIG, STATE, TARIFF_SCALE, tariffMapColor, fmtUSD, fmtPct } from '../config.js';
 import { Data } from '../data.js';
 import { prefersReducedMotion } from '../motion.js';
+import { Groups } from '../groups.js';
+
+// A bubble stays bright when it is in the region in scope and, with an economic group selected, one of its members
+const inView = (isos) => {
+    const members = STATE.group ? Groups.members(STATE.group) : null;
+    return isos.some(iso => Data.inScope(iso) && (!members || members.has(iso)));
+};
 
 const $ = (id) => document.getElementById(id);
 const NAME = (iso) => iso === 'EU' ? 'European Union' : Data.name(iso);
@@ -95,7 +102,7 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
                 const p = { ...u, imp: sum(isos, 'value'), duty: sum(isos, 'duty') };
                 p.s = STATE.bubble === 'imports' ? p.imp : p.duty;
                 p.hh = p.need >= b.needHigh && p.tariff > b.tariffHigh;
-                p.inScope = isos.some(iso => Data.inScope(iso));
+                p.inScope = inView(isos);
                 return p;
             });
             const nHH = pts.filter(p => p.hh).length;
@@ -243,7 +250,7 @@ const gravityChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
             const order = pts.slice().sort((a, c) => (c.people || 0) - (a.people || 0));
             const dots = svg.selectAll('g.cmp-dots').data([0]).join('g').attr('class', 'cmp-dots')
                 .selectAll('circle').data(order, p => p.iso).join('circle')
-                .attr('class', p => `cmp-b${p.high ? ' hh' : ''}${p.iso === STATE.focusedIso || (p.iso === 'EU' && STATE.group === 'eu') ? ' focus' : ''}`)
+                .attr('class', p => `cmp-b${p.high ? ' hh' : ''}${p.inScope ? '' : ' out'}${p.iso === STATE.focusedIso || (p.iso === 'EU' && STATE.group === 'eu') ? ' focus' : ''}`)
                 .attr('data-iso', p => p.iso).attr('tabindex', 0).attr('role', 'button')
                 .attr('aria-label', p => `${NAME(p.iso)}: imports ${fmtUSD(p.actual)}, predicted ${fmtUSD(p.predicted)}, ${p.ratio.toFixed(2)} times`)
                 .attr('cx', p => x(p.predicted)).attr('cy', p => y(Math.max(lo, p.actual))).attr('r', p => r(p.people || 0)).attr('fill', colorOf);
@@ -266,8 +273,8 @@ const gravityChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
             };
             const focus = pts.find(p => p.iso === STATE.focusedIso);
             if (focus) place(focus, true);
-            pts.filter(p => p.high).sort((a, c) => a.ratio - c.ratio).slice(0, narrow ? 3 : 6).forEach(p => place(p, false));
-            order.slice(0, narrow ? 5 : 12).forEach(p => place(p, false));
+            pts.filter(p => p.high && p.inScope).sort((a, c) => a.ratio - c.ratio).slice(0, narrow ? 3 : 6).forEach(p => place(p, false));
+            order.filter(p => p.inScope).slice(0, narrow ? 5 : 12).forEach(p => place(p, false));
             svg.selectAll('g.cmp-labels').data([0]).join('g').attr('class', 'cmp-labels')
                 .selectAll('text').data(labels, l => l.p.iso).join('text')
                 .attr('class', l => (l.p.iso === STATE.focusedIso ? 'focus' : '')).attr('x', l => l.x).attr('y', l => l.y).text(l => l.t);
@@ -297,9 +304,11 @@ export const Compare = {
         // the words first (a headline that says what the chart shows): they set the room left for the chart
         const b = Data.burden();
         const nHH = b.units.filter(p => p.need >= b.needHigh && p.tariff > b.tariffHigh).length;
-        const people = d3.sum(b.units.filter(p => p.need >= b.needHigh && p.tariff > b.tariffHigh), p => Data.peopleWithout(p.iso) || 0);
+        const corner = b.units.filter(p => p.need >= b.needHigh && p.tariff > b.tariffHigh);
+        const people = d3.sum(corner, p => Data.peopleWithout(p.iso) || 0);
+        const g = Groups.get(STATE.group), inG = g ? corner.filter(p => (p.members || [p.iso]).some(iso => g.members.has(iso))).length : 0;
         $('cmp-head').innerHTML = `<h2><b>${nHH}</b> economies combine the least access to safe drinking water with above-median tariffs</h2>
-            <p>${people ? `They are home to <b>${fmtPeople(people)}</b> people without safely managed drinking water. ` : ''}Each bubble is an economy (the EU as one):
+            <p>${people ? `They are home to <b>${fmtPeople(people)}</b> people without safely managed drinking water. ` : ''}${g ? `<b>${inG}</b> of them are ${g.who} (highlighted). ` : ''}Each bubble is an economy (the EU as one):
                 across, the share of its people without safe water; up, its MFN tariff on ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}; area, ${STATE.bubble === 'imports' ? 'its imports' : 'the duties it collects'} in ${STATE.year}.</p>`;
         $('cmp-note').textContent = `Omitted: ${b.missing.length} economies with a tariff but no water-access estimate. Tariffs above ${YMAX}% are plotted at ${YMAX}%. Sources: UN Comtrade, WITS/TRAINS, WHO/UNICEF JMP.`;
         const drawn = this.chart.render(animate);
@@ -323,6 +332,7 @@ export const Compare = {
             p.tariff = p.iso === 'EU' ? d3.mean(p.members, i => STATE.tariffView[i]?.value) : STATE.tariffView[p.iso]?.value;
             p.people = p.iso === 'EU' ? d3.sum(p.members, i => Data.peopleWithout(i) || 0) : Data.peopleWithout(p.iso);
             p.high = p.iso !== 'EU' && (Data.needOf(p.iso) ?? -1) >= q3;
+            p.inScope = inView(p.members || [p.iso]);
         }
         const high = pts.filter(p => p.high), under = high.filter(p => p.ratio < 1);
         const gainAt = (e) => d3.sum(high, p => (p.tariff > 0 ? p.actual * ((1 / (1 + p.tariff / 100)) ** e - 1) : 0));

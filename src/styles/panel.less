@@ -298,7 +298,9 @@
 .profile-need-duty { margin-bottom: 12px; }
 // Trade flows: three sentences one can quote, with their figures
 .facts-box { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #205980; border-radius: 0 8px 8px 0; background: #f4f8fb;
-  h3 { margin: 0 0 6px; font-size: 13px; color: @ungrey-dark; span { font-weight: 500; font-size: 11px; color: @ungrey-text; margin-left: 4px; } }
+  h3 { display: flex; align-items: baseline; gap: 4px; margin: 0 0 6px; font-size: 13px; color: @ungrey-dark;
+    span { font-weight: 500; font-size: 11px; color: @ungrey-text; margin-left: 4px; }
+    .facts-copy { margin-left: auto; padding: 1px 8px; font-size: 11px; } }
   ul { margin: 0; padding-left: 16px; }
   li { margin: 3px 0; font-size: 12.5px; line-height: 1.45; color: @ungrey-dark; b { color: #205980; } } }
 .profile-group-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: @ungrey-text; }
