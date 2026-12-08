@@ -293,7 +293,7 @@ const App = {
             if (kind === 'all') return;                            // a plain link to the data package (index.html)
             if (kind === 'flows') Csv.flows();
             else if (kind === 'png') downloadMapPNG();
-            else Csv.countries();
+            else Csv.countries();       // async: it may fetch economics.json first
         }));
         $('panel-export-btn').addEventListener('click', () => STATE.focusedIso && Csv.country(STATE.focusedIso));
 

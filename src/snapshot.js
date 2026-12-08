@@ -109,7 +109,7 @@ export async function downloadMapPNG(opts = {}) {
     // legend line when the first is full
     const arcs = Map3D.arcObjects.length > 0;
     const perPerson = STATE.lens === 'story' && Map3D.nodeGroup?.visible && STATE.storyNodes === 'perPerson';
-    const line2 = (arcs || perPerson) && cw < 1180;
+    const line2 = (arcs || perPerson) && (cw < 1180 || Map3D.groundMode === 'hhi');     // the Trade flows key is long
     const FOOT = 40 + foot.length * 13 + (line2 ? 16 : 0);
 
     const c = document.createElement('canvas');
@@ -183,6 +183,12 @@ export async function downloadMapPNG(opts = {}) {
     if (Map3D.groundMode === 'need') {
         label('Population without safely managed water'); txt('0%');
         [10, 30, 50, 70, 90].forEach(v => sw(Map3D.needColor(v))); x += 4; txt('100%'); sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt('no data'); x += 14;
+    }
+    if (Map3D.groundMode === 'hhi') {           // Trade flows: supplier concentration or an experimental measure, its bands
+        const m = STATE.flowMap, fm = m === 'hhi' ? { ...CONFIG.hhi, ...CONFIG.flowMaps.hhi } : CONFIG.flowMaps[m];
+        label(m === 'hhi' ? 'Supplier concentration (HHI)' : `${fm.label} (experimental)`);
+        fm.colors.forEach((col, i) => { sw(col, 12); x += 2; txt(fm.labels[i]); });
+        sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt(m === 'hhi' ? 'imports under $1M' : 'no data'); x += 14;
     }
     if (STATE.view === '3d') tariffKey('MFN tariff · wall height');
     else if (Map3D.groundMode === 'tariff') tariffKey(STATE.lens === 'tariffs'
