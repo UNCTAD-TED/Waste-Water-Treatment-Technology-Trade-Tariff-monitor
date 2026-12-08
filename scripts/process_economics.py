@@ -235,9 +235,9 @@ def main():
 
     out['gdp'] = {k: [None if x is None else round(x) for x in v] for k, v in sorted(gdp.items())}
     out['imports'] = {k: [None if x is None else round(x) for x in v] for k, v in sorted(imp.items())}
-    with open(os.path.join(DATA, 'economics.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(DATA, 'economics.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
-    with open(os.path.join(HERE, 'validation_economics.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(HERE, 'validation_economics.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
     print(json.dumps(report, indent=1))
 
