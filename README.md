@@ -139,7 +139,7 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
 | Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI) or, experimental, imports per $1,000 of GDP, share of all imports against the world, imports against a gravity model (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
+| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI), the duties an economy's exports face, or, experimental, imports per $1,000 of GDP, share of all imports against the world, imports against a gravity model (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
 The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.

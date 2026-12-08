@@ -9,10 +9,13 @@ section says it is loading).
 | Where | What | Question it answers |
 |---|---|---|
 | Trade flows map, menu "Map:" | **Supplier concentration (HHI)**, the default (not experimental) | How dependent is an economy on a few suppliers of this equipment? |
+| same menu | **Duties its exports face** (per $100 exported; not experimental, an upper bound) | What do its customers' MFN tariffs cost its exports? |
 | same menu | **Imports per $1,000 of GDP** | How much equipment does it buy for the size of its economy? |
 | same menu | **Share of all imports, against the world** | Do these goods weigh more or less in its imports than in the world's? |
 | same menu | **Imports against a gravity model** | Does it buy less than its size, distance to suppliers and tariff predict? |
 | Compare › "Imports × model" | Actual against predicted imports (log–log, 45° line), area = people without safe water | Which highest-need economies buy less than predicted, and what would removing MFN tariffs add? (27 of 38; +$1.72B a year) |
+| World / group profile in Trade flows | **What the data say**: three quotable sentences (copy button) | Who supplies the highest-need economies (or a group), how concentrated? |
+| Profile › Trade Access | **Supplier concentration 2010–2024** (on request) | Did dependence on one supplier grow? |
 | Profile › Trade Access | The four measures, each against the median economy and the region | The economy's position in one place |
 | Profile › Trade Access | **Tariff simulator** (slider) | What might a lower MFN tariff do to imports and to duty revenue? |
 | Group profile (e.g. LDCs) | **Group tariff simulator**: every member cuts its MFN tariff by the same share | What if the LDCs removed MFN tariffs on these goods? (+$475M imports, −$233M duties, 2024) |
