@@ -40,6 +40,9 @@ RAW = os.path.join(REPO, 'data', 'raw')
 DATA = os.path.join(REPO, 'public', 'data')
 
 YEARS = list(range(2010, 2025))
+PRODUCTS = ['841350', '841370', '841391', '841440', '841480', '841490', '842121', '842199', '841989', '847982',
+            '853710', '902610', '902620', '902730', '902789', '902790']     # the order of the 16 values in flows and tariffs
+HS_SCOPE_CHANGED = {'841480', '841490', '842199', '902789'}                 # left out of multi-product averages (HS2022 scope)
 MIN_EXPORTS = 1e6           # exporters in the gravity sample: more than this in 2024 (a fixed effect needs trade to estimate)
 LIT_ELASTICITY = -4.0       # trade elasticity used when the estimate is not usable (Head and Mayer 2014: around -4 to -5)
 
@@ -110,6 +113,55 @@ def ppml(y, X, fe, iters=200, tol=1e-10):
     S = Xt.T @ (Xt * ((y - mu) ** 2)[:, None])
     Hi = np.linalg.inv(H)
     V = Hi @ S @ Hi
+    return b, np.sqrt(np.diag(V)), mu, it + 1
+
+
+def demean(V, w, groups, sizes, tol=1e-11, iters=500):
+    """Weighted within transformation of the columns of V by several sets of fixed effects (alternating projections)."""
+    V = V.copy()
+    for _ in range(iters):
+        delta = 0.0
+        for fe, g in zip(groups, sizes):
+            sw = np.bincount(fe, weights=w, minlength=g)
+            for j in range(V.shape[1]):
+                m = np.bincount(fe, weights=w * V[:, j], minlength=g) / sw
+                V[:, j] -= m[fe]
+                delta = max(delta, float(np.abs(m).max()))
+        if delta < tol:
+            break
+    return V
+
+
+def ppml_hdfe(y, X, groups, cluster, iters=100, tol=1e-9):
+    """PPML with several sets of fixed effects (as ppmlhdfe: Correia, Guimaraes and Zylkin 2020), by IRLS with the fixed
+    effects partialled out by alternating projections; standard errors clustered by `cluster` (here the pair)."""
+    sizes = [int(g.max()) + 1 for g in groups]
+    mu = (y + y.mean()) / 2
+    eta = np.log(mu)
+    dev_old, b = None, np.zeros(X.shape[1])
+    for it in range(iters):
+        w = mu
+        z = eta + (y - mu) / mu
+        V = demean(np.column_stack([z, X]), w, groups, sizes)
+        zt, Xt = V[:, 0], V[:, 1:]
+        b = np.linalg.solve(Xt.T @ (Xt * w[:, None]), Xt.T @ (w * zt))
+        eta = z - (zt - Xt @ b)
+        mu = np.exp(eta)
+        pos = y > 0
+        dev = 2 * (np.sum(y[pos] * np.log(y[pos] / mu[pos])) - np.sum(y - mu))
+        if dev_old is not None and abs(dev - dev_old) <= tol * max(1.0, abs(dev)):
+            break
+        dev_old = dev
+    w = mu
+    Xt = demean(X.astype(float), w, groups, sizes)
+    H = Xt.T @ (Xt * w[:, None])
+    scores = Xt * (y - mu)[:, None]
+    nc = int(cluster.max()) + 1
+    Sg = np.stack([np.bincount(cluster, weights=scores[:, j], minlength=nc) for j in range(X.shape[1])], axis=1)
+    k = X.shape[1]
+    adj = nc / (nc - 1) * (len(y) - 1) / (len(y) - k)
+    Hi = np.linalg.inv(H)
+    V = Hi @ (Sg.T @ Sg) @ Hi * adj
     return b, np.sqrt(np.diag(V)), mu, it + 1
 
 
@@ -229,6 +281,63 @@ def main():
     report['specialisation_2024'] = {'economies': len(spec), 'median': round(med(spec), 4), 'world_share': round(world_share, 6),
                                      'sample': {k: round(spec[k], 4) for k in ('KEN', 'ETH', 'IND', 'BRA', 'NGA', 'DEU') if k in spec}}
 
+    # ── A panel version, 2012-2024: the tariff elasticity from changes within each importer over time ───────────
+    # PPML with exporter-year and importer fixed effects (importer GDP, its MFN tariff of the year, distance, same region),
+    # standard errors clustered by pair. Annual MFN: public/data/tariffs-annual.json (WITS, reported years; the 12 goods whose HS
+    # scope did not change, as the Tariffs map averages them; a missing year takes the importer's latest earlier report).
+    annual = load_json(os.path.join(DATA, 'tariffs-annual.json'))
+    stable = [k for k, code in enumerate(PRODUCTS) if code not in HS_SCOPE_CHANGED]
+    panel_years = list(range(2012, 2025))
+    t_of, last = {}, {}
+    for yr in range(2010, 2025):
+        for iso, rates in (annual.get(str(yr)) or {}).items():
+            v = [rates[k][0] for k in stable if rates[k] is not None and rates[k][0] is not None]
+            if v:
+                last[iso] = sum(v) / len(v)
+        for iso, v in last.items():
+            t_of[(iso, yr)] = v
+    flows_by = {}
+    for yr in panel_years:
+        for e, i, vals in load_json(os.path.join(DATA, 'flows', f'{yr}.json')):
+            v = sum(vals)
+            if v > 0:
+                flows_by[(e, i, yr)] = v
+    prow, py, fe_et, fe_j, cl = [], [], [], [], []
+    imp_ix = {j: n for n, j in enumerate(importers)}
+    pair_ix = {}
+    for ti, yr in enumerate(panel_years):
+        yi = YEARS.index(yr)
+        for fi, i in enumerate(exporters):
+            for j in importers:
+                if i == j:
+                    continue
+                gj = gdp.get(j, [None] * len(YEARS))[yi]
+                tj = 0.0 if (countries[i].get('eu') and countries[j].get('eu')) else t_of.get((j, yr))
+                if not gj or tj is None:
+                    continue
+                d = max(great_circle(place[i], place[j]), 50.0)
+                prow.append([math.log(gj), math.log(1 + tj / 100), math.log(d), float(region[i] == region[j] and region[i] is not None)])
+                py.append(flows_by.get((i, j, yr), 0.0) / 1e6)
+                fe_et.append(ti * len(exporters) + fi)
+                fe_j.append(imp_ix[j])
+                cl.append(pair_ix.setdefault((i, j), len(pair_ix)))
+    Xp, yp = np.array(prow), np.array(py)
+    keep = np.bincount(np.array(fe_et), weights=yp)[np.array(fe_et)] > 0          # an exporter-year with no trade has no effect to estimate
+    keep &= np.bincount(np.array(fe_j), weights=yp)[np.array(fe_j)] > 0
+    remap = lambda a: np.unique(np.array(a)[keep], return_inverse=True)[1]        # noqa: E731
+    bp, sep, _, itp = ppml_hdfe(yp[keep], Xp[keep], [remap(fe_et), remap(fe_j)], remap(cl))
+    pnames = ['ln_gdp_importer', 'ln_1_plus_tariff', 'ln_distance', 'same_region']
+    gravity['panel'] = {
+        'years': [panel_years[0], panel_years[-1]], 'method': 'PPML with exporter-year and importer fixed effects, errors clustered by pair',
+        'rows': int(keep.sum()), 'positive': int((yp[keep] > 0).sum()), 'pairs': int(remap(cl).max() + 1), 'iterations': itp,
+        'coef': {n: round(float(v), 4) for n, v in zip(pnames, bp)}, 'se': {n: round(float(v), 4) for n, v in zip(pnames, sep)},
+    }
+    report['gravity']['panel'] = gravity['panel']
+    # the simulators' central response: the within-economy (panel) estimate; the cross-section one is the low end of a range
+    gravity['elasticity']['panel'] = round(float(bp[1]), 3)
+    gravity['elasticity']['panel_se'] = round(float(sep[1]), 3)
+    report['gravity']['elasticity'] = gravity['elasticity']
+
     # The Compare chart's headline (must match src/views/compare.js _renderGravity): the highest-need economies in the model (need
     # at or above the upper quartile of all JMP estimates, the EU apart), those buying less than predicted, and the imports the
     # model adds with no MFN tariff (actual imports x ((1 / (1 + t)) ** elasticity - 1)).
@@ -243,6 +352,8 @@ def main():
         'high_need': len(high), 'under': len(under),
         'under_actual': round(sum(actual[j] for j in under) * 1e6), 'under_predicted': round(sum(predicted[j] for j in under) * 1e6),
         'gain_without_mfn': round(sum(actual[j] * 1e6 * ((1 / (1 + mfn(j) / 100)) ** el_used - 1) for j in high if mfn(j) > 0)),
+        'gain_without_mfn_panel': round(sum(actual[j] * 1e6 * ((1 / (1 + mfn(j) / 100)) ** gravity['elasticity']['panel'] - 1)
+                                            for j in high if mfn(j) > 0)),
     }
 
     out = {'years': YEARS, 'gdp': gdp, 'imports': imp, 'gravity': gravity,

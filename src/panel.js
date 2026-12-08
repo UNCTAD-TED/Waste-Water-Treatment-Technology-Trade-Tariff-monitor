@@ -56,7 +56,7 @@ export const Panel = {
             if (e.target.id !== 'sim-tariff') return;
             const box = e.target.closest('.acc-sim'), d = box.dataset, t1 = +e.target.value;
             $('sim-t').textContent = fmtPct(t1);
-            $('sim-out').innerHTML = this._simOut(+d.t0, t1, +d.imp, +d.duty, +d.hit, +d.el);
+            $('sim-out').innerHTML = this._simOut(+d.t0, t1, +d.imp, +d.duty, +d.hit, +d.el, +d.el2);
         });
         $('panel-body').addEventListener('keydown', (e) => {
             if (!e.target.closest('[role="button"]') || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -268,7 +268,8 @@ export const Panel = {
             Data.loadEconomics().then(() => { if (STATE.group === g.id && !STATE.focusedIso) this.render(null); });
             return '';
         }
-        const el = STATE.econ.gravity.elasticity.used;
+        const el = STATE.econ.gravity.elasticity.panel ?? STATE.econ.gravity.elasticity.used;
+        this.groupSimEl2 = STATE.econ.gravity.elasticity.used;
         const eu = new Set(Object.keys(STATE.countries).filter(iso => STATE.countries[iso].eu));
         const hit = {};
         for (const f of STATE.allFlows) {
@@ -285,23 +286,25 @@ export const Panel = {
             <label for="sim-cut">Cut: <strong id="sim-c">0%</strong> of each member's tariff</label>
             <input id="sim-cut" type="range" min="0" max="100" step="5" value="0" aria-describedby="sim-gout">
             <div id="sim-gout" class="acc-out" aria-live="polite">${this._groupSimOut(0)}</div>
-            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the gravity model's tariff elasticity (${el.toFixed(2)}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
+            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2)}; the range uses the 2024 cross-section estimate, ${this.groupSimEl2.toFixed(2)}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
     },
 
     _groupSimOut(cut) {
         const el = this.groupSimEl, c = cut / 100;
-        let dImp = 0, duty0 = 0, duty1 = 0;
+        let dImp = 0, duty0 = 0, duty1 = 0, dImp2 = 0;
         const gains = [];
         for (const m of this.groupSim) {
             const f = ((1 + m.t * (1 - c) / 100) / (1 + m.t / 100)) ** el;
             const d = m.imp * (f - 1);
             dImp += d; duty0 += m.duty; duty1 += m.duty * (1 - c) * f;
+            dImp2 += m.imp * (((1 + m.t * (1 - c) / 100) / (1 + m.t / 100)) ** this.groupSimEl2 - 1);
             gains.push([m.iso, d]);
         }
         const top = gains.sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([, d]) => d > 0);
         const sign = (v) => (v >= 0 ? '+' : '−');
         return `<div><span>Imports</span><strong>${sign(dImp)}${fmtUSD(Math.abs(dImp))}</strong><small>${top.length ? `most in ${top.map(([iso]) => Data.name(iso)).join(', ')}` : 'no change'}</small></div>
-            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(duty1 - duty0)}${fmtUSD(Math.abs(duty1 - duty0))} from ${fmtUSD(duty0)}</small></div>`;
+            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(duty1 - duty0)}${fmtUSD(Math.abs(duty1 - duty0))} from ${fmtUSD(duty0)}</small></div>
+            ${c > 0 ? `<p class="acc-range">With the cross-section estimate: imports ${sign(dImp2)}${fmtUSD(Math.abs(dImp2))}.</p>` : ''}`;
     },
 
     // A breakdown table: [{ name, n?, flag?, iso | group | region (what a click opens), s: { imp, medianTariff, people } }]
@@ -538,7 +541,7 @@ export const Panel = {
         const int = Data.intensity(), sp = Data.specialisation(), hhi = Data.hhi(), pot = Data.potential();
         const h = hhi[iso];
         const top3 = tot ? Object.entries(tot.suppliers).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
-        const g = STATE.econ.gravity, el = g.elasticity.used;
+        const g = STATE.econ.gravity, el = g.elasticity.panel ?? g.elasticity.used, el2 = g.elasticity.used;
         let html = `<p class="acc-lead">How readily ${Data.name(iso)} buys the equipment, set against its size, its trade and a model.
             <span class="lg-exp">Experimental</span></p>`;
         html += row('Imports per $1,000 of GDP', peers(int), v => `$${v.toFixed(2)}`,
@@ -553,12 +556,12 @@ export const Panel = {
         const t0 = mfn?.value;
         if (t0 > 0 && tot?.imp) {
             const step = t0 > 5 ? 0.5 : 0.1;
-            html += `<div class="acc-sim" data-t0="${t0}" data-imp="${tot.imp}" data-duty="${tot.duty ?? 0}" data-hit="${this._mfnShare(iso, tot)}" data-el="${el}">
+            html += `<div class="acc-sim" data-t0="${t0}" data-imp="${tot.imp}" data-duty="${tot.duty ?? 0}" data-hit="${this._mfnShare(iso, tot)}" data-el="${el}" data-el2="${el2}">
                 <h4>If the MFN tariff on these goods were lower</h4>
                 <label for="sim-tariff">MFN tariff: <strong id="sim-t">${fmtPct(t0)}</strong> <span class="acc-ref">(now ${fmtPct(t0)})</span></label>
                 <input id="sim-tariff" type="range" min="0" max="${t0}" step="${step}" value="${t0}" aria-describedby="sim-out">
-                <div id="sim-out" class="acc-out" aria-live="polite">${this._simOut(t0, t0, tot.imp, tot.duty ?? 0, this._mfnShare(iso, tot), el)}</div>
-                <p class="acc-note">Partial equilibrium: imports from suppliers that pay the MFN rate respond with the model's tariff elasticity (${el.toFixed(2)}${g.elasticity.source === 'model' ? `, standard error ${g.elasticity.se.toFixed(2)}` : ', from the literature'}); prices abroad, preferences and other policies are held fixed. An illustration, not a forecast.</p>
+                <div id="sim-out" class="acc-out" aria-live="polite">${this._simOut(t0, t0, tot.imp, tot.duty ?? 0, this._mfnShare(iso, tot), el, el2)}</div>
+                <p class="acc-note">Partial equilibrium: imports from suppliers that pay the MFN rate respond with the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2)}, standard error ${(g.elasticity.panel_se ?? g.elasticity.se).toFixed(2)}; the literature finds about −4 to −5); the range uses the 2024 cross-section estimate (${el2.toFixed(2)}). Prices abroad, preferences and other policies are held fixed. An illustration, not a forecast.</p>
             </div>`;
         }
         return html;
@@ -572,14 +575,17 @@ export const Panel = {
     },
 
     // The simulator's result for tariff t1 (from t0): imports and duty revenue, before and after
-    _simOut(t0, t1, imp, duty, hit, el) {
-        const f = ((1 + t1 / 100) / (1 + t0 / 100)) ** el;          // demand shifter of the trade paying the MFN rate
-        const imp1 = imp * (1 - hit) + imp * hit * f;
-        const duty1 = t0 > 0 ? duty * (t1 / t0) * f : 0;             // HS rates cut in proportion; their base grows with f
+    _simOut(t0, t1, imp, duty, hit, el, el2 = el) {
+        const run = (e) => {
+            const f = ((1 + t1 / 100) / (1 + t0 / 100)) ** e;      // demand shifter of the trade paying the MFN rate
+            return { imp1: imp * (1 - hit) + imp * hit * f, duty1: t0 > 0 ? duty * (t1 / t0) * f : 0 };   // HS rates cut in proportion
+        };
+        const { imp1, duty1 } = run(el), low = run(el2);
         const dImp = imp1 - imp, dDuty = duty1 - duty;
         const sign = (v) => (v >= 0 ? '+' : '−');
+        const range = t1 < t0 && el2 !== el ? `<p class="acc-range">Range with the cross-section estimate: imports ${sign(low.imp1 - imp)}${fmtUSD(Math.abs(low.imp1 - imp))}, duty revenue ${fmtUSD(low.duty1)}.</p>` : '';
         return `<div><span>Imports</span><strong>${fmtUSD(imp1)}</strong><small>${sign(dImp)}${fmtUSD(Math.abs(dImp))} (${sign(dImp)}${Math.abs(dImp / imp * 100).toFixed(1)}%)</small></div>
-            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(dDuty)}${fmtUSD(Math.abs(dDuty))}</small></div>`;
+            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(dDuty)}${fmtUSD(Math.abs(dDuty))}</small></div>${range}`;
     },
 
     _importDuties(iso, tot) {

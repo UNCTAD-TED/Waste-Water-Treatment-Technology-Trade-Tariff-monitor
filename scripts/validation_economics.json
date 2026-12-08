@@ -39,7 +39,9 @@
       "estimate": -2.07,
       "se": 0.993,
       "used": -2.07,
-      "source": "model"
+      "source": "model",
+      "panel": -5.247,
+      "panel_se": 2.364
     },
     "ratio_median": 0.7613,
     "sample": {
@@ -49,6 +51,29 @@
       "BRA": 1.1057,
       "NGA": 0.7905,
       "DEU": 1.5567
+    },
+    "panel": {
+      "years": [
+        2012,
+        2024
+      ],
+      "method": "PPML with exporter-year and importer fixed effects, errors clustered by pair",
+      "rows": 316837,
+      "positive": 161283,
+      "pairs": 24759,
+      "iterations": 14,
+      "coef": {
+        "ln_gdp_importer": 0.531,
+        "ln_1_plus_tariff": -5.2475,
+        "ln_distance": -0.565,
+        "same_region": 0.304
+      },
+      "se": {
+        "ln_gdp_importer": 0.073,
+        "ln_1_plus_tariff": 2.3636,
+        "ln_distance": 0.0376,
+        "same_region": 0.0988
+      }
     }
   },
   "intensity_2024": {
@@ -82,6 +107,7 @@
     "under": 27,
     "under_actual": 2483145189,
     "under_predicted": 4555976178,
-    "gain_without_mfn": 1716652211
+    "gain_without_mfn": 1716652211,
+    "gain_without_mfn_panel": 4735880444
   }
 }

@@ -49,6 +49,14 @@ between the economies' largest cities (GHS UCDB), else their label points. Tarif
 Pseudo-R² 0.75. The solver (numpy IRLS in `process_economics.py`) reproduces statsmodels' Poisson GLM with exporter dummies
 exactly (coefficients and HC0 errors, checked 8 December 2026).
 
+**Within economies (panel, 2012–2024).** Exporter-year and importer fixed effects, errors clustered by pair, 316,837 rows
+(161,283 with trade), annual WITS MFN rates (`public/data/tariffs-annual.json`, the 12 goods whose HS scope did not change,
+a missing year carried forward): tariff -5.2475 (2.3636), GDP 0.531 (0.073),
+distance -0.565 (0.0376), same region 0.304 (0.0988). The two-way solver reproduces
+statsmodels' coefficients exactly on simulated data. The simulators use this within-economy elasticity as the central response
+(it measures what happens when an economy changes its own tariff, and sits in the literature's range) and show the
+cross-section one as the low end.
+
 **Reading it.** A 10% larger economy imports about 9% more; 10% more distance, about 5% less. The tariff elasticity of
 about −2 is lower than the −4 to −5 typical of the literature (Head and Mayer 2014), so the simulator's responses are
 cautious. It is estimated from differences between importers in one year, and many tariffs are close to each other.
@@ -59,5 +67,4 @@ A ratio below 1 can mean barriers, but also a smaller industrial base, aid-finan
 re-exports. Discussion material, not a ranking.
 
 ## Ideas not built (yet)
-- Importer fixed effects with a time panel (2010–2024) for an elasticity estimated within economies.
 - Applied (AHS) rates in the model, once the user has validated them.

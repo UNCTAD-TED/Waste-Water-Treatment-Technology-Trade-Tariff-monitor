@@ -325,11 +325,12 @@ export const Compare = {
             p.high = p.iso !== 'EU' && (Data.needOf(p.iso) ?? -1) >= q3;
         }
         const high = pts.filter(p => p.high), under = high.filter(p => p.ratio < 1);
-        const gain = d3.sum(high, p => (p.tariff > 0 ? p.actual * ((1 / (1 + p.tariff / 100)) ** el - 1) : 0));
+        const gainAt = (e) => d3.sum(high, p => (p.tariff > 0 ? p.actual * ((1 / (1 + p.tariff / 100)) ** e - 1) : 0));
+        const gain = gainAt(el), elP = STATE.econ.gravity.elasticity.panel, gainP = elP != null ? gainAt(elP) : null;
         const uA = d3.sum(under, p => p.actual), uP = d3.sum(under, p => p.predicted);
         $('cmp-head').innerHTML = `<h2><b>${under.length}</b> of the ${high.length} highest-need economies in the model buy less water and wastewater equipment than predicted <span class="lg-exp">Experimental</span></h2>
             <p>They bought ${fmtUSD(uA)} in 2024 where their size, distance to suppliers and tariffs predict ${fmtUSD(uP)}: ${Math.round((1 - uA / uP) * 100)}% less.
-                Without MFN tariffs on these goods, the model adds about <b>${fmtUSD(gain)}</b> a year to the imports of all ${high.length} (tariff elasticity ${el.toFixed(2)}, all else equal).</p>`;
+                Without MFN tariffs on these goods, the imports of all ${high.length} would grow by ${gainP != null ? `<b>${fmtUSD(gain)}</b> to <b>${fmtUSD(gainP)}</b> a year (tariff elasticity ${el.toFixed(2)} across economies, ${elP.toFixed(2)} within them over time` : `about <b>${fmtUSD(gain)}</b> a year (tariff elasticity ${el.toFixed(2)}`}; all else equal).</p>`;
         $('cmp-note').textContent = `A gravity model (PPML with exporter fixed effects, ${STATE.econ.gravity.pairs.toLocaleString('en')} pairs, 2024, all 16 goods): it does not follow the year or the goods chosen. An illustration for discussion; see Source & Methodology.`;
         const drawn = this.gravity.render(pts);
         $('cmp-colors').innerHTML = colorKey(pts) + sizeKey(drawn.r, drawn.maxS, 'Area: people without safe drinking water', fmtPeople);

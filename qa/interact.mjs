@@ -108,6 +108,7 @@ for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialis
 const method = await S(() => window.__METHODOLOGY || document.getElementById('methodology-body').textContent);
 ok(Object.entries(econ.gravity.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.se[k]})`)) && method.includes(`pseudo-R² ${econ.gravity.pseudo_r2}`),
     'methodology: the gravity model estimates = scripts/validation_economics.json');
+ok(Object.entries(econ.gravity.panel.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.panel.se[k]})`)), 'methodology: the panel estimates = scripts/validation_economics.json');
 await page.selectOption('#flow-map', 'hhi'); await page.waitForTimeout(700);
 ok(!page.url().includes('fm='), 'Trade flows map: back to supplier concentration (the default, not in the link)');
 ok(hhi.ground === 'hhi' && hhi.n === vh.economies && Math.abs(hhi.median - vh.median) < 1e-4 && hhi.bands.join() === vh.bands.join()
@@ -221,7 +222,7 @@ const sim = await S(() => {
     const f = (1 / (1 + d.t0 / 100)) ** d.el, imp1 = d.imp * (1 - d.hit) + d.imp * d.hit * f;
     return { rows: document.querySelectorAll('.acc-row').length, out: document.getElementById('sim-out').textContent, imp1, el: +d.el };
 });
-ok(sim && sim.rows === 4 && sim.out.includes(fmtM(sim.imp1)) && /\$0\b/.test(sim.out) && Math.abs(sim.el - econ.gravity.elasticity.used) < 1e-9,
+ok(sim && sim.rows === 4 && sim.out.includes(fmtM(sim.imp1)) && /\$0\b/.test(sim.out) && Math.abs(sim.el - econ.gravity.elasticity.panel) < 1e-9,
     `Trade access (experimental): 4 measures; at a 0% tariff imports ${fmtM(sim?.imp1 ?? 0)}, no duty revenue (elasticity ${sim?.el})`);
 await page.click('#profile-shortcut-access'); await page.waitForTimeout(300);
 await page.click('#dir-group [data-dir="imp"]');
@@ -383,7 +384,7 @@ await tab('compare');
     const cg = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8')).compare_gravity;
     const gh = await page.textContent('#cmp-head');
     ok(page.url().includes('cc=gravity') && gh.startsWith(`${cg.under} of the ${cg.high_need} highest-need economies`) && gh.includes(fmtB(cg.under_actual)) && gh.includes(fmtB(cg.under_predicted))
-        && gh.includes(fmtB(cg.gain_without_mfn)) && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && !(await page.isVisible('#bubble-group')),
+        && gh.includes(fmtB(cg.gain_without_mfn)) && gh.includes(fmtB(cg.gain_without_mfn_panel)) && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && !(await page.isVisible('#bubble-group')),
         `Compare, imports × model: ${cg.under} of ${cg.high_need} highest-need economies below the prediction, ${fmtB(cg.gain_without_mfn)} more without MFN tariffs = the pipeline's`);
     await page.click('#cchart-group [data-cchart="need"]'); await page.waitForTimeout(800);
     await page.click('#panel-close-btn'); await page.waitForTimeout(300);
