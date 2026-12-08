@@ -636,6 +636,7 @@ const App = {
     // ── Tooltip ────────────────────────────────────────────────────────
     showTooltip(hit, e) {
         const tip = $('tooltip');
+        if (hit?.type === 'arc' && e) { this._routeTip(tip, hit.flow, e); return; }
         if (hit?.type !== 'country' || !e) { tip.style.display = 'none'; return; }
         const prod = Data.productLabel();
         const iso = hit.iso;
@@ -651,6 +652,25 @@ const App = {
                 <div class="tt-row"><span>Imports ${STATE.year}</span><b>${tot ? fmtUSD(tot.imp) : '—'}</b></div>
                 ${STATE.lens === 'flows' ? (STATE.flowMap === 'hhi' ? this._hhiRows(iso) : this._flowMapRows(iso)) : ''}
                 <div class="tt-foot">${prod} · click for its profile</div>`;
+        tip.style.display = 'block';
+        const area = $('map-container').getBoundingClientRect();
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        let x = e.clientX - area.left + 16, y = e.clientY - area.top + 16;
+        if (x + tw > area.width - 8) x = e.clientX - area.left - tw - 16;
+        if (y + th > area.height - 8) y = e.clientY - area.top - th - 16;
+        tip.style.left = `${Math.max(8, x)}px`;
+        tip.style.top = `${Math.max(8, y)}px`;
+    },
+
+    // A route under the pointer: who sells to whom, how much, the direction of trade and the estimated duty
+    _routeTip(tip, f, e) {
+        const share = Data.importsBy()[f.importer];
+        tip.innerHTML = `<div class="tt-title">${Data.name(f.exporter)} → ${Data.name(f.importer)}</div>
+            <div class="tt-sub"><i class="tt-route" style="background:${CONFIG.flowColors[f.flowCategory]}"></i>${CONFIG.flowLabels[f.flowCategory]} · ${Data.productLabel()} · ${STATE.year}</div>
+            <div class="tt-row"><span>Trade value</span><b>${fmtUSD(f.value)}</b></div>
+            ${share ? `<div class="tt-row"><span>Share of ${Data.name(f.importer)}'s imports</span><b>${Math.round(f.value / share * 100)}%</b></div>` : ''}
+            <div class="tt-row"><span>Estimated MFN duty</span><b>${f.duty == null ? 'no tariff data' : fmtUSD(f.duty)}</b></div>
+            <div class="tt-foot">Click for ${Data.name(f.importer)}'s profile</div>`;
         tip.style.display = 'block';
         const area = $('map-container').getBoundingClientRect();
         const tw = tip.offsetWidth, th = tip.offsetHeight;
