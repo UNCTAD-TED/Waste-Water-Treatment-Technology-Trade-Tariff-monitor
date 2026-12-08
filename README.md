@@ -46,6 +46,15 @@ The second page, "Where wastewater is treated" (`treatment.html`), has its own s
 npm run data:treatment   # python scripts/process_treatment.py -> public/data/treatment/ + scripts/validation_treatment.json
 ```
 
+The experimental trade economics (Trade flows map measures, a profile's Trade Access, Compare's "Imports × model") have their
+own step too, after `npm run data` (see [`docs/EXPERIMENTAL_ECONOMICS.md`](docs/EXPERIMENTAL_ECONOMICS.md)):
+
+```bash
+python scripts/fetch_wdi_gdp.py                         # World Bank GDP -> data/raw/wdi_gdp.csv (only to refresh it)
+COMTRADE_KEY=... python scripts/fetch_comtrade_total.py # UN Comtrade total imports -> data/raw/comtrade_total_imports.csv (idem)
+npm run data:economics   # python scripts/process_economics.py -> public/data/economics.json + scripts/validation_economics.json
+```
+
 ## Layout
 
 | Path | Purpose |
@@ -54,15 +63,18 @@ npm run data:treatment   # python scripts/process_treatment.py -> public/data/tr
 | `scripts/extract_comtrade.py` | Reduces the full Comtrade export (~190 MB) to `data/raw/comtrade_wwt.csv.gz` |
 | `scripts/extract_wpp.py` | Reduces the UN WPP 2024 population file (~17 MB) to `data/raw/wpp2024_population.csv` |
 | `scripts/extract_m49.py` | Official UN names (UNSD M49 overview page) to `data/raw/un_m49_names.csv`, used for every name and map label |
-| `scripts/validation.json` | Figures checked after each run (coverage, spot checks, need-quartile medians) |
+| `scripts/validation.json` | Figures checked after each run (coverage, spot checks, need-quartile medians, groups, supplier concentration) |
+| `scripts/process_economics.py` | Experimental: GDP and total imports per economy, a PPML gravity model (2024) -> `public/data/economics.json`, `scripts/validation_economics.json` |
+| `scripts/fetch_wdi_gdp.py`, `scripts/fetch_comtrade_total.py` | Fetch the economics inputs (World Bank API; Comtrade API with `COMTRADE_KEY` from the environment, never stored) |
 | `data/raw/` | Raw pipeline inputs (trade, tariffs, water, country metadata) |
 | `src/config.js` | Colours, `VIEW3D` tunables (camera angle, wall height, arc widths…), state |
 | `src/data.js` | Loading, product aggregation, flow filtering (SHC auto threshold), need/tariff quartiles |
 | `src/map3d.js` | Three.js scene: ground texture, tariff walls (shader), arcs, nodes, labels, picking |
 | `src/main.js` | UI wiring: lenses and views, map legend, explorer controls, tooltip, animation, phone tab bar |
-| `src/panel.js` | Profile (right): the world / region in scope, or the selected economy |
-| `src/views/` | Over time (`race.js`), Compare (`compare.js`) |
-| `src/search.js` | "Find an economy" |
+| `src/panel.js` | Profile (right): the world / region in scope (with breakdowns), an economic group, or the selected economy (Trade Access, tariff simulators) |
+| `src/groups.js` | Economic groups for the location menu and group profiles: development status, LDCs, LLDCs, SIDS, the EU, the highest-need economies, UNCTAD subregions |
+| `src/views/` | Over time (`race.js`), Compare (`compare.js`: need × tariff; imports × gravity model, experimental) |
+| `src/search.js` | The location menu: world, regions with their subregions, economic groups, economies |
 | `src/timeline.js` | Time line (bottom): trade in scope per year from `data/trend.json`; click or drag to choose the year |
 | `src/story.js` | The story (first screen): chapters, their figures and map scenes (`Map3D.frameLonLat`, `setEmphasis`, `setNodesVisible`) |
 | `src/styles/` | `controls.less` (tabs, fields, search), `header`, `kpi`, `map` (overlays, legend, tools, tooltip), `timeline`, `story`, `panels`/`panel` (profile), `wwt` (stage bar and views), `mobile`, `modals` |
@@ -127,7 +139,7 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
 | Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade Flow | Where does the equipment come from? | top ten arcs supplier → importer, width = trade | Highest-need importers / All importers |
+| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI) or, experimental, imports per $1,000 of GDP, share of all imports against the world, imports against a gravity model (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
 The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
@@ -135,14 +147,19 @@ The Tariffs layer uses the selected year's reported MFN rates from WITS/TRAINS, 
 `pwsh -File scripts/fetch_wits_mfn_annual.ps1` refreshes `public/data/tariffs-annual.json` from the WITS API (World partner 000, reported simple-average MFN rates).
 Multi-product map averages exclude four products with changes in HS2022 scope (841480, 841490, 842199, 902789); a single affected product uses HS2022 records only.
 Story, country profile benchmarks and estimated duties continue to use the latest-available tariff snapshot.
-Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes in blue.
+Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes (dashes in a darker shade of each route's colour).
+The location menu (top of the profile) also opens an **economic group** (`g=` in the link: `developed`, `developing`, `ldc`, `lldc`, `sids`, `eu`,
+`need`, or `sub:<UNCTAD subregion>`): its members stand out on the map, Trade flows draws the routes into them, and the profile adds them up
+(the EU counted once in the median tariff), breaks them down by region and member and offers a tariff simulator. The world's profile is broken
+down by region and group, a region's by subregion; a row opens what it names.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
 (developed, developing, least developed; `CONFIG.groups`). Every economy has a region: UNCTAD's classification leaves out
 64 small states and territories, which take their UN M49 continent (`scripts/m49_regions.py`); an economy without one would be grey.
 
 Views: **Over time** (`src/views/race.js`: a bar race of suppliers or buyers, of the highest-need or all economies, run by the time line;
-trade values only), **Compare** (`compare.js`: need × tariff bubbles, size = duties or imports, the high need · high tariff corner). Tariffs are MFN only: applied (AHS) rates stay in `public/data/tariffs.json`
+trade values only), **Compare** (`compare.js`: need × tariff bubbles, the EU as one, size = duties or imports, the shaded high need · high tariff
+corner counted in the title; or, `cc=gravity`, experimental, actual imports against a gravity model's prediction, area = people without safe water). Tariffs are MFN only: applied (AHS) rates stay in `public/data/tariffs.json`
 but are not shown until they are validated. The map is coloured from the `economies-color`
 layer of UNCTAD's map data (special areas take the colour named by their colour code; Jammu and Kashmir, Abyei and disputed
 islands neutral), and the walls are built from the same layer. On a phone the figures and the stage bar scroll sideways,
@@ -174,7 +191,8 @@ economies, as the explorer does.
 ## Tuning the look
 
 The map colours are defined in `src/config.js`. Water need uses cream to deep brick. Tariffs use peach to crimson with a median tick.
-Routes use blue with width proportional to trade value.
+Routes take UNCTAD blue / green / yellow / purple by direction of trade (`CONFIG.flowColors`), width = √ trade value (`VIEW3D.flowArcWidth`);
+the Trade flows ground uses `CONFIG.hhi` and `CONFIG.flowMaps`.
 The explorer uses a flat world map. Scrolling zooms around the pointer and the minimum zoom is 1×. Drag to pan within the world
 when zoomed in. The Tariffs lens colours each economy by MFN tariff. The Story retains its 3D walls in the tariff chapters.
 

@@ -32,6 +32,13 @@ English UI. UNCTAD house style is the top design priority. Read `README.md` for 
   (`unit_pts`, `tariff_gap_sensitivity` in `validation.json`). People without safe water = `countries[iso].pop` (UN WPP 2024) × the JMP share.
 - **MFN only.** The UI shows MFN tariffs only (`STATE.duty` stays `'MFN'`); applied (AHS) rates remain in `tariffs.json` and the
   pipeline's validation but are not shown until the user has validated them. Do not re-add an MFN/applied switch without asking.
+- **Economic groups** (`src/groups.js`, `STATE.group`, `g=`): development status, LDCs, LLDCs (`lldc` in countries.json), SIDS, the EU,
+  the highest-need economies and UNCTAD subregions (`sub`). A group is not a region: regions stay `STATE.region`. Compare plots the EU as
+  one bubble (`Data.burden().units`).
+- **Trade flows ground** = `STATE.flowMap` (`fm=`): supplier concentration (`Data.hhi`, checked against `hhi_2024` in validation.json) or
+  three experimental measures from `public/data/economics.json`, made by `npm run data:economics` (`scripts/process_economics.py`, not part
+  of `npm run data`; `scripts/validation_economics.json`, checked by QA, also the gravity estimates quoted in the methodology). Keep them
+  labelled Experimental (see `docs/EXPERIMENTAL_ECONOMICS.md`). The Comtrade key comes from the environment (`COMTRADE_KEY`), never the repo.
 - Map data: fills, picking and walls use the `economies-color` layer of the UN TopoJSON (special areas carry the colour code of an
   economy; C-code areas without one, e.g. Jammu and Kashmir, are drawn neutral). Keep any new map layer on the same convention.
 - Tunables (camera, wall height, arc widths, colours) live in `src/config.js` (`VIEW3D`, `CONFIG`).
