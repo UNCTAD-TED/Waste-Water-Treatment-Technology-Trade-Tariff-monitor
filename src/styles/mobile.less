@@ -120,3 +120,12 @@
 }
 #mobile-filter-backdrop  { background: rgba(0, 29, 61, 0.35); z-index: 32; }
 #mobile-country-backdrop { background: rgba(0, 29, 61, 0.45); z-index: 195; }
+
+// Compare's toolbar on a phone: the switches without their captions (Colour, Size), so the chart switch and the colours fit
+@media (max-width: 767px) {
+  #compare-opts .tb-cap { display: none; }
+}
+// "What the data say" on a phone: the year and goods under the title, the Copy button beside it
+@media (max-width: 767px) {
+  .facts-box h3 { flex-wrap: wrap; span { order: 3; flex-basis: 100%; margin-left: 0; } }
+}
