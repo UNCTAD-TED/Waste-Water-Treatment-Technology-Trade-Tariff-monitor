@@ -289,7 +289,7 @@ export const Data = {
         // the focused economy's own corridors: its suppliers (imports, the default) or its markets (exports)
         if (focus) flows = STATE.allFlows.filter(d => (STATE.focusDir === 'exp' ? d.exporter : d.importer) === focus);
         // an economic group: the routes into its members (or out of them), trade between members included
-        const members = !focus && !picked && STATE.group ? Groups.members(STATE.group) : null;
+        const members = !focus && !picked && STATE.group && STATE.lens !== 'story' ? Groups.members(STATE.group) : null;
         if (members) flows = STATE.allFlows.filter(d => members.has(STATE.focusDir === 'exp' ? d.exporter : d.importer));
 
         STATE.scopeFlows = flows;
@@ -474,6 +474,7 @@ export const Data = {
         const [topIso, topV] = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
         const h = this.hhi();
         const mine = [...members].map(iso => h[iso]).filter(Boolean);
+        if (!mine.length) return null;
         return {
             imp, southShare: south / imp, top: topIso, topShare: topV / imp, n: mine.length,
             over50: mine.filter(x => x.topShare > 0.5).length,

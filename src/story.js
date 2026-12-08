@@ -67,12 +67,12 @@ export const Story = {
         await Data.loadYear(CONFIG.defaultYear);     // the story is about the latest year, whatever the explorer showed
         this._saved = this.isOpen() ? this._saved : {
             year: STATE.year, product: STATE.product, region: STATE.region, lens: STATE.lens, tab: STATE.tab,
-            focusedIso: STATE.focusedIso, exp: STATE.selectedExporters, imp: STATE.selectedImporters,
+            focusedIso: STATE.focusedIso, exp: STATE.selectedExporters, imp: STATE.selectedImporters, group: STATE.group,
         };
         // the story draws the map itself (lens 'story': need on the ground, circles = duties coloured by tariff)
         Object.assign(STATE, {
             year: CONFIG.defaultYear, product: 'all', duty: 'MFN', region: 'Global', importerNeed: 'all', lens: 'story', tab: 'map',
-            flowMetric: 'duty', focusedIso: null, selectedExporters: new Set(), selectedImporters: new Set(),
+            flowMetric: 'duty', focusedIso: null, selectedExporters: new Set(), selectedImporters: new Set(), group: null,
         });
         Map3D.setGroundMode('need');
         Map3D.setFocus(null);
@@ -94,7 +94,7 @@ export const Story = {
             year: s.year ?? CONFIG.defaultYear, product: s.product ?? 'all', duty: 'MFN', region: s.region ?? 'Global',
             lens: s.lens && s.lens !== 'story' ? s.lens : 'tariffs', tab: s.tab ?? 'map',
             importerNeed: 'all', focusedIso: s.focusedIso ?? null, storyNodes: 'duty',
-            selectedExporters: s.exp ?? new Set(), selectedImporters: s.imp ?? new Set(),
+            selectedExporters: s.exp ?? new Set(), selectedImporters: s.imp ?? new Set(), group: s.group ?? null,
         });
         Map3D.resize();
         Map3D.setEmphasis(null);

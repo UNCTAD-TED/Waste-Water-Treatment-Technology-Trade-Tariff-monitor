@@ -97,6 +97,7 @@ const App = {
 
         const link = DeepLink.read();
         if (STATE.group && !Groups.get(STATE.group)) STATE.group = null;      // a link's group that no longer exists
+        if (STATE.group) STATE.region = 'Global';                                // a group is not a region: it opens on the world
         Map3D.setMode(STATE.view, false);
         this._syncControls();
         await this.update({ animate: false });

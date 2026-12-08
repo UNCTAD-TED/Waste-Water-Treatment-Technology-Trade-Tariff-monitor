@@ -400,6 +400,10 @@ await tab('compare');
     ok(page.url().includes('cc=gravity') && gh.startsWith(`${cg.under} of the ${cg.high_need} highest-need economies`) && gh.includes(fmtB(cg.under_actual)) && gh.includes(fmtB(cg.under_predicted))
         && gh.includes(fmtB(cg.gain_without_mfn)) && gh.includes(fmtB(cg.gain_without_mfn_panel)) && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && !(await page.isVisible('#bubble-group')),
         `Compare, imports × model: ${cg.under} of ${cg.high_need} highest-need economies below the prediction, ${fmtB(cg.gain_without_mfn)} more without MFN tariffs = the pipeline's`);
+    // the headline does not follow the goods chosen (the model is all goods): the same with filtration only
+    await page.selectOption('#product-select', 'filtration'); await page.waitForTimeout(1200);
+    ok((await page.textContent('#cmp-head')).includes(fmtB(cg.gain_without_mfn)), 'Compare, imports × model: the headline keeps the model goods (all 16) when other goods are chosen');
+    await page.selectOption('#product-select', 'all'); await page.waitForTimeout(800);
     await page.click('#cchart-group [data-cchart="need"]'); await page.waitForTimeout(800);
     await page.click('#panel-close-btn'); await page.waitForTimeout(300);
 }
@@ -452,6 +456,14 @@ ok(await S(() => window.__STATE.group === 'sub:Eastern Africa' && window.__STATE
     'breakdown rows: World → Africa → Eastern Africa (a subregion group, in the link)');
 await page.click('#panel-close-btn'); await page.waitForTimeout(1000);
 ok(await S(() => window.__STATE.group === null && window.Map3D.emphasis === null) && !page.url().includes('g='), 'closing a group goes back to the world');
+// the story keeps no group (it draws no arcs and names no economy); the explorer gets its group back
+await S(() => window.App.setGroup('ldc')); await page.waitForTimeout(1000);
+await S(() => window.__Story.open(1)); await page.waitForTimeout(2500);
+const inStory = await S(() => ({ group: window.__STATE.group, arcs: window.Map3D.arcObjects.length }));
+await S(() => window.App.exploreFromStory()); await page.waitForTimeout(1500);
+ok(inStory.group === null && inStory.arcs === 0 && await S(() => window.__STATE.group) === 'ldc',
+    `the story drops the group (no arcs: ${inStory.arcs}) and the explorer gets it back`);
+await S(() => window.App.setGroup(null)); await page.waitForTimeout(800);
 
 // Timeline, legend, methodology
 await page.waitForSelector('#tl .tl-area', { timeout: 15000 });

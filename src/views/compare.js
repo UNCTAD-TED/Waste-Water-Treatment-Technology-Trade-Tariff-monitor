@@ -323,13 +323,15 @@ export const Compare = {
             return;
         }
         const fit = STATE.econ.gravity.importers_fit, q3 = Data.highNeedThreshold(), el = STATE.econ.gravity.elasticity.used;
+        const allIdx = Data.productIndices('all');
+        const tariffOf = (iso) => Data.tariffFor(iso, 'MFN', allIdx)?.value;      // the model's tariff: all 16 goods, latest rates
         const rows = Object.entries(fit).map(([iso, [actual, predicted]]) => ({ iso, actual, predicted }));
         const eu = rows.filter(p => STATE.countries[p.iso]?.eu);
         const pts = rows.filter(p => !STATE.countries[p.iso]?.eu);
         if (eu.length) pts.push({ iso: 'EU', rep: eu[0].iso, members: eu.map(p => p.iso), actual: d3.sum(eu, p => p.actual), predicted: d3.sum(eu, p => p.predicted) });
         for (const p of pts) {
             p.ratio = p.actual / p.predicted;
-            p.tariff = p.iso === 'EU' ? d3.mean(p.members, i => STATE.tariffView[i]?.value) : STATE.tariffView[p.iso]?.value;
+            p.tariff = p.iso === 'EU' ? d3.mean(p.members, tariffOf) : tariffOf(p.iso);
             p.people = p.iso === 'EU' ? d3.sum(p.members, i => Data.peopleWithout(i) || 0) : Data.peopleWithout(p.iso);
             p.high = p.iso !== 'EU' && (Data.needOf(p.iso) ?? -1) >= q3;
             p.inScope = inView(p.members || [p.iso]);
