@@ -470,6 +470,13 @@ const inStory = await S(() => ({ group: window.__STATE.group, arcs: window.Map3D
 await S(() => window.App.exploreFromStory()); await page.waitForTimeout(1500);
 ok(inStory.group === null && inStory.arcs === 0 && await S(() => window.__STATE.group) === 'ldc',
     `the story drops the group (no arcs: ${inStory.arcs}) and the explorer gets it back`);
+// Trends follows the group: the suppliers of the LDCs, official names only
+await S(() => window.App.setGroup('ldc')); await page.waitForTimeout(600);
+await S(() => window.App.setTab('race')); await page.waitForTimeout(4000);
+const raceHead = await page.textContent('#race-head');
+ok(/imports of the least developed countries/.test(raceHead) && !(await page.textContent('#race-svg')).includes('DRC'),
+    `Trends with a group: ${raceHead.replace(/\s+/g, ' ').trim().slice(0, 60)}…`);
+await S(() => window.App.setTab('map')); await page.waitForTimeout(600);
 await S(() => window.App.setGroup(null)); await page.waitForTimeout(800);
 
 // Timeline, legend, methodology

@@ -4,10 +4,18 @@ import { CONFIG, STATE, fmtUSD } from '../config.js';
 import { Data } from '../data.js';
 import { countryFlagUrl } from '../search.js';
 import { prefersReducedMotion } from '../motion.js';
+import { Groups } from '../groups.js';
 
 const $ = (id) => document.getElementById(id);
-const chartNames = { GBR: 'United Kingdom', COD: 'DRC' };
-const NAME = (iso) => chartNames[iso] || STATE.countries[iso]?.short || Data.name(iso);
+const NAME = (iso) => Data.name(iso);          // official UN names, no short forms; long ones wrap on two lines (below)
+// a long name on two lines, cut at the space nearest its middle
+const twoLines = (t, max) => {
+    if (t.length <= max) return [t];
+    const sp = [...t.matchAll(/ /g)].map(m => m.index);
+    if (!sp.length) return [t];
+    const cut = sp.reduce((a, b) => (Math.abs(b - t.length / 2) < Math.abs(a - t.length / 2) ? b : a));
+    return [t.slice(0, cut), t.slice(cut + 1)];
+};
 const BAR = '#74b9a9', LEAD = '#256550';
 
 export const Race = {
@@ -34,7 +42,8 @@ export const Race = {
 
     // Per year: everyone ranked, the total of the importers in view, and the trade of all importers in scope
     _series() {
-        const key = [STATE.product, STATE.raceWho, STATE.raceOf, STATE.region].join('|');
+        const key = [STATE.product, STATE.raceWho, STATE.raceOf, STATE.region, STATE.group].join('|');
+        const members = STATE.group ? Groups.members(STATE.group) : null;     // a group: the trade into (or out of) its members
         if (this._key === key) return this._cache;
         const idx = Data.productIndices(), q3 = Data.highNeedThreshold();
         const high = STATE.raceOf === 'high';
@@ -48,7 +57,7 @@ export const Race = {
                 for (const k of idx) v += vals[k];
                 if (!v) continue;
                 world += v;
-                if (high && !((Data.needOf(i) ?? -1) >= q3)) continue;
+                if (members ? !members.has(STATE.raceWho === 'suppliers' ? i : e) : high && !((Data.needOf(i) ?? -1) >= q3)) continue;
                 total += v;
                 const who = STATE.raceWho === 'suppliers' ? e : i;
                 agg.set(who, (agg.get(who) || 0) + v);
@@ -61,8 +70,9 @@ export const Race = {
     },
 
     _head(d, series) {
-        const high = STATE.raceOf === 'high';
+        const high = STATE.raceOf === 'high' || !!STATE.group;
         const word = STATE.raceWho === 'suppliers' ? 'supplier' : 'buyer';
+        const g = Groups.get(STATE.group);
         const leader = d.ranked[0];
         const share = high && d.world ? ` | ${(d.total / d.world * 100).toFixed(1)}% of imports in scope` : '';
         let fact = '';
@@ -82,7 +92,7 @@ export const Race = {
                 fact = `<span class="race-fact"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 2v5m-4 3h8m-7 0a3 3 0 0 1 6 0"/></svg>${history}</span>`;
             }
         }
-        return `<h2>${d.y} imports · ${fmtUSD(d.total)}${share}</h2>
+        return `<h2>${d.y} ${g ? (STATE.raceWho === 'suppliers' ? `imports of ${g.who}` : `exports of ${g.who}`) : 'imports'} · ${fmtUSD(d.total)}${share}</h2>
             <p>${leader ? `Largest ${word}: <b>${NAME(leader.iso)}</b> · ${fmtUSD(leader.v)}` : 'No trade recorded in this selection.'}${fact}</p>`;
     },
 
@@ -129,7 +139,11 @@ export const Race = {
         g.transition(t).attr('transform', (r, i) => `translate(0,${yOf(i)})`).style('opacity', 1);
         g.select('rect').attr('x', m.l).attr('height', bh).transition(t).attr('width', r => Math.max(1, x(r.v))).attr('fill', color);
         g.select('.rb-flag').attr('href', r => countryFlagUrl(r.iso)).attr('x', m.l - 25).attr('y', (bh - 13) / 2);
-        g.select('.rb-n').attr('x', m.l - 31).attr('y', bh / 2 + 4.5).text(r => NAME(r.iso));
+        g.select('.rb-n').attr('x', m.l - 31).attr('y', bh / 2 + 4.5).each(function (r) {
+            const lines = twoLines(NAME(r.iso), phone ? 16 : 26);
+            d3.select(this).selectAll('tspan').data(lines).join('tspan').attr('x', m.l - 31)
+                .attr('dy', (_, i) => (lines.length === 1 ? 0 : i ? '1.1em' : '-0.55em')).text(t => t);
+        });
         g.select('.rb-v').attr('y', bh / 2 + 4.5).transition(t).attr('x', r => m.l + Math.max(1, x(r.v)) + 8)
             .tween('text', function (r) {
                 const el = d3.select(this), prev = +this.dataset.v || 0, k = d3.interpolateNumber(prev, r.v);
