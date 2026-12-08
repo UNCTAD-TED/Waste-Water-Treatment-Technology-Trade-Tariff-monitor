@@ -531,7 +531,7 @@ const App = {
         if (L === 'flows') {
             // the two ends of the drawn arcs: suppliers first, then the largest importers
             const ends = STATE.filteredFlows.flatMap(d => [d.exporter, d.importer]).filter(Boolean);
-            return [...new Set(ends)].slice(0, 14);
+            return [...new Set(ends)].slice(0, this._phone() ? 6 : 10);
         }
         const payers = Object.entries(STATE.importerStats || {}).sort((a, b) => b[1].duty - a[1].duty).slice(0, 8).map(([iso]) => iso);
         const sources = [...new Set(STATE.filteredFlows.map(d => d.exporter))].slice(0, 6);
@@ -590,10 +590,10 @@ const App = {
         const menu = `<select id="flow-map" class="lg-select" aria-label="What the map shows">${Object.entries(F).map(([k, f]) =>
             `<option value="${k}"${k === m ? ' selected' : ''}>${f.label}</option>`).join('')}</select>`;
         const what = {
-            hhi: `How concentrated each economy's suppliers of ${goods} are (Herfindahl–Hirschman index, ${STATE.year})`,
-            intensity: `Imports of ${goods} for every $1,000 the economy produces (${STATE.year}; GDP of the latest year available)`,
-            special: `The goods' share of all the economy's merchandise imports, against that share for the world (${STATE.year}, latest available)`,
-            potential: 'Actual imports of the 16 goods in 2024 against what a gravity model expects from the economy\'s size, distance to suppliers and tariff',
+            hhi: `Herfindahl–Hirschman index of each economy's suppliers of ${goods}, ${STATE.year}`,
+            intensity: `Imports of ${goods} per $1,000 of GDP, ${STATE.year}`,
+            special: `Their share of all merchandise imports ÷ the world's share, ${STATE.year}`,
+            potential: 'Imports of the 16 goods in 2024 ÷ a gravity model\'s prediction',
         }[m];
         const ref = m === 'special' && STATE.flowMapValues?._world ? ` World share ${(STATE.flowMapValues._world * 100).toFixed(2)}%.`
             : m === 'intensity' ? '' : '';
@@ -613,8 +613,9 @@ const App = {
             const on = STATE.flowFilters.has(cat);
             const mine = flows.filter(d => d.flowCategory === cat);
             const any = all.some(d => d.flowCategory === cat);
+            if (!any) return '';                    // a direction with no route in scope: no row
             const stat = !on ? 'off' : mine.length ? `${mine.length} · ${fmtUSD(d3.sum(mine, d => d.value))}` : '—';
-            return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}"${any ? '' : ' disabled'} title="${on ? 'Hide' : 'Show'} routes ${label.toLowerCase()}">
+            return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}" title="${on ? 'Hide' : 'Show'} routes ${label.toLowerCase()}">
                 <i style="background:${CONFIG.flowColors[cat]}"></i><span>${label}</span><b>${stat}</b></button>`;
         }).join('');
         const w = Map3D.arcWidth, top = d3.max(flows, d => d.value);
@@ -626,7 +627,7 @@ const App = {
             widths = `<div class="lg-widths" aria-label="Line width shows trade value">${vals.map(v => `<span><svg width="30" height="12" aria-hidden="true"><path d="M2 6H28" stroke="#8a9aa8" stroke-width="${Math.min(11, w(v)).toFixed(1)}" stroke-linecap="round"/></svg>${short(v)}</span>`).join('')}</div>`;
         }
         return `<div class="lg-flows">${rows}</div>${widths}
-            <div class="lg-hint">Width shows trade value; dashes move from exporter to importer. Developed and developing economies as classified by UNCTAD.</div>`;
+            <div class="lg-hint" title="Developed and developing economies as classified by UNCTAD. Width: square root of trade value.">Width = trade value · dashes run exporter → importer</div>`;
     },
 
     // ── Tooltip ────────────────────────────────────────────────────────

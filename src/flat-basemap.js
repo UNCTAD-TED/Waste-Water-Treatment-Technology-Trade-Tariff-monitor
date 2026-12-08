@@ -44,7 +44,7 @@ export class FlatBasemap {
             .attr('stroke', '#fff').attr('stroke-width', 1.1).attr('vector-effect', 'non-scaling-stroke');
     }
 
-    draw(fillOf, dotColor) {
+    draw(fillOf, dotColor, emphasis = null) {
         const hatch = 'url(#map-missing-estimate)';
         this.land.each(function (feature) {
             const { color, opacity } = fillOf(feature);
@@ -52,8 +52,9 @@ export class FlatBasemap {
         });
         this.markers.each(function ({ iso }) {
             const color = dotColor(iso);
-            select(this).attr('fill', color ?? hatch).attr('stroke', color == null ? '#877f79' : '#fff')
-                .attr('display', color === undefined ? 'none' : null);
+            const member = emphasis?.has(iso);
+            select(this).attr('fill', color ?? hatch).attr('stroke', member ? '#1f2d3a' : color == null ? '#877f79' : '#fff')
+                .attr('stroke-width', member ? 1.8 : 1.1).attr('display', color === undefined ? 'none' : null);
         });
     }
 

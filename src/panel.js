@@ -239,7 +239,7 @@ export const Panel = {
                 const m = new Set([...g.members].filter(iso => STATE.countries[iso]?.region === r));
                 return { name: r, n: m.size, s: Data.groupStats(m) };
             }).filter(r => r.n);
-            if (regions.length > 1) html += this._breakdown(`${g.short || g.label} by region`, regions, 'Region');
+            if (regions.length > 1) html += this._breakdown(`${g.head} by region`, regions, 'Region');
         }
         const members = [...g.members].map(iso => ({ iso, name: Data.name(iso), flag: countryFlagUrl(iso),
             s: { imp: s.byMember[iso]?.imp || 0, medianTariff: STATE.tariffView[iso]?.value, people: Data.peopleWithout(iso) } }))

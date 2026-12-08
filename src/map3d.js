@@ -601,7 +601,8 @@ export const Map3D = {
         const story = this._groundInStory = STATE.lens === 'story';
         if (this._flatProjection) {
             this.flatBasemap.draw(f => this._groundPaint(f),
-                iso => STATE.region === 'Global' || STATE.countries[iso]?.region === STATE.region ? this.groundColor(iso) : undefined);
+                iso => STATE.region === 'Global' || STATE.countries[iso]?.region === STATE.region
+                    ? (this.emphasis && !this.emphasis.has(iso) ? '#e2ddd8' : this.groundColor(iso)) : undefined, this.emphasis);
             this.invalidate();
             return;
         }
@@ -1265,7 +1266,7 @@ export const Map3D = {
         for (const o of cands) {
             o.element.style.visibility = 'visible';
             const r = o.element.getBoundingClientRect();
-            const hit = placed.some(p => r.left < p.right + 2 && r.right > p.left - 2 && r.top < p.bottom + 1 && r.bottom > p.top - 1);
+            const hit = placed.some(p => r.left < p.right + 6 && r.right > p.left - 6 && r.top < p.bottom + 3 && r.bottom > p.top - 3);
             if (hit) o.element.style.visibility = 'hidden';
             else placed.push(r);
         }

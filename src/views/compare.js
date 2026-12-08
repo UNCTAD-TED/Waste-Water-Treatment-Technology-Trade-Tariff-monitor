@@ -234,10 +234,10 @@ const gravityChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
                 <line class="cmp-diag" x1="${d1.x1}" y1="${d1.y1}" x2="${d1.x2}" y2="${d1.y2}"/>
                 <line class="cmp-med" x1="${d2.x1}" y1="${d2.y1}" x2="${d2.x2}" y2="${d2.y2}"/>
                 <line class="cmp-med" x1="${dh.x1}" y1="${dh.y1}" x2="${dh.x2}" y2="${dh.y2}"/>
-                <text class="cmp-med-l" x="${d2.x1 + (d2.x2 - d2.x1) * 0.22}" y="${d2.y1 + (d2.y2 - d2.y1) * 0.22 - 6}">twice the prediction</text>
+                ${narrow ? '' : `<text class="cmp-med-l" x="${d2.x1 + (d2.x2 - d2.x1) * 0.22}" y="${d2.y1 + (d2.y2 - d2.y1) * 0.22 - 6}">twice the prediction</text>
                 <text class="cmp-med-l" x="${d1.x1 + (d1.x2 - d1.x1) * 0.5}" y="${d1.y1 + (d1.y2 - d1.y1) * 0.5 - 6}">as predicted</text>
-                <text class="cmp-med-l" x="${dh.x1 + (dh.x2 - dh.x1) * 0.78}" y="${dh.y1 + (dh.y2 - dh.y1) * 0.78 + 14}">half the prediction</text>
-                <text class="cmp-q-l" x="${W - m.r - 6}" y="${H - m.b - 10}" text-anchor="end">Below the line: buys less than predicted</text>
+                <text class="cmp-med-l" x="${dh.x1 + (dh.x2 - dh.x1) * 0.78}" y="${dh.y1 + (dh.y2 - dh.y1) * 0.78 + 14}">half the prediction</text>`}
+                <text class="cmp-q-l" x="${W - m.r - 6}" y="${H - m.b - 10}" text-anchor="end">${narrow ? 'Below the line: less than predicted' : 'Below the line: buys less than predicted'}</text>
                 <text class="ax-t" x="${W - m.r}" y="${H - 4}" text-anchor="end">Imports the model predicts from size, distance and tariff (2024, log scale) →</text>
                 <text class="ax-t" x="${m.l - 50}" y="${m.t - 14}">↑ Actual imports (2024)</text>`);
             const order = pts.slice().sort((a, c) => (c.people || 0) - (a.people || 0));

@@ -59,7 +59,7 @@ for (const s of states) {
         await page.evaluate((i) => { const sc = document.querySelector('.st-scroll'); sc.scrollTop = document.querySelectorAll('.st-step')[i].offsetTop; }, s.story);
         await page.waitForTimeout(3000);
     }
-    if (s.flat) { await page.click('#view-flat'); await page.waitForTimeout(1400); }
+    if (s.flat && await page.locator('#view-flat').count()) { await page.click('#view-flat'); await page.waitForTimeout(1400); }
     if (s.hoverIso) {
         const box = await page.locator('#map-container').boundingBox();
         const sp = await page.evaluate((iso) => window.Map3D.screenOf(iso), s.hoverIso);
