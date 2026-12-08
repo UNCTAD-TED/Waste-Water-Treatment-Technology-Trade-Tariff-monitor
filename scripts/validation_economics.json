@@ -9,73 +9,6 @@
     "with_2024": 148,
     "world_2024": 22301003580295
   },
-  "places": {
-    "largest_city": 180,
-    "label_point": 63
-  },
-  "gravity": {
-    "year": 2024,
-    "goods": "all",
-    "method": "PPML with exporter fixed effects (Santos Silva and Tenreyro 2006)",
-    "exporters": 136,
-    "importers": 184,
-    "pairs": 24894,
-    "positive": 12962,
-    "coef": {
-      "ln_gdp_importer": 0.8819,
-      "ln_distance": -0.4955,
-      "ln_1_plus_tariff": -2.0698,
-      "same_region": 0.3202
-    },
-    "se": {
-      "ln_gdp_importer": 0.0219,
-      "ln_distance": 0.0678,
-      "ln_1_plus_tariff": 0.9926,
-      "same_region": 0.1494
-    },
-    "pseudo_r2": 0.7534,
-    "iterations": 5,
-    "elasticity": {
-      "estimate": -2.07,
-      "se": 0.993,
-      "used": -2.07,
-      "source": "model",
-      "panel": -5.247,
-      "panel_se": 2.364
-    },
-    "ratio_median": 0.7613,
-    "sample": {
-      "KEN": 0.6475,
-      "ETH": 0.3696,
-      "IND": 0.7202,
-      "BRA": 1.1057,
-      "NGA": 0.7905,
-      "DEU": 1.5567
-    },
-    "panel": {
-      "years": [
-        2012,
-        2024
-      ],
-      "method": "PPML with exporter-year and importer fixed effects, errors clustered by pair",
-      "rows": 316837,
-      "positive": 161283,
-      "pairs": 24759,
-      "iterations": 14,
-      "coef": {
-        "ln_gdp_importer": 0.531,
-        "ln_1_plus_tariff": -5.2475,
-        "ln_distance": -0.565,
-        "same_region": 0.304
-      },
-      "se": {
-        "ln_gdp_importer": 0.073,
-        "ln_1_plus_tariff": 2.3636,
-        "ln_distance": 0.0376,
-        "same_region": 0.0988
-      }
-    }
-  },
   "intensity_2024": {
     "economies": 202,
     "median": 2.9589,
@@ -101,13 +34,5 @@
       "NGA": 1.0036,
       "DEU": 1.4022
     }
-  },
-  "compare_gravity": {
-    "high_need": 38,
-    "under": 27,
-    "under_actual": 2483145189,
-    "under_predicted": 4555976178,
-    "gain_without_mfn": 1716652211,
-    "gain_without_mfn_panel": 4735880444
   }
 }

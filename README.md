@@ -64,16 +64,16 @@ npm run data:economics   # python scripts/process_economics.py -> public/data/ec
 | `scripts/extract_wpp.py` | Reduces the UN WPP 2024 population file (~17 MB) to `data/raw/wpp2024_population.csv` |
 | `scripts/extract_m49.py` | Official UN names (UNSD M49 overview page) to `data/raw/un_m49_names.csv`, used for every name and map label |
 | `scripts/validation.json` | Figures checked after each run (coverage, spot checks, need-quartile medians, groups, supplier concentration) |
-| `scripts/process_economics.py` | Experimental: GDP and total imports per economy, a PPML gravity model (2024) -> `public/data/economics.json`, `scripts/validation_economics.json` |
+| `scripts/process_economics.py` | Experimental: GDP and total imports per economy -> `public/data/economics.json`, `scripts/validation_economics.json` |
 | `scripts/fetch_wdi_gdp.py`, `scripts/fetch_comtrade_total.py` | Fetch the economics inputs (World Bank API; Comtrade API with `COMTRADE_KEY` from the environment, never stored) |
 | `data/raw/` | Raw pipeline inputs (trade, tariffs, water, country metadata) |
 | `src/config.js` | Colours, `VIEW3D` tunables (camera angle, wall height, arc widths…), state |
 | `src/data.js` | Loading, product aggregation, flow filtering (SHC auto threshold), need/tariff quartiles |
 | `src/map3d.js` | Three.js scene: ground texture, tariff walls (shader), arcs, nodes, labels, picking |
 | `src/main.js` | UI wiring: lenses and views, map legend, explorer controls, tooltip, animation, phone tab bar |
-| `src/panel.js` | Profile (right): the world / region in scope (with breakdowns), an economic group, or the selected economy (Trade Access, tariff simulators) |
+| `src/panel.js` | Profile (right): the world / region in scope (with breakdowns), an economic group, or the selected economy (Trade Access) |
 | `src/groups.js` | Economic groups for the location menu and group profiles: development status, LDCs, LLDCs, SIDS, the EU, the highest-need economies, UNCTAD subregions |
-| `src/views/` | Over time (`race.js`), Compare (`compare.js`: need × tariff; imports × gravity model, experimental) |
+| `src/views/` | Over time (`race.js`), Compare (`compare.js`: need × tariff) |
 | `src/search.js` | The location menu: world, regions with their subregions, economic groups, economies |
 | `src/timeline.js` | Time line (bottom): trade in scope per year from `data/trend.json`; click or drag to choose the year |
 | `src/story.js` | The story (first screen): chapters, their figures and map scenes (`Map3D.frameLonLat`, `setEmphasis`, `setNodesVisible`) |
@@ -139,7 +139,7 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
 | Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI), the duties an economy's exports face, or, experimental, imports per $1,000 of GDP, share of all imports against the world, imports against a gravity model (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
+| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI), the duties an economy's exports face, or, experimental, imports per $1,000 of GDP, share of all imports against the world (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
 | Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
 
 The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
@@ -150,7 +150,7 @@ Story, country profile benchmarks and estimated duties continue to use the lates
 Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes (dashes in a darker shade of each route's colour).
 The location menu (top of the profile) also opens an **economic group** (`g=` in the link: `developed`, `developing`, `ldc`, `lldc`, `sids`, `eu`,
 `need`, or `sub:<UNCTAD subregion>`): its members stand out on the map, Trade flows draws the routes into them, and the profile adds them up
-(the EU counted once in the median tariff), breaks them down by region and member and offers a tariff simulator. The world's profile is broken
+(the EU counted once in the median tariff), breaks them down by region and member and says what no MFN tariff would save (the members' estimated duties). The world's profile is broken
 down by region and group, a region's by subregion; a row opens what it names.
 
 **Bubble colour** (Compare; `cb` in the link): the map's tariff colours, region, or development level
@@ -159,7 +159,7 @@ down by region and group, a region's by subregion; a row opens what it names.
 
 Views: **Over time** (`src/views/race.js`: a bar race of suppliers or buyers, of the highest-need or all economies, run by the time line;
 trade values only), **Compare** (`compare.js`: need × tariff bubbles, the EU as one, size = duties or imports, the shaded high need · high tariff
-corner counted in the title; or, `cc=gravity`, experimental, actual imports against a gravity model's prediction, area = people without safe water). Tariffs are MFN only: applied (AHS) rates stay in `public/data/tariffs.json`
+corner counted in the title). Tariffs are MFN only: applied (AHS) rates stay in `public/data/tariffs.json`
 but are not shown until they are validated. The map is coloured from the `economies-color`
 layer of UNCTAD's map data (special areas take the colour named by their colour code; Jammu and Kashmir, Abyei and disputed
 islands neutral), and the walls are built from the same layer. On a phone the figures and the stage bar scroll sideways,

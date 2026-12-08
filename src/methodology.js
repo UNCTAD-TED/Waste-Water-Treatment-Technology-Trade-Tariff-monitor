@@ -102,19 +102,12 @@ export const METHODOLOGY_HTML = `
 
 <section class="method-section">
     <h3 class="method-section-title" id="methodology-economics">Trade economics (experimental)</h3>
-    <p class="method-note">Three measures on the Trade flows map and the <strong>Trade Access</strong> section of a profile are experimental: offered for discussion,
+    <p class="method-note">Two measures on the Trade flows map and the <strong>Trade Access</strong> section of a profile are experimental: offered for discussion,
     not for ranking economies. These goods also serve industry, mining and buildings, so they measure equipment trade, not water investment.</p>
     <dl class="method-dl">
         <dt>Imports per $1,000 of GDP</dt><dd>Imports of the selected goods in the selected year ÷ GDP (World Bank WDI, current US$; the latest of the two years before when the year is missing) × 1,000.</dd>
         <dt>Share of all imports, against the world</dt><dd>The goods' share of the economy's total merchandise imports (UN Comtrade, TOTAL from all partners) ÷ the same share for all the economies with both figures (1 = the world's share): an import counterpart of Balassa's revealed comparative advantage.</dd>
-        <dt>Imports against a gravity model</dt><dd>A gravity model of the 2024 trade in all 16 goods, estimated by Poisson pseudo-maximum likelihood (PPML; Santos Silva and Tenreyro, 2006) with exporter fixed effects, zero flows kept:
-        X<sub>ij</sub> = exp(a<sub>i</sub> + b<sub>1</sub> ln GDP<sub>j</sub> + b<sub>2</sub> ln distance<sub>ij</sub> + b<sub>3</sub> ln(1 + tariff<sub>ij</sub>) + b<sub>4</sub> same region<sub>ij</sub>).
-        136 exporters (over $1 million of sales) × 184 importers with a GDP and an MFN tariff, 24,894 pairs (12,962 with trade). Distance: between the economies' largest cities (GHS Urban Centre Database), else their label points.
-        Estimates (robust standard errors): GDP of the importer 0.8819 (0.0219), distance -0.4955 (0.0678), tariff -2.0698 (0.9926), same region 0.3202 (0.1494); pseudo-R² 0.7534.
-        The map shows each importer's actual imports from the model's exporters ÷ the sum of its fitted values: below 1, it buys less than its size, distance and tariff predict. One year, no importer effects, no trade agreements other than the EU's customs union.</dd>
-        <dt>Compare: imports × model</dt><dd>Compare's second chart places each importer in the model (the EU as one, its members added up) by predicted imports (across) and actual imports (up), both on log scales, with the 45° line (as predicted) and the lines at half and twice; area = people without safely managed drinking water, highest-need economies outlined. Its title counts the highest-need economies below the line and adds up, for all of them, the imports the model gains with no MFN tariff (actual imports × ((1 ÷ (1 + tariff))<sup>b<sub>3</sub></sup> − 1)).</dd>
-        <dt>Within economies (panel)</dt><dd>The same model on 2012–2024 with exporter-year and importer fixed effects (316,837 rows, standard errors clustered by pair) identifies the tariff elasticity from each importer's own tariff changes (annual WITS MFN rates on the 12 goods whose HS scope did not change; a year without a report takes the latest earlier one): tariff -5.2475 (2.3636), GDP 0.531 (0.073), distance -0.565 (0.0376), same region 0.304 (0.0988). The literature puts the trade elasticity at about −4 to −5 (Head and Mayer, 2014).</dd>
-        <dt>Tariff simulator</dt><dd>In a profile's Trade Access section and a group's profile: imports from suppliers that pay the MFN rate change by ((1 + new tariff) ÷ (1 + current tariff))<sup>b</sup>, with b the within-economy elasticity (the cross-section one gives the low end of the range shown); the duty revenue scales the HS rates in proportion. Partial equilibrium: prices abroad, preferences and other policies stay as they are. An illustration, not a forecast.</dd>
+        <dt>Without the MFN tariff</dt><dd>In a profile's Trade Access section and a group's profile: the estimated MFN duties on the year's imports, which importers would no longer pay and budgets would forgo. Trade is held as it is: how much more an economy would import without the tariff is not estimated.</dd>
     </dl>
 </section>
 

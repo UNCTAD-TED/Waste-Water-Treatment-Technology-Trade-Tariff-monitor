@@ -60,18 +60,6 @@ export const Panel = {
             if (this._go(e.target)) return;
             if (e.target.closest('.gb-more')) { this.allMembers = !this.allMembers; this.render(null); }
         });
-        // the Trade access simulator: the outputs follow the slider
-        $('panel-body').addEventListener('input', (e) => {
-            if (e.target.id === 'sim-cut') {
-                $('sim-c').textContent = `${e.target.value}%`;
-                $('sim-gout').innerHTML = this._groupSimOut(+e.target.value);
-                return;
-            }
-            if (e.target.id !== 'sim-tariff') return;
-            const box = e.target.closest('.acc-sim'), d = box.dataset, t1 = +e.target.value;
-            $('sim-t').textContent = fmtPct(t1);
-            $('sim-out').innerHTML = this._simOut(+d.t0, t1, +d.imp, +d.duty, +d.hit, +d.el, +d.el2);
-        });
         $('panel-body').addEventListener('keydown', (e) => {
             if (!e.target.closest('[role="button"]') || (e.key !== 'Enter' && e.key !== ' ')) return;
             if (this._go(e.target)) e.preventDefault();
@@ -99,7 +87,7 @@ export const Panel = {
         const activeShortcut = document.activeElement?.dataset.profileSection;
         // a new economy opens on its trade trend, or on Trade Access when it was picked from an economics view
         if (this.iso !== iso) {
-            const access = iso && (STATE.tab === 'compare' ? STATE.compareChart === 'gravity' : STATE.lens === 'flows' && STATE.flowMap !== 'hhi');
+            const access = iso && STATE.lens === 'flows' && STATE.flowMap !== 'hhi';
             this.section = iso ? (access ? 'access' : 'trend') : null;
             body.scrollTop = 0;
         }
@@ -289,55 +277,9 @@ export const Panel = {
                     <span class="vl"><strong>${fmtUSD(v)}</strong><small>(${(v / s.imp * 100).toFixed(0)}%${g.members.has(iso) ? ', member' : ''})</small></span></div>`).join('')}
             </div></div>`;
         }
-        html += this._groupSim(g, s);
+        if (s.covered && s.duty > 0) html += this._noTariffNote(s.duty, 'importers in the member economies');
         html += `<div class="si-foot">Totals add up the members' trade with all partners, trade between members included. Duties: MFN rates on actual trade, an upper bound.</div>`;
         $('panel-body').innerHTML = html;
-    },
-
-    // A group's tariff simulator (experimental): every member cuts its MFN tariff on the goods by the same share; imports from
-    // suppliers that pay the MFN rate respond with the gravity model's elasticity, member by member, and add up
-    _groupSim(g, s) {
-        if (!STATE.econ) {
-            Data.loadEconomics().then(() => { if (STATE.group === g.id && !STATE.focusedIso) this.render(null); });
-            return '';
-        }
-        const el = STATE.econ.gravity.elasticity.panel ?? STATE.econ.gravity.elasticity.used;
-        this.groupSimEl2 = STATE.econ.gravity.elasticity.used;
-        const eu = new Set(Object.keys(STATE.countries).filter(iso => STATE.countries[iso].eu));
-        const hit = {};
-        for (const f of STATE.allFlows) {
-            if (!g.members.has(f.importer)) continue;
-            const r = (hit[f.importer] ||= { all: 0, mfn: 0 });
-            r.all += f.value;
-            if (!(eu.has(f.importer) && eu.has(f.exporter))) r.mfn += f.value;
-        }
-        this.groupSim = [...g.members].map(iso => ({ iso, t: STATE.tariffView[iso]?.value, imp: hit[iso]?.mfn || 0, duty: s.byMember[iso]?.duty || 0 }))
-            .filter(m => m.t > 0 && m.imp > 0);
-        if (!this.groupSim.length) return '';
-        this.groupSimEl = el;
-        return `<div class="acc-sim grp-sim"><h4>If every member cut its MFN tariff on these goods <span class="lg-exp">Experimental</span></h4>
-            <label for="sim-cut">Cut: <strong id="sim-c">0%</strong> of each member's tariff</label>
-            <input id="sim-cut" type="range" min="0" max="100" step="5" value="0" aria-describedby="sim-gout">
-            <div id="sim-gout" class="acc-out" aria-live="polite">${this._groupSimOut(0)}</div>
-            <p class="acc-note">${this.groupSim.length} members with a tariff and imports paying it. Partial equilibrium, the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2).replace('-', '−')}; the range uses the 2024 cross-section estimate, ${this.groupSimEl2.toFixed(2).replace('-', '−')}); prices abroad and preferences held fixed. An illustration, not a forecast.</p></div>`;
-    },
-
-    _groupSimOut(cut) {
-        const el = this.groupSimEl, c = cut / 100;
-        let dImp = 0, duty0 = 0, duty1 = 0, dImp2 = 0;
-        const gains = [];
-        for (const m of this.groupSim) {
-            const f = ((1 + m.t * (1 - c) / 100) / (1 + m.t / 100)) ** el;
-            const d = m.imp * (f - 1);
-            dImp += d; duty0 += m.duty; duty1 += m.duty * (1 - c) * f;
-            dImp2 += m.imp * (((1 + m.t * (1 - c) / 100) / (1 + m.t / 100)) ** this.groupSimEl2 - 1);
-            gains.push([m.iso, d]);
-        }
-        const top = gains.sort((a, b) => b[1] - a[1]).slice(0, 3).filter(([, d]) => d > 0);
-        const sign = (v) => (v >= 0 ? '+' : '−');
-        return `<div><span>Imports</span><strong>${sign(dImp)}${fmtUSD(Math.abs(dImp))}</strong><small>${top.length ? `most in ${top.map(([iso]) => Data.name(iso)).join(', ')}` : 'no change'}</small></div>
-            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(duty1 - duty0)}${fmtUSD(Math.abs(duty1 - duty0))} from ${fmtUSD(duty0)}</small></div>
-            ${c > 0 ? `<p class="acc-range">With the cross-section estimate: imports ${sign(dImp2)}${fmtUSD(Math.abs(dImp2))}.</p>` : ''}`;
     },
 
     // A breakdown table: [{ name, n?, flag?, iso | group | region (what a click opens), s: { imp, medianTariff, people } }]
@@ -551,9 +493,8 @@ export const Panel = {
         </div>`;
     },
 
-    // Trade access (experimental): four measures of how readily the economy buys the goods, each against the world and its
-    // region, and what a lower MFN tariff might do to its imports and duty revenue (partial equilibrium, the gravity model's
-    // tariff elasticity). Needs economics.json, fetched the first time.
+    // Trade access (experimental): three measures of how readily the economy buys the goods, each against the world and its
+    // region, and the duties it would save without its MFN tariff. Needs economics.json, fetched the first time.
     _access(iso, tot, mfn) {
         if (!STATE.econ) {
             Data.loadEconomics().then(() => { if (this.section === 'access' && this.iso === iso) this.renderDetail(); });
@@ -571,11 +512,10 @@ export const Panel = {
             <div class="acc-head"><span>${label}</span><strong>${x.mine == null ? '—' : fmt(x.mine)}</strong></div>
             ${x.mine == null ? '<p class="si-note">No data for this economy.</p>' : `<div class="acc-ref">${x.rank} of ${x.n} (highest first) · median economy ${fmt(x.median)}${x.region != null ? ` · ${c.region} median ${fmt(x.region)}` : ''}</div>`}
             <p class="acc-note">${note}</p>${extra}</div>`;
-        const int = Data.intensity(), sp = Data.specialisation(), hhi = Data.hhi(), pot = Data.potential();
+        const int = Data.intensity(), sp = Data.specialisation(), hhi = Data.hhi();
         const h = hhi[iso];
         const top3 = tot ? Object.entries(tot.suppliers).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
-        const g = STATE.econ.gravity, el = g.elasticity.panel ?? g.elasticity.used, el2 = g.elasticity.used;
-        let html = `<p class="acc-lead">How readily ${Data.name(iso)} buys the equipment, set against its size, its trade and a model.
+        let html = `<p class="acc-lead">How readily ${Data.name(iso)} buys the equipment, set against its size and its trade.
             <span class="lg-exp">Experimental</span></p>`;
         html += row('Imports per $1,000 of GDP', peers(int), v => `$${v.toFixed(2)}`,
             int[iso] ? `${fmtUSD(int[iso].imp)} of imports in ${STATE.year} against a GDP of ${fmtUSD(int[iso].gdp)} (${int[iso].gdpYear}, World Bank).` : 'GDP or imports missing.');
@@ -584,20 +524,7 @@ export const Panel = {
         html += row('Supplier concentration (HHI)', peers(Object.fromEntries(Object.entries(hhi).map(([k, x]) => [k, { v: x.hhi }]))), v => v.toFixed(2),
             h ? `${CONFIG.hhi.labels[Data.hhiBand(h.hhi)]}: like buying from ${h.eq < 10 ? h.eq.toFixed(1) : Math.round(h.eq)} equal suppliers. Largest: ${top3.map(([s, v]) => `${Data.name(s)} ${Math.round(v / tot.imp * 100)}%`).join(', ')}.` : 'Too little trade to measure.');
         html += this._hhiTrendBlock(iso);
-        html += row('Imports against a gravity model', peers(pot), v => `${v.toFixed(2)}×`,
-            pot[iso] ? `${fmtUSD(pot[iso].actual)} bought in 2024 from the model's ${g.exporters} supplying economies, against ${fmtUSD(pot[iso].predicted)} predicted from its GDP, its distance to them and its tariff (PPML, all 16 goods; below 1 = less than predicted).` : 'Not in the model (no GDP, tariff or imports).');
-        // the simulator: the MFN tariff on the goods, down to zero
-        const t0 = mfn?.value;
-        if (t0 > 0 && tot?.imp) {
-            const step = t0 > 5 ? 0.5 : 0.1;
-            html += `<div class="acc-sim" data-t0="${t0}" data-imp="${tot.imp}" data-duty="${tot.duty ?? 0}" data-hit="${this._mfnShare(iso, tot)}" data-el="${el}" data-el2="${el2}">
-                <h4>If the MFN tariff on these goods were lower</h4>
-                <label for="sim-tariff">MFN tariff: <strong id="sim-t">${fmtPct(t0)}</strong> <span class="acc-ref">(now ${fmtPct(t0)})</span></label>
-                <input id="sim-tariff" type="range" min="0" max="${t0}" step="${step}" value="${t0}" aria-describedby="sim-out">
-                <div id="sim-out" class="acc-out" aria-live="polite">${this._simOut(t0, t0, tot.imp, tot.duty ?? 0, this._mfnShare(iso, tot), el, el2)}</div>
-                <p class="acc-note">Partial equilibrium: imports from suppliers that pay the MFN rate respond with the tariff elasticity estimated within economies over 2012–2024 (${el.toFixed(2).replace('-', '−')}, standard error ${(g.elasticity.panel_se ?? g.elasticity.se).toFixed(2)}; the literature finds about −4 to −5); the range uses the 2024 cross-section estimate (${el2.toFixed(2).replace('-', '−')}). Prices abroad, preferences and other policies are held fixed. An illustration, not a forecast.</p>
-            </div>`;
-        }
+        if (mfn?.value > 0 && tot?.duty > 0) html += this._noTariffNote(tot.duty, `importers in ${Data.name(iso)}`);
         return html;
     },
 
@@ -627,25 +554,11 @@ export const Panel = {
             <p class="acc-note">Largest supplier: ${who}.</p></div>`;
     },
 
-    // Share of the economy's imports that pays its MFN rate (all but intra-EU trade for an EU member)
-    _mfnShare(iso, tot) {
-        if (!STATE.countries[iso]?.eu || !tot?.imp) return 1;
-        const intra = d3.sum(Object.entries(tot.suppliers).filter(([s]) => STATE.countries[s]?.eu), ([, v]) => v);
-        return 1 - intra / tot.imp;
-    },
-
-    // The simulator's result for tariff t1 (from t0): imports and duty revenue, before and after
-    _simOut(t0, t1, imp, duty, hit, el, el2 = el) {
-        const run = (e) => {
-            const f = ((1 + t1 / 100) / (1 + t0 / 100)) ** e;      // demand shifter of the trade paying the MFN rate
-            return { imp1: imp * (1 - hit) + imp * hit * f, duty1: t0 > 0 ? duty * (t1 / t0) * f : 0 };   // HS rates cut in proportion
-        };
-        const { imp1, duty1 } = run(el), low = run(el2);
-        const dImp = imp1 - imp, dDuty = duty1 - duty;
-        const sign = (v) => (v >= 0 ? '+' : '−');
-        const range = t1 < t0 && el2 !== el ? `<p class="acc-range">Range with the cross-section estimate: imports ${sign(low.imp1 - imp)}${fmtUSD(Math.abs(low.imp1 - imp))}, duty revenue ${fmtUSD(low.duty1)}.</p>` : '';
-        return `<div><span>Imports</span><strong>${fmtUSD(imp1)}</strong><small>${sign(dImp)}${fmtUSD(Math.abs(dImp))} (${sign(dImp)}${Math.abs(dImp / imp * 100).toFixed(1)}%)</small></div>
-            <div><span>Estimated duty revenue</span><strong>${fmtUSD(duty1)}</strong><small>${sign(dDuty)}${fmtUSD(Math.abs(dDuty))}</small></div>${range}`;
+    // What removing the MFN tariff on the goods would save: the estimated duties themselves, on this year's trade. No import
+    // response: a gravity model could not estimate one reliably from these data (withdrawn, see docs/EXPERIMENTAL_ECONOMICS.md)
+    _noTariffNote(duty, who) {
+        return `<div class="acc-row acc-save"><div class="acc-head"><span>Without the MFN tariff on these goods</span><strong>${fmtUSD(duty)}</strong></div>
+            <p class="acc-note">The estimated duties that ${who} would no longer pay on the imports of ${STATE.year}, and that budgets would forgo. How much more they would import is not estimated here.</p></div>`;
     },
 
     _importDuties(iso, tot) {

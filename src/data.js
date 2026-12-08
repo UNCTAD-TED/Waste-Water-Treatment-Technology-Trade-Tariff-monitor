@@ -543,13 +543,6 @@ export const Data = {
         for (const [iso, v, t] of rows) out[iso] = { v: v / t.v / world, share: v / t.v, tot: t.v, totYear: t.year };
         return out;
     },
-    // Actual imports against the gravity model's prediction (2024, all goods; the model does not follow the year or the goods)
-    potential() {
-        const fit = STATE.econ?.gravity?.importers_fit || {};
-        const out = {};
-        for (const [iso, [a, p]] of Object.entries(fit)) if (p > 0) out[iso] = { v: a / p, actual: a, predicted: p };
-        return out;
-    },
     // Market access: the estimated MFN duties an exporter's sales of the goods face in its markets, per $100 exported (its
     // markets with tariff data; intra-EU trade duty-free), and its largest market. Exporters selling under CONFIG.hhi.minImports
     // are left out. Must match scripts/process_wwt.py (faced_2024).
@@ -574,7 +567,6 @@ export const Data = {
         if (m === 'faced') return this.faced();
         if (m === 'intensity') return this.intensity();
         if (m === 'special') return this.specialisation();
-        if (m === 'potential') return this.potential();
         return Object.fromEntries(Object.entries(this.hhi()).map(([iso, h]) => [iso, { ...h, v: h.hhi }]));
     },
     flowMapColor(v) {

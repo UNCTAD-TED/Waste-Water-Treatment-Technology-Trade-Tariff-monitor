@@ -190,8 +190,6 @@ const App = {
         document.querySelector('.raceof-btn[data-raceof="all"]').textContent = STATE.region === 'Global' ? 'Worldwide' : 'All in region';
         on('.bubble-btn', 'bubble', STATE.bubble);
         on('.color-btn', 'color', STATE.colorBy);
-        on('.cchart-btn', 'cchart', STATE.compareChart);
-        document.body.classList.toggle('cchart-gravity', STATE.compareChart === 'gravity');
         const b = document.body.classList;
         for (const t of ['map', ...Object.keys(VIEWS)]) b.toggle(`tab-${t}`, STATE.tab === t);
         for (const l of LENSES) b.toggle(`lens-${l}`, STATE.lens === l);
@@ -238,7 +236,6 @@ const App = {
         bind('.raceof-btn', (b) => { STATE.raceOf = b.dataset.raceof; this.update({ walls: false, flows: false }); });
         bind('.bubble-btn', (b) => { STATE.bubble = b.dataset.bubble; this.update({ walls: false, flows: false }); });
         bind('.color-btn', (b) => { STATE.colorBy = b.dataset.color; this.update({ walls: false, flows: false }); });
-        bind('.cchart-btn', (b) => { STATE.compareChart = b.dataset.cchart; this.update({ walls: false, flows: false }); });
 
         // Map tools
         $('view-zoom-in').addEventListener('click', () => Map3D.zoomBy(1.35));
@@ -583,7 +580,7 @@ const App = {
         $('legend-content').innerHTML = html;
     },
 
-    // The land's key in Trade flows: a menu of measures (supplier concentration; experimental: size, share, gravity), the bands
+    // The land's key in Trade flows: a menu of measures (supplier concentration, duties faced; experimental: size, share), the bands
     _flowMapKey(label) {
         const goods = label.startsWith('All ') ? label[0].toLowerCase() + label.slice(1) : label;
         const m = STATE.flowMap, H = CONFIG.hhi, F = CONFIG.flowMaps;
@@ -595,14 +592,13 @@ const App = {
             faced: `Estimated MFN duties on its exports of ${goods} in its markets, per $100 exported, ${STATE.year}; an upper bound (regional agreements not counted)`,
             intensity: `Imports of ${goods} per $1,000 of GDP, ${STATE.year}`,
             special: `Their share of all merchandise imports ÷ the world's share, ${STATE.year}`,
-            potential: 'Imports of the 16 goods in 2024 ÷ a gravity model\'s prediction',
         }[m];
         const ref = m === 'special' && STATE.flowMapValues?._world ? ` World share ${(STATE.flowMapValues._world * 100).toFixed(2)}%.`
             : m === 'intensity' ? '' : '';
         const key = fm.colors.map((c, i) => `<span class="lg-hhi"${m === 'hhi' ? ` title="HHI ${i ? H.bands[i - 1].toFixed(2) : '0'}${i < H.bands.length ? `–${H.bands[i].toFixed(2)}` : '+'}: like buying from ${H.equal[i]} equal suppliers"` : ''}>
             <span class="lg-swatch" style="background:${c}"></span>${fm.labels[i]}</span>`).join('');
         const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'faced' ? `Exports under $${H.minImports / 1e6}M or none`
-            : m === 'potential' ? 'Not in the model' : 'No data';
+            : 'No data';
         return `<div class="legend-section lg-hhi-section">
             <div class="lg-h">Map: ${menu}${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</div>
             <div class="lg-hint">${what}.${ref}</div>

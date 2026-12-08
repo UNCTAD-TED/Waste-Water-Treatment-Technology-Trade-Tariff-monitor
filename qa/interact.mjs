@@ -97,7 +97,7 @@ ok(factsText.includes(`supply ${Math.round(ff.south_share * 100)}% of the highes
     `Trade flows, what the data say: ${Math.round(ff.south_share * 100)}% from developing economies, China ${Math.round(ff.top_share * 100)}%, ${ff.over_half_one_supplier} of ${ff.with_hhi} over half from one supplier = the pipeline's`);
 // Experimental measures (economics.json, scripts/process_economics.py): the browser's figures = the pipeline's (2024, all goods)
 const econ = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8'));
-for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialisation_2024'], ['potential', 'gravity']]) {
+for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialisation_2024']]) {
     await page.selectOption('#flow-map', fm); await page.waitForTimeout(900);
     const got = await S(() => {
         const v = window.__STATE.flowMapValues, e = Object.entries(v).filter(([k]) => k[0] !== '_').map(([k, x]) => [k, x.v]);
@@ -105,15 +105,13 @@ for (const [fm, key] of [['intensity', 'intensity_2024'], ['special', 'specialis
         return { n: e.length, median: (s[s.length >> 1] + s[(s.length - 1) >> 1]) / 2, sample: Object.fromEntries(e), world: v._world, ground: window.Map3D.groundMode };
     });
     const want = econ[key];
-    const med = key === 'gravity' ? want.ratio_median : want.median;
-    ok(got.ground === 'hhi' && page.url().includes(`fm=${fm}`) && Math.abs(got.median - med) < 1e-3 && (key === 'gravity' ? got.n === want.importers : got.n === want.economies)
+    ok(got.ground === 'hhi' && page.url().includes(`fm=${fm}`) && Math.abs(got.median - want.median) < 1e-3 && got.n === want.economies
         && Object.entries(want.sample).every(([iso, x]) => Math.abs(got.sample[iso] - x) < 1e-3) && (key !== 'specialisation_2024' || Math.abs(got.world - want.world_share) < 1e-6),
         `Trade flows map, experimental "${fm}": ${got.n} economies, median ${got.median.toFixed(3)} = the pipeline's`);
 }
 const method = await S(() => window.__METHODOLOGY || document.getElementById('methodology-body').textContent);
-ok(Object.entries(econ.gravity.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.se[k]})`)) && method.includes(`pseudo-R² ${econ.gravity.pseudo_r2}`),
-    'methodology: the gravity model estimates = scripts/validation_economics.json');
-ok(Object.entries(econ.gravity.panel.coef).every(([k, v]) => method.includes(`${v} (${econ.gravity.panel.se[k]})`)), 'methodology: the panel estimates = scripts/validation_economics.json');
+ok(!/gravity|elasticity|PPML/i.test(method) && !('gravity' in econ) && await page.locator('#flow-map option').count() === 4,
+    'no gravity model: withdrawn on 8 December 2026 (its tariff effect could not be told from the EU single market), not in the menu or the methodology');
 // market access: the duties an exporter's sales face, per $100 = the pipeline's (2024, all goods)
 await page.selectOption('#flow-map', 'faced'); await page.waitForTimeout(900);
 const fc = await S(() => { const v = window.__STATE.flowMapValues, e = Object.values(v).map(x => x.v).sort((a, b) => a - b);
@@ -225,19 +223,14 @@ ok(page.url().includes('fd=exp') && await animatedRoutes.count() > 0
     'Switching to exports animates routes out of Kenya and records direction in the link');
 await lens('flows');
 ok(await page.isVisible('#dir-group') && await arcsIn() > 0, 'Trade flows retains the country routes');
-// Trade access (experimental) in Kenya's profile: four measures and the tariff simulator (at 0%: imports grow by the model's elasticity)
+// Trade access (experimental) in Kenya's profile: three measures, then what no MFN tariff would save (= its estimated duties)
 await page.click('#profile-shortcut-access'); await page.waitForTimeout(1500);
 // the concentration trend needs every year's flows: only on request (a button, checked below), so the map views load one year
 ok(await page.locator('[data-load-years]').count() === 1, 'Trade access: the 2010-2024 concentration trend waits for a click');
-const sim = await S(() => {
-    const box = document.querySelector('.acc-sim'), d = box?.dataset;
-    if (!d) return null;
-    const s = document.getElementById('sim-tariff'); s.value = 0; s.dispatchEvent(new Event('input', { bubbles: true }));
-    const f = (1 / (1 + d.t0 / 100)) ** d.el, imp1 = d.imp * (1 - d.hit) + d.imp * d.hit * f;
-    return { rows: document.querySelectorAll('.acc-row').length, out: document.getElementById('sim-out').textContent, imp1, el: +d.el };
-});
-ok(sim && sim.rows === 4 && sim.out.includes(fmtM(sim.imp1)) && /\$0\b/.test(sim.out) && Math.abs(sim.el - econ.gravity.elasticity.panel) < 1e-9,
-    `Trade access (experimental): 4 measures; at a 0% tariff imports ${fmtM(sim?.imp1 ?? 0)}, no duty revenue (elasticity ${sim?.el})`);
+const acc = await S(() => ({ rows: document.querySelectorAll('.acc-row').length, save: document.querySelector('.acc-save strong')?.textContent,
+    duty: window.__Data.countryTotals('KEN').duty, sim: !!document.querySelector('#panel-body input[type="range"]') }));
+ok(acc.rows === 4 && acc.save === fmtM(acc.duty) && !acc.sim,
+    `Trade access (experimental): 3 measures; without the MFN tariff Kenya's importers save ${acc.save} = its estimated duties; no simulator`);
 await page.click('#profile-shortcut-access'); await page.waitForTimeout(300);
 await page.click('#dir-group [data-dir="imp"]');
 await page.click('#panel-close-btn'); await page.waitForTimeout(500);
@@ -400,18 +393,7 @@ await tab('compare');
         'Compare: every bubble has a region (Sao Tome and Principe in Africa, Tonga in Oceania), none grey');
     await page.click('#color-group [data-color="tariff"]'); await page.waitForTimeout(300);
     ok(!page.url().includes('cb=') && /MFN tariff/.test(await page.textContent('#cmp-colors')) && /median tariff 4\.0%/.test(await page.textContent('#cmp-svg')), 'Compare: back to the tariff colours');
-    // the second chart (experimental): imports against the gravity model, its headline = the pipeline's
-    await page.click('#cchart-group [data-cchart="gravity"]'); await page.waitForTimeout(1500);
-    const cg = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), '..', 'scripts', 'validation_economics.json'), 'utf8')).compare_gravity;
-    const gh = await page.textContent('#cmp-head');
-    ok(page.url().includes('cc=gravity') && gh.startsWith(`${cg.under} of the ${cg.high_need} highest-need economies`) && gh.includes(fmtB(cg.under_actual)) && gh.includes(fmtB(cg.under_predicted))
-        && gh.includes(fmtB(cg.gain_without_mfn)) && gh.includes(fmtB(cg.gain_without_mfn_panel)) && await page.locator('#cmp-svg circle.cmp-b[data-iso="EU"]').count() === 1 && !(await page.isVisible('#bubble-group')),
-        `Compare, imports × model: ${cg.under} of ${cg.high_need} highest-need economies below the prediction, ${fmtB(cg.gain_without_mfn)} more without MFN tariffs = the pipeline's`);
-    // the headline does not follow the goods chosen (the model is all goods): the same with filtration only
-    await page.selectOption('#product-select', 'filtration'); await page.waitForTimeout(1200);
-    ok((await page.textContent('#cmp-head')).includes(fmtB(cg.gain_without_mfn)), 'Compare, imports × model: the headline keeps the model goods (all 16) when other goods are chosen');
-    await page.selectOption('#product-select', 'all'); await page.waitForTimeout(800);
-    await page.click('#cchart-group [data-cchart="need"]'); await page.waitForTimeout(800);
+    ok(!(await page.$('#cchart-group')), 'Compare: one chart (need against tariff); no gravity model');
     await page.click('#panel-close-btn'); await page.waitForTimeout(300);
 }
 
@@ -441,15 +423,10 @@ ok(page.url().includes('g=ldc') && await page.textContent('#panel-country-name')
     `LDC group: ${ldc.n} members stand out on the map, imports ${await page.textContent('#panel-group-imp')} = the flows into them (g=ldc)`);
 ok(await page.locator('.bd-table').first().locator('tbody tr').count() >= 3 && await page.locator('.bd-table').nth(1).locator('tr[data-iso]').count() === 10,
     'LDC group: broken down by region and by member (10 largest importers first)');
-// the group's tariff simulator (experimental): all members' MFN tariffs cut by 100% leave no duty revenue and add imports
-await page.waitForSelector('#sim-cut', { timeout: 10000 }).catch(() => {});
-const gsim = await S(() => {
-    const s = document.getElementById('sim-cut');
-    if (!s) return null;
-    s.value = 100; s.dispatchEvent(new Event('input', { bubbles: true }));
-    return document.getElementById('sim-gout').textContent;
-});
-ok(gsim && /Imports\s*\+\$/.test(gsim) && /revenue\s*\$0(?![.\d])/.test(gsim), `LDC group: the tariff simulator at a 100% cut (${(gsim || '').replace(/\s+/g, ' ').trim().slice(0, 70)})`);
+// the group's profile: what no MFN tariff would save = the members' estimated duties; no simulator
+const gsave = await S(() => ({ save: document.querySelector('.acc-save strong')?.textContent, duty: window.__Data.groupStats(window.__Groups.members('ldc')).duty,
+    sim: !!document.querySelector('#panel-body input[type="range"]') }));
+ok(gsave.save === (gsave.duty >= 1e9 ? fmtB(gsave.duty) : fmtM(gsave.duty)) && !gsave.sim, `LDC group: without MFN tariffs the members' importers save ${gsave.save} = their estimated duties`);
 await lens('flows');
 ok(await S(() => { const m = window.__Groups.members('ldc'); return window.__STATE.filteredFlows.length > 0 && window.__STATE.filteredFlows.every(f => m.has(f.importer)); }),
     'LDC group: Trade flows draws only routes into the members');
