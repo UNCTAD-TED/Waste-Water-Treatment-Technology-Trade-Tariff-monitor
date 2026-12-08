@@ -53,7 +53,21 @@
 }
 // each option row only where it applies
 #race-opts, #compare-opts { display: none; }
-body:not(.lens-flows) #into-group, body.has-focus #into-group { display: none; }
+body:not(.lens-flows) #into-group, body.has-focus #into-group, body:not(.lens-flows) #flow-map-fld { display: none; }
+// the lens's options in one row: which importers or direction, and what the land's colour shows
+.dock-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; }
+.stage-top .flow-measure {
+  .fm-cap { margin: 0 4px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: @ungrey-text; cursor: pointer; }
+  select {
+    appearance: none; -webkit-appearance: none; field-sizing: content; max-width: 260px; min-height: 24px; padding: 3px 26px 3px 10px;
+    border: 0; border-radius: @ctl-radius-in; box-shadow: inset 0 0 0 1px #c3d5e3; cursor: pointer; text-overflow: ellipsis;
+    background: @unblue-bg url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23233847' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 8px center / 10px 10px;
+    font: 600 12px/1.2 @font-family; color: @unblue-dark;
+    transition: box-shadow 0.15s;
+    &:hover { box-shadow: inset 0 0 0 1px @unblue; }
+    &:focus-visible { outline: 2px solid @unblue; outline-offset: 1px; }
+  }
+}
 body:not(.has-focus):not(.has-group) #dir-group, body.has-group:not(.lens-flows) #dir-group { display: none; }
 body.has-group #into-group, body.has-group #race-of { display: none; }
 body.tab-race #race-opts { display: flex; }
@@ -80,7 +94,9 @@ body.tab-map .stage-top .flow-switch {
       .tb-sel { max-inline-size: 100%; }
     }
     .stage-r { grid-area: 1 / 3; justify-self: end; gap: 6px; padding: 0; background: none; }
-    .map-layer-dock { grid-area: 1 / 2; justify-self: center; }
+    .map-layer-dock { grid-area: 1 / 2; justify-self: center; position: relative; }
+    // the options hang under the lens without widening the bar: the equipment and the views keep their room
+    .dock-row { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 420px); }
     #race-opts, #compare-opts { grid-area: 1 / 2; justify-self: center; min-height: 36px; }
   }
   body:is(.tab-race, .tab-compare) #chart-profile-toggle { display: inline-flex; }
@@ -214,7 +230,9 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
   }
   // on the phone's white band the views need no sheet of their own; the lens and its options keep theirs
   .stage-top #tab-group { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 4px 6px; }
-  .stage-top .map-layer-dock .flow-switch { width: auto; margin: 0 auto; padding: 2px;
+  .stage-top .dock-row { padding: 0 6px; }
+  .stage-top .flow-measure select { max-width: 200px; font-size: 13px; }
+  .stage-top .map-layer-dock .flow-switch { width: auto; margin: 0; padding: 2px;
     .btn-toggle { padding-block: 5px; background-image: none; } }
   .view { padding: 90px 12px 12px; }
   body.tab-race .view, body.tab-compare .view { padding-top: 90px; }

@@ -13,7 +13,13 @@
   }
 
   .map-bl { left: 8px; bottom: 8px; }
-  .legend { max-width: calc(100vw - 64px); font-size: 12px; &.min .lg-t { font-size: 13px; } .lg-x { width: 30px; height: 28px; } .lg-hhi-section { width: auto; } }
+  .legend { max-width: calc(100vw - 64px); font-size: 12px; &.min .lg-t { font-size: 13px; } .lg-x { width: 30px; height: 28px; } .lg-hhi-section { width: auto; }
+    // open, it stays under the lens's options: it scrolls inside, and an (i)'s words open in its flow
+    &:not(.min) { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+    .lg-note { position: static; margin-top: 4px; padding: 6px 8px; box-shadow: none; background: @unblue-bg; flex-basis: 100%; }
+    .lg-i:hover + .lg-note { display: none; }
+    .lg-i[aria-expanded="true"] + .lg-note { display: block; }
+    .lg-flow { flex-basis: 40%; font-size: 11.5px; } }
   .zoomctl { right: 8px; bottom: 8px; button { width: 34px; height: 34px; } #view-zoom-in, #view-zoom-out { display: none; } }
   #view-hint { display: none; }
   #wall-scale { display: none !important; }

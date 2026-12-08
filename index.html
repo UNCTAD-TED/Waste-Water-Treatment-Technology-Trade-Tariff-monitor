@@ -153,6 +153,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C9 8 6 11 6 15a6 6 0 1 0 12 0c0-4-3-7-6-12Z"/></svg>Safe Water
                     </button>
                   </div>
+                  <div class="dock-row">
                   <div class="tb-seg flow-switch" id="into-group" role="group" aria-label="Importers shown">
                       <button class="into-btn btn-toggle" data-into="high" title="Routes into economies with the largest shares of people without safely managed drinking water">Highest-need importers</button>
                       <button class="into-btn btn-toggle" data-into="all" title="Routes into every economy in scope">All importers</button>
@@ -160,6 +161,12 @@
                   <div class="tb-seg flow-switch" id="dir-group" role="group" aria-label="Trade direction">
                       <button class="dir-btn btn-toggle" data-dir="imp" title="Where the selected economy's imports come from">Imports</button>
                       <button class="dir-btn btn-toggle" data-dir="exp" title="Where the selected economy's exports go">Exports</button>
+                  </div>
+                  <!-- Trade flows: what the land's colour shows (a field like the equipment picker, at the options' scale) -->
+                  <div class="flow-switch flow-measure" id="flow-map-fld">
+                      <label class="fm-cap" for="flow-map">Colour</label>
+                      <select id="flow-map" title="What the colour of the land shows"></select>
+                  </div>
                   </div>
                 </div>
                 <div class="stage-r">

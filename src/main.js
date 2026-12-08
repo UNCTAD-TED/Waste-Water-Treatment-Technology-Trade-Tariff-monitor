@@ -243,14 +243,23 @@ const App = {
         $('view-reset').addEventListener('click', () => this._flyToRegion(STATE.region, true));
         $('view-png').addEventListener('click', () => downloadMapPNG());
 
-        // Legend: collapses to its title (remembered per viewer); phones start folded
-        $('legend-content').addEventListener('change', (e) => {
-            if (e.target.id !== 'flow-map') return;
+        // Trade flows: the land's measure, chosen beside the routes' options (experimental ones say so in the menu)
+        $('flow-map').innerHTML = Object.entries(CONFIG.flowMaps).map(([k, f]) =>
+            `<option value="${k}">${f.label}${f.exp ? ' (experimental)' : ''}</option>`).join('');
+        $('flow-map').addEventListener('change', (e) => {
             STATE.flowMap = e.target.value;
             this.update({ walls: false });
         });
-        // the routes' key doubles as a filter: one direction of trade on or off (at least one stays on)
+        // Legend: collapses to its title (remembered per viewer); phones start folded.
+        // An (i) opens the words behind a key; the routes' chips double as a filter: one direction of trade on or off (one stays on)
         $('legend-content').addEventListener('click', (e) => {
+            const i = e.target.closest('.lg-i');
+            if (i) {
+                const open = i.getAttribute('aria-expanded') !== 'true';
+                $('legend-content').querySelectorAll('.lg-i').forEach(x => x.setAttribute('aria-expanded', 'false'));
+                i.setAttribute('aria-expanded', String(open));
+                return;
+            }
             const b = e.target.closest('.lg-flow');
             if (!b || b.disabled) return;
             const f = STATE.flowFilters, cat = b.dataset.cat;
@@ -544,8 +553,8 @@ const App = {
             return `<span class="lg-swatch" style="background:${Map3D.needColor(mid)}" title="${v}–${CONFIG.need.domain[i + 1]}%"></span>`;
         }).join('');
         const noData = `<span class="lg-grp"><span class="lg-swatch lg-nodata" title="No data"></span>${lbl('no data')}</span>`;
-        const need = (head = 'Population without safely managed drinking water') => `<div class="legend-section" title="Share of the population without safely managed drinking water (WHO/UNICEF JMP 2024, SDG 6.1.1). Darker brick means a larger share lacks access.">
-                <div class="lg-h">${head}</div>
+        const need = (head = 'Population without safely managed drinking water') => `<div class="legend-section">
+                <div class="lg-h">${head}${this._lgInfo('Share of the population without safely managed drinking water (WHO/UNICEF JMP 2024, SDG 6.1.1). Darker brick means a larger share lacks access.')}</div>
                 <div class="lg-row">${lbl('0%')}<span class="lg-ramp">${needStops}</span>${lbl('100%')}${noData}</div>
             </div>`;
         const wallGrad = `linear-gradient(90deg, ${t.colors.map((c, i) => `${c} ${ts.domain[i] / t.cap * 100}%`).join(', ')})`;
@@ -557,8 +566,8 @@ const App = {
         if (L === 'tariffs') {
             const latest = STATE.mapTariffUsesSnapshot;
             const basis = latest ? 'using the latest available rate for each economy' : `averaged over comparable rates reported in ${STATE.year}`;
-            html = `<div class="legend-section" title="MFN tariff for ${goods}, ${basis}. The colour caps at ${t.cap}%. Dots mark small economies.">
-                <div class="lg-h">${latest ? 'Latest MFN tariff' : `MFN tariff, ${STATE.year}`}</div>
+            html = `<div class="legend-section">
+                <div class="lg-h">${latest ? 'Latest MFN tariff' : `MFN tariff, ${STATE.year}`}${this._lgInfo(`MFN tariff for ${goods.replace(/^All /, 'all ')}, ${basis}. ${tariffScaleNote} The colour caps at ${t.cap}%. Dots mark small economies.`)}</div>
                 <div class="lg-row lg-tariff-row">${tariffRow}${noData}</div></div>`;
         } else if (L === 'flows') {
             const n = STATE.filteredFlows.length;
@@ -572,22 +581,26 @@ const App = {
             html = `${this._flowMapKey(goods)}
                 <div class="legend-section">
                 <div class="lg-cap">Routes</div>
-                <div class="lg-h">${title}</div>
+                <div class="lg-h">${title}${this._lgInfo('Width shows trade value (square root); dashes run from exporter to importer. Developed and developing economies as classified by UNCTAD. Click a direction to hide or show its routes.')}</div>
                 ${this._flowKey()}
                 <div class="lg-row lg-stat">${lbl(`${fmtUSD(shown)} shown of ${fmtUSD(STATE.scopeValue || 0)} traded in scope`)}</div></div>`;
         } else {
             html = need();
         }
         $('legend-content').innerHTML = html;
+        $('flow-map').value = STATE.flowMap;
     },
 
-    // The land's key in Trade flows: a menu of measures (supplier concentration, duties faced; experimental: size, share), the bands
+    // An (i) beside a key's title: its words float above the legend on hover, focus or click
+    _lgInfo(text) {
+        return `<button type="button" class="lg-i" aria-expanded="false" aria-label="About this key"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.1"/></svg></button><span class="lg-note" role="note">${text}</span>`;
+    },
+
+    // The land's key in Trade flows: the measure chosen above the map (supplier concentration, duties faced; experimental: size, share), its bands
     _flowMapKey(label) {
         const goods = label.startsWith('All ') ? label[0].toLowerCase() + label.slice(1) : label;
         const m = STATE.flowMap, H = CONFIG.hhi, F = CONFIG.flowMaps;
         const fm = m === 'hhi' ? { ...H, ...F.hhi } : F[m];
-        const menu = `<select id="flow-map" class="lg-select" aria-label="What the map shows">${Object.entries(F).map(([k, f]) =>
-            `<option value="${k}"${k === m ? ' selected' : ''}>${f.label}</option>`).join('')}</select>`;
         const what = {
             hhi: `Herfindahl–Hirschman index of each economy's suppliers of ${goods}, ${STATE.year}`,
             faced: `Estimated MFN duties on its exports of ${goods} in its markets, per $100 exported, ${STATE.year}; an upper bound (regional agreements not counted)`,
@@ -600,13 +613,12 @@ const App = {
         const none = m === 'hhi' ? `Imports under $${H.minImports / 1e6}M or none` : m === 'faced' ? `Exports under $${H.minImports / 1e6}M or none`
             : 'No data';
         return `<div class="legend-section lg-hhi-section">
-            <label class="lg-cap" for="flow-map">Map colour${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</label>
-            ${menu}
-            <div class="lg-hint">${what}.${ref}</div>
+            <div class="lg-cap">Map colour${fm.exp ? '<span class="lg-exp" title="An experimental measure for discussion: see Source & Methodology">Experimental</span>' : ''}</div>
+            <div class="lg-h">${F[m].label}, ${STATE.year}${this._lgInfo(`${what}.${ref}`)}</div>
             <div class="lg-hhi-row">${key}<span class="lg-hhi"><span class="lg-swatch lg-nodata"></span>${none}</span></div></div>`;
     },
 
-    // The routes' key: one switch per direction of trade (colour, routes drawn, their value) and the line widths
+    // The routes' key: one chip per direction of trade (its colour; on or off; routes and value in its title) and the line widths
     _flowKey() {
         const flows = STATE.filteredFlows, all = STATE.scopeFlows || [];
         const rows = Object.entries(CONFIG.flowLabels).map(([cat, label]) => {
@@ -614,9 +626,9 @@ const App = {
             const mine = flows.filter(d => d.flowCategory === cat);
             const any = all.some(d => d.flowCategory === cat);
             if (!any) return '';                    // a direction with no route in scope: no row
-            const stat = !on ? 'off' : mine.length ? `${mine.length} ${mine.length === 1 ? 'route' : 'routes'}, ${fmtUSD(d3.sum(mine, d => d.value))}` : '—';
-            return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}" title="${on ? 'Hide' : 'Show'} routes ${label.toLowerCase()}">
-                <i style="background:${CONFIG.flowColors[cat]}"></i><span>${label}</span><b>${stat}</b></button>`;
+            const stat = !on ? 'hidden' : mine.length ? `${mine.length} ${mine.length === 1 ? 'route' : 'routes'}, ${fmtUSD(d3.sum(mine, d => d.value))}` : 'no route among the largest';
+            return `<button type="button" class="lg-flow" data-cat="${cat}" aria-pressed="${on}" style="--c:${CONFIG.flowColors[cat]}" title="${label}: ${stat}. Click to ${on ? 'hide' : 'show'} these routes.">
+                <i></i><span>${label}</span></button>`;
         }).join('');
         const w = Map3D.arcWidth, top = d3.max(flows, d => d.value);
         let widths = '';
@@ -626,8 +638,7 @@ const App = {
             const vals = [...new Set([nice(top), nice(top / 5), nice(top / 25)])].filter(v => v > 0);
             widths = `<div class="lg-widths" aria-label="Line width shows trade value">${vals.map(v => `<span><svg width="30" height="12" aria-hidden="true"><path d="M2 6H28" stroke="#8a9aa8" stroke-width="${Math.min(11, w(v)).toFixed(1)}" stroke-linecap="round"/></svg>${short(v)}</span>`).join('')}</div>`;
         }
-        return `<div class="lg-flows">${rows}</div>${widths}
-            <div class="lg-hint" title="Developed and developing economies as classified by UNCTAD. Width: square root of trade value.">Width = trade value · dashes run exporter → importer</div>`;
+        return `<div class="lg-flows" role="group" aria-label="Directions of trade shown">${rows}</div>${widths}`;
     },
 
     // ── Tooltip ────────────────────────────────────────────────────────
