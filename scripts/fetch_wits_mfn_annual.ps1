@@ -1,16 +1,23 @@
-param([int]$StartYear = 2010, [int]$EndYear = 2024)
+param([int]$StartYear = 2010, [int]$EndYear = 2024, [int[]]$Reporters = @())
+# Refreshes public/data/tariffs-annual.json (the Tariffs map's years before each economy's latest schedule) from the WITS API
+# (PowerShell 7). With -Reporters (WITS reporter codes, e.g. -Reporters 891) only those reporters are queried and merged into the
+# existing file, so a missing economy can be added without refetching (and changing) the others.
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$out = Join-Path $root 'public/data/tariffs-annual.json'
 $products = (Get-Content (Join-Path $root 'public/data/products.json') -Raw | ConvertFrom-Json).hs
 $countries = Get-Content (Join-Path $root 'public/data/countries.json') -Raw | ConvertFrom-Json -AsHashtable
 $isoByReporter = @{}
 foreach ($iso in $countries.Keys) {
     if ($countries[$iso].m49) { $isoByReporter[[int]$countries[$iso].m49] = $iso }
 }
-$aliases = @{ 251 = 250; 579 = 578; 699 = 356; 757 = 756; 842 = 840; 490 = 158 }
-$base = 'https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/ALL/partner/000'
-$dataset = [ordered]@{}
+# WITS reporter codes that differ from UN M49. 891 (the former Serbia and Montenegro) is where WITS keeps Serbia's schedules;
+# Montenegro reports under its own code (499). Must match WITS_REPORTER_FIX in scripts/process_wwt.py.
+$aliases = @{ 251 = 250; 579 = 578; 699 = 356; 757 = 756; 842 = 840; 490 = 158; 891 = 688 }
+$who = if ($Reporters.Count) { $Reporters -join ';' } else { 'ALL' }
+$base = "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/$who/partner/000"
+$dataset = if ($Reporters.Count) { Get-Content $out -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
 
 foreach ($year in $StartYear..$EndYear) {
     $byReporter = [ordered]@{}
@@ -35,8 +42,13 @@ foreach ($year in $StartYear..$EndYear) {
             $byReporter[$iso][$index] = @([double]$obs.OBS_VALUE, [string]$obs.NOMENCODE)
         }
     }
-    $dataset["$year"] = $byReporter
+    if ($Reporters.Count) {
+        if (!$dataset.Contains("$year")) { $dataset["$year"] = [ordered]@{} }
+        foreach ($iso in $byReporter.Keys) { $dataset["$year"][$iso] = $byReporter[$iso] }
+    } else {
+        $dataset["$year"] = $byReporter
+    }
     Write-Output "$year : $($byReporter.Count) reporters with MFN rates"
 }
 
-$dataset | ConvertTo-Json -Depth 8 -Compress | Set-Content -Encoding utf8 (Join-Path $root 'public/data/tariffs-annual.json')
+$dataset | ConvertTo-Json -Depth 8 -Compress | Set-Content -Encoding utf8 $out

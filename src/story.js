@@ -5,7 +5,7 @@
 // The story points at groups (need quarters, the least developed countries), never at a single economy.
 // Comparisons across economies count the European Union once (one common tariff; Data.units). People = UN population × JMP.
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffColor } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffColor, ppSpan, fmtDuty } from './config.js';
 import { Data, SETS } from './data.js';
 import { Map3D } from './map3d.js';
 import { prefersReducedMotion } from './motion.js';
@@ -29,7 +29,7 @@ const num = (v, f, txt) => `<span class="st-n" data-n="${v}" data-f="${f}">${txt
 const FMT = {
     x: (v) => `${v.toFixed(1)}×`,
     usd2: (v) => `$${v.toFixed(2)}`,
-    mn: (v) => `$${Math.round(v / 1e6)} million`,
+    duty: (v) => fmtDuty(v, true),          // estimated duties: two significant figures, $870 million
     bn0: (v) => `$${Math.round(v / 1e9)} billion`,
     pct0: (v) => `${Math.round(v)}%`,
     pct1: (v) => `${v.toFixed(1)}%`,
@@ -196,16 +196,18 @@ export const Story = {
         const pq = Data.needTariffQuartiles('parts'), mq = Data.needTariffQuartiles('machines');
         const pm = pq && mq && { parts: [pq.lowMedian, pq.highMedian], machines: [mq.lowMedian, mq.highMedian] };
 
-        // Imports per person (needs every economy's imports: trend.json): the median economy of each group, and how the
-        // highest-need economies' imports grew since the first year, with what the two largest importers account for
+        // Imports per person (needs every economy's imports: trend.json): the median economy of each group (2022-2024 average), and
+        // how the highest-need economies' imports grew, 2022-2024 against 2010-2012 (yearly averages), with what the two largest
+        // importers account for
         let pp = null, growth = null;
         if (STATE.trend) {
-            const all = Object.keys(STATE.trend), y0 = CONFIG.years[0], y1 = CONFIG.defaultYear;
+            const all = Object.keys(STATE.trend), y0 = CONFIG.years.slice(0, CONFIG.ppYears.length), y1 = CONFIG.ppYears;
             pp = { low: Data.perPersonMedian(lowSet), world: Data.perPersonMedian(all), high: Data.perPersonMedian(high), ldc: Data.perPersonMedian(ldcIsos) };
-            const sum = (isos, y) => d3.sum(isos, iso => Data.importsOf(iso, y));
-            const big = high.slice().sort((a, c) => Data.importsOf(c, y1) - Data.importsOf(a, y1));
+            const sum = (isos, y) => d3.sum(isos, iso => Data.importsAvg(iso, null, y));
+            const big = high.slice().sort((a, c) => Data.importsAvg(c, null, y1) - Data.importsAvg(a, null, y1));
             growth = {
-                y0, world: sum(all, y1) / sum(all, y0), high: sum(high, y1) / sum(high, y0),
+                y0: ppSpan(y0), y1: ppSpan(y1),
+                world: sum(all, y1) / sum(all, y0), high: sum(high, y1) / sum(high, y0),
                 top2: sum(big.slice(0, 2), y1) / sum(high, y1) * 100, rest: sum(big.slice(2), y1) / sum(big.slice(2), y0), nRest: big.length - 2,
             };
         }
@@ -251,7 +253,7 @@ export const Story = {
                 <div class="st-nums">
                     <button type="button" class="st-num" data-st-go="walls"><b class="c-need">${inTen}</b><span>of the people without safely managed drinking water live where these tariffs are above the world median</span>${backedBy('walls')}</button>
                     <button type="button" class="st-num" data-st-go="walls"><b class="c-hi">${num(f.hi, 'pct1', pct(f.hi))}</b><span>median tariff where safe water is scarcest, against ${pct(f.lo)} where it is most available</span>${backedBy('walls')}</button>
-                    <button type="button" class="st-num" data-st-go="pays"><b class="c-duty">${num(f.dutyHi, 'mn', money(f.dutyHi))}</b><span>a year in duties for the ${f.nHigh} highest-need economies (estimate at ${MFN} rates)</span>${backedBy('pays')}</button>
+                    <button type="button" class="st-num" data-st-go="pays"><b class="c-duty">${num(f.dutyHi, 'duty', fmtDuty(f.dutyHi, true))}</b><span>a year at most in duties at ${MFN} rates for the ${f.nHigh} highest-need economies</span>${backedBy('pays')}</button>
                 </div>
                 <div class="st-cta">
                     <button class="st-down" type="button" data-st-next>Scroll to see the evidence <span aria-hidden="true">↓</span></button>
@@ -260,7 +262,7 @@ export const Story = {
             {   // 1 · need
                 kind: 'need', title: 'Safe drinking water', html: `
                 <h2>${num(f.people.high, 'bn1', ppl(f.people.high))} people lack safely managed drinking water in the ${f.nHigh} economies where ${f.q3 >= 50 ? 'most go without it' : `at least ${pct(f.q3, 0)} go without it`}</h2>
-                <p class="st-why">This is where water treatment equipment does the most good, and where its price matters most.</p>
+                <p class="st-why">This is where the need for safe water is greatest, and where the price of the equipment matters most.</p>
                 <p>Safely managed means water on the premises, available when needed and free from contamination; worldwide, ${ppl(f.people.total)} people lack it.
                     Coloured on the map: the ${f.nHigh} economies where at least ${pct(f.q3, 0)} of the population go without it.
                     ${f.highAfrica} of them are in Africa; ${f.highLdc} are least developed countries.
@@ -272,17 +274,17 @@ export const Story = {
                     <span class="st-hatch"></span><span>no estimate</span></div>` },
             {   // 2 · the equipment: what reaches each person (no tariff colour yet: tariffs come in the next chapter)
                 kind: 'trade', title: 'The equipment', html: f.pp?.high && f.pp.low ? `
-                <h2>Where water is least safe, economies buy the least of the equipment to treat it: ${num(f.pp.high.median, 'pp', FMT.pp(f.pp.high.median))} per person a year, against ${FMT.pp(f.pp.low.median)} where access is best</h2>
-                <p class="st-why">The equipment is scarcest where the need is greatest, and the tariff is added to every purchase.</p>
-                <p>The bars: imports of the 16 goods tracked here per person in ${f.year}, for the median economy of each group.
+                <h2>Where water is least safe, economies import the least of this equipment: ${num(f.pp.high.median, 'pp', FMT.pp(f.pp.high.median))} per person a year, against ${FMT.pp(f.pp.low.median)} where access is best</h2>
+                <p class="st-why">Imports are lowest where the need is greatest, and the tariff is added to every purchase.</p>
+                <p>The bars: imports of the 16 goods tracked here per person, a year, ${f.growth.y1} average, for the median economy of each group.
                     The map: each economy's imports per person (circles) over the share of its people without safely managed drinking water (colour).</p>
                 <div class="st-chart st-ladder st-pp">${this._perPerson(f)}</div>
-                <p class="st-foot">Imports from all partners ÷ UN population ${f.year}. The members of the European Union in a group count as one;
+                <p class="st-foot">Imports from all partners, a year, ${f.growth.y1} average ÷ UN population ${f.year}. The members of the European Union in a group count as one;
                     economies whose trade is recorded under a partner's are left out.
-                    The ${f.nHigh} highest-need economies import ${times(f.growth.high)} as much as in ${f.growth.y0}, but ${share(f.growth.top2)} of it goes to two large economies;
+                    The ${f.nHigh} highest-need economies import ${times(f.growth.high)} as much a year as in ${f.growth.y0}, but ${share(f.growth.top2)} of it goes to two large economies;
                     the other ${f.growth.nRest} import ${times(f.growth.rest)} as much, the world ${times(f.growth.world)} as much. Some of these goods also serve industry.</p>
                 <div class="st-key"><span class="st-dot pp"></span><span>Circles: imports per person, economies of ${VIEW3D.perPersonMinPop / 1e6} million people or more</span></div>` : `
-                <h2>Where water is least safe, economies buy the least of the equipment to treat it</h2>
+                <h2>Where water is least safe, economies import the least of this equipment</h2>
                 <p class="st-wait">Loading the imports of every economy…</p>` },
             {   // 3 · tariffs
                 kind: 'walls', title: 'The tariff walls', html: `
@@ -296,7 +298,7 @@ export const Story = {
                     and WHO/UNICEF JMP 2024. Simple average over 16 water-treatment products (HS 6-digit)${f.nEU ? '; the EU counted as one' : ''}.</p>` },
             f.group.n && {   // 4 · who they are: the high need · high tariff economies
                 kind: 'group', title: `${f.group.n} economies`, html: `
-                <h2>For the highest-need economies, high tariffs are the rule: ${num(f.group.n, 'int', f.group.n)} of ${f.group.of}</h2>
+                <h2>For the highest-need economies, high tariffs are the rule: ${num(f.group.n, 'int', f.group.n)} of the ${f.group.of} with tariff data</h2>
                 <p class="st-why">Among the ${f.group.nLow} economies with the best access, only ${f.group.lowAbove} tariff${f.group.lowAbove === 1 ? ' is' : 's are'} that high.</p>
                 <p>Each dot is an economy: across, the share of its population without safely managed drinking water; up, its MFN tariff on this equipment.
                     Top right: at least ${pct(f.group.needHigh, 0)} without, and a tariff above the ${pct(f.group.tariffHigh)} median.
@@ -317,8 +319,8 @@ export const Story = {
                     On the map: the tariff walls for the spare parts.</p>` },
             f.per.high && {   // 6 · who pays: the highest-need economies' share of the duties, and the duties on every $100 by group
                 kind: 'pays', title: 'Who pays', html: `
-                <h2>The highest-need economies pay ${times(f.dutyShare / f.impShare)} their share of the duties: ${num(f.dutyHi, 'mn', money(f.dutyHi))} a year</h2>
-                <p class="st-why">At the best-access rate (${FMT.usd2(f.per.low.per100)} on every $100), they would pay ${money(f.atLow)} less a year.</p>
+                <h2>The highest-need economies pay ${times(f.dutyShare / f.impShare)} their share of the duties: up to ${num(f.dutyHi, 'duty', fmtDuty(f.dutyHi, true))} a year at ${MFN} rates</h2>
+                <p class="st-why">At the best-access rate (${FMT.usd2(f.per.low.per100)} on every $100), they would pay up to ${fmtDuty(f.atLow, true)} less a year.</p>
                 <p>In ${f.year}, the ${f.nHigh} highest-need economies bought ${pct(f.impShare)} of world imports of this equipment and paid ${pct(f.dutyShare)} of the duties on it.
                     ${f.per.ldc ? `The ${f.ldc.n} least developed countries, home to ${ppl(f.ldc.people)} people without safely managed drinking water, paid ${FMT.usd2(f.per.ldc.per100)}
                     on every $100: $1 of every $${Math.round((100 + f.per.ldc.per100) / f.per.ldc.per100)} they spend on it, ${times(f.per.ldc.per100 / f.per.low.per100)} the rate where access is best.` : ''}</p>
@@ -392,9 +394,15 @@ export const Story = {
     },
 
     // The chapter's map (the part beside or above the text) with its headline, why it matters and the sources
-    _savePNG(i) {
+    async _savePNG(i) {
         const art = this.steps[i];
         if (!art) return;
+        // the image is this chapter's map: its button sits at the end of its text, where (on a phone above all) the next chapter
+        // may already be on, so its scene is set again first (no motion) and drawn before the export
+        if (this.step !== i) {
+            await this._mark(i, false);
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }
         const pads = this._pads();
         // the cover's text column is wider than the chapters'
         const left = i === 0 && !pads.phone ? Math.round(art.querySelector('.st-text').getBoundingClientRect().right + 24) : pads.left;
@@ -454,7 +462,7 @@ export const Story = {
         const yOf = (p) => y(Math.min(p.tariff, YMAX));
         const hhSet = new Set(g.hh.map(p => p.iso));
         const dots = g.pts.slice().sort((a, c) => a.need - c.need).map((p, i) => `<circle class="sc-d${hhSet.has(p.iso) ? ' hh' : ''}"
-            cx="${x(p.need).toFixed(1)}" cy="${yOf(p).toFixed(1)}" r="${hhSet.has(p.iso) ? 4 : 3.2}" fill="${tariffColor(p.tariff)}" style="--i:${i}"><title>${Data.unitName(p)}: ${pct(p.need, 0)} without, tariff ${pct(p.tariff)}</title></circle>`).join('');
+            cx="${x(p.need).toFixed(1)}" cy="${yOf(p).toFixed(1)}" r="${hhSet.has(p.iso) ? 4 : 3.2}" fill="${tariffColor(p.tariff)}" style="--i:${i}"><title>${pct(p.need, 0)} without, tariff ${pct(p.tariff)}</title></circle>`).join('');
         const ticks = (vals, fn) => vals.map(fn).join('');
         return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter of ${g.pts.length} economies: share without safely managed drinking water against MFN tariff. ${g.n} are in the high need and high tariff corner.">
             <g class="sc-ax">${ticks([0, 5, 10, 15, 20, 25], v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}%</text>`)}
@@ -496,7 +504,7 @@ export const Story = {
         this.steps.forEach((st, j) => st.classList.toggle('on', j === i));
         this.el.querySelectorAll('.st-bars [data-go]').forEach((b, j) => b.classList.toggle('on', j === i));
         if (animate) this._countUp(this.steps[i]);
-        this._scene(i, animate);
+        return this._scene(i, animate);
     },
 
     _countUp(root) {

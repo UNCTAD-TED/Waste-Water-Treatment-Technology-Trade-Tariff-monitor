@@ -4,7 +4,7 @@
 // or the level of development. The high need · high tariff corner is shaded and counted in the headline. Need and tariff are
 // single-year figures, so the years only change the sizes.
 import * as d3 from 'd3';
-import { CONFIG, STATE, TARIFF_SCALE, tariffMapColor, fmtUSD, fmtPct } from '../config.js';
+import { CONFIG, STATE, TARIFF_SCALE, tariffMapColor, fmtUSD, fmtDuty, fmtPct } from '../config.js';
 import { Data } from '../data.js';
 import { prefersReducedMotion } from '../motion.js';
 import { Groups } from '../groups.js';
@@ -56,7 +56,7 @@ const sizeKey = (r, maxS) => {
         x += short(v).length * 6.6 + 12;
         return `<circle cx="${cx.toFixed(1)}" cy="${(H - 1 - rr).toFixed(1)}" r="${rr.toFixed(1)}"/><text x="${lx.toFixed(1)}" y="${H - 3}">${short(v)}</text>`;
     }).join('');
-    return `<span class="cmp-size"><strong>Area: ${STATE.bubble === 'imports' ? 'imports' : 'duties paid'}, ${STATE.year}</strong>
+    return `<span class="cmp-size"><strong>Area: ${STATE.bubble === 'imports' ? 'imports' : 'duties at MFN rates'}, ${STATE.year}</strong>
         <svg width="${Math.ceil(x)}" height="${H}" aria-hidden="true">${items}</svg></span>`;
 };
 
@@ -80,7 +80,7 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
             <span>${fmtPct(p.need)} without safely managed drinking water${p.iso === 'EU' ? ' (population-weighted)' : ''}</span>
             <span>MFN tariff <b>${fmtPct(p.tariff)}</b></span>
             <span>Imports ${STATE.year}: ${fmtUSD(p.imp)}</span>
-            <span>Duties paid: ${fmtUSD(p.duty)}${p.imp ? ` · $${(p.duty / p.imp * 100).toFixed(2)} per $100` : ''}</span>
+            <span>Duties at MFN rates: up to ${fmtDuty(p.duty)}${p.imp ? ` · $${(p.duty / p.imp * 100).toFixed(2)} per $100` : ''}</span>
             ${p.hh ? '<em>High need · high tariff</em>' : ''}`;
         tip.hidden = false;
         const k = node.getBoundingClientRect().width / at.W;
@@ -106,7 +106,7 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
                 return p;
             });
             const nHH = pts.filter(p => p.hh).length;
-            const sizeWord = STATE.bubble === 'imports' ? 'imports' : 'estimated duties paid';
+            const sizeWord = STATE.bubble === 'imports' ? 'imports' : 'duties at MFN rates, up to';
 
             const W = Math.max(320, wrap.clientWidth), H = Math.max(260, wrap.clientHeight);
             const narrow = W < 620;
@@ -146,7 +146,7 @@ const bubbleChart = ({ wrap, svg: node, tip }, { onSelect, onGroup }) => {
                 .attr('data-iso', p => p.iso)
                 .attr('tabindex', p => (p.inScope ? 0 : null))
                 .attr('role', 'button')
-                .attr('aria-label', p => `${NAME(p.iso)}: ${fmtPct(p.need, 0)} without safely managed drinking water, MFN tariff ${fmtPct(p.tariff)}, ${sizeWord} ${fmtUSD(p.s)}${STATE.colorBy === 'tariff' ? '' : `, ${groupOf(p, STATE.colorBy).label}`}`);
+                .attr('aria-label', p => `${NAME(p.iso)}: ${fmtPct(p.need, 0)} without safely managed drinking water, MFN tariff ${fmtPct(p.tariff)}, ${sizeWord} ${STATE.bubble === 'imports' ? fmtUSD(p.s) : fmtDuty(p.s)}${STATE.colorBy === 'tariff' ? '' : `, ${groupOf(p, STATE.colorBy).label}`}`);
             dots.order();
             dots.transition().duration(ms).attr('cx', p => x(p.need)).attr('cy', yOf).attr('r', p => r(p.s)).attr('fill', colorOf);
             dots.on('mouseenter focus', (e, p) => hover(p))
@@ -208,7 +208,7 @@ export const Compare = {
         const g = Groups.get(STATE.group), inG = g ? corner.filter(p => (p.members || [p.iso]).some(iso => g.members.has(iso))).length : 0;
         $('cmp-head').innerHTML = `<h2><b>${nHH}</b> economies combine the least access to safe drinking water with above-median tariffs</h2>
             <p>${people ? `They are home to <b>${fmtPeople(people)}</b> people without safely managed drinking water. ` : ''}${g ? `<b>${inG}</b> of them are ${g.who} (highlighted). ` : ''}Each bubble is an economy (the EU as one):
-                across, the share of its people without safe water; up, its MFN tariff on ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}; area, ${STATE.bubble === 'imports' ? 'its imports' : 'the duties it collects'} in ${STATE.year}.</p>`;
+                across, the share of its people without safe water; up, its MFN tariff on ${Data.productLabel().replace(/ \(\d+ HS codes\)$/, '').toLowerCase()}; area, ${STATE.bubble === 'imports' ? 'its imports' : 'the duties it collects at MFN rates (an upper bound)'} in ${STATE.year}.</p>`;
         $('cmp-note').textContent = `Omitted: ${b.missing.length} economies with a tariff but no water-access estimate. Tariffs above ${YMAX}% are plotted at ${YMAX}%. Sources: UN Comtrade, WITS/TRAINS, WHO/UNICEF JMP.`;
         const drawn = this.chart.render(animate);
         $('cmp-colors').innerHTML = colorKey(drawn.pts) + sizeKey(drawn.r, drawn.maxS);

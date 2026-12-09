@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, HS_SHORT } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, HS_SHORT, vsAllBand } from './config.js';
 import { Groups } from './groups.js';
 
 const getJSON = async (url) => {
@@ -20,7 +20,34 @@ export const SETS = {
 // HS2022 changed the scope of these codes. Use the comparable subset for
 // group averages, and require an HS2022 observation when viewing one alone.
 const changedTariffCodes = new Set(['841480', '841490', '842199', '902789']);
+
+// Economies whose official UN name takes "the" in running text (UN editorial practice), for Data.nameIn. An explicit list, not a
+// rule: names in the inverted official form keep no article ("Iran (Islamic Republic of)", "Netherlands (Kingdom of the)",
+// "Bolivia (Plurinational State of)", "Venezuela (Bolivarian Republic of)", "Micronesia (Federated States of)"), nor do Czechia,
+// Maldives, Seychelles, the China special administrative regions and the territories named as a pair ("Wallis and Futuna Islands",
+// "South Georgia and the South Sandwich Islands", "Heard Island and McDonald Islands"). The EU's name already carries it.
+const REGION_WITH_THE = new Set(['Americas', 'Caribbean']);
+const NAME_WITH_THE = new Set([
+    'RUS', 'USA', 'GBR', 'COD', 'COG', 'CAF', 'DOM', 'KOR', 'PRK', 'LAO', 'SYR', 'TZA', 'MDA', 'ARE', 'PHL', 'BHS', 'GMB', 'NER',
+    'SDN', 'COM', 'PSE', 'VAT',
+    // island groups and territories named "... Islands" / "... Territory" / "Isle of ..."
+    'VGB', 'CYM', 'CCK', 'COK', 'FLK', 'FRO', 'MHL', 'MNP', 'SLB', 'TCA', 'UMI', 'VIR', 'IOT', 'ATF', 'IMN',
+]);
 const comparableTariffEditions = new Set(['H3', 'H4', 'H5', 'H6']);
+
+// The profile's sentence for an economy that also exports the goods (Data.exporterNote): its imports may understate what it uses
+export const exporterSentence = (ex) => `It also exports this equipment (exports worth ${Math.round(ex.share * 100)}% of its imports), so its imports may understate what it uses.`;
+// An EU member's supplier concentration is the EU's (Data.hhi): one line wherever it is shown
+// The MFN average on the goods against the economy's own MFN average on all goods, in one sentence (the profile, the Tariffs
+// tooltip): "5.7 points below its average for all goods (17.2%, 2021)"; null without both rates
+export const vsAllWords = (iso) => {
+    const v = Data.mfnVsAll(iso);
+    if (!v) return null;
+    const ref = `${STATE.countries[iso]?.eu ? 'the EU’s' : 'its'} average for all goods (${v.all.toFixed(1)}%, ${v.year})`;
+    return v.diff === 0 ? `The same as ${ref}` : `${Math.abs(v.diff).toFixed(1)} points ${v.diff > 0 ? 'above' : 'below'} ${ref}`;
+};
+
+export const EU_HHI_NOTE = 'An EU member: the figure is the EU’s, as one importer buying from outside the EU.';
 
 export const Data = {
     async loadAll() {
@@ -72,6 +99,32 @@ export const Data = {
         });
     },
 
+    // A route's history (Trade flows): one importer's suppliers year by year, fetched once per importer (public/data/pairs/IMP.json,
+    // {y0, s: {exp: [[year_index, mirror_pct, [16 values]], ...]}}); null if the file is missing
+    loadPairs(imp) {
+        this._pairs ||= {};
+        this._pairs[imp] ||= getJSON(`data/pairs/${imp}.json`).catch(() => null).then(d => { (STATE.pairs ||= {})[imp] = d; return d; });
+        return this._pairs[imp];
+    },
+
+    // The pair's imports of the selected goods per year, and the importer's imports from all its suppliers (the same file: they add
+    // up to trend.json, checked by the pipeline); `mirror`: the year's value is known only from the supplier's report (FOB).
+    // null until loadPairs(imp) has resolved
+    pairSeries(exp, imp, idx = this.productIndices()) {
+        const d = STATE.pairs?.[imp];
+        if (!d) return null;
+        const yrs = CONFIG.years, out = yrs.map(y => ({ y, v: 0, all: 0, mirror: false, mirrorPct: 0 }));
+        const sum = (vals) => { let v = 0; for (const k of idx) v += vals[k]; return v; };
+        for (const [e, rows] of Object.entries(d.s)) {
+            for (const [yi, mp, vals] of rows) {
+                const r = out[yi], v = sum(vals);
+                r.all += v;
+                if (e === exp && v > 0) { r.v = v; r.mirrorPct = mp; r.mirror = mp === 100; }
+            }
+        }
+        return out;
+    },
+
     // ── Product selection → HS index list ────────────────────────────────
     productIndices(product = STATE.product) {
         const { hs, groups } = STATE.products;
@@ -106,6 +159,31 @@ export const Data = {
         return { value: d3.mean(vals), year: rec.year, n: vals.length };
     },
 
+    // The MFN average on the goods against the economy's MFN average on all goods (World Bank WDI, paired by the pipeline with
+    // the year of its rates, else the nearest within two years; EU members carry the EU's): the difference in points, rounded
+    // to one decimal. Must match scripts/process_wwt.py (mfn_vs_all_goods).
+    mfnVsAll(iso, idx = this.productIndices()) {
+        const t = this.tariffFor(iso, 'MFN', idx), all = STATE.tariffs[iso]?.MFN?.all;
+        if (!t || !all) return null;
+        return { diff: Math.round((t.value - all[0]) * 10) / 10, all: all[0], year: all[1] };
+    },
+
+    // The Tariffs map against all goods: economies per band (CONFIG.tariffMaps.vsall), the EU counted once. Must match the
+    // pipeline's mfn_vs_all_goods.bands (all goods)
+    vsAllBands(idx = this.productIndices()) {
+        const u = this.units(Object.keys(STATE.tariffs).map(iso => ({ iso, tariff: this.mfnVsAll(iso, idx)?.diff })).filter(e => e.tariff != null));
+        const n = CONFIG.tariffMaps.vsall.colors.map(() => 0);
+        for (const x of u) n[vsAllBand(x.tariff)]++;
+        return n;
+    },
+
+    // How many economies tax the goods above their own all-goods MFN average, the EU counted once
+    mfnVsAllCount(isos = Object.keys(STATE.tariffs), idx = this.productIndices()) {
+        const u = this.units(isos.map(iso => ({ iso, tariff: this.mfnVsAll(iso, idx)?.diff })).filter(e => e.tariff != null));
+        const sign = (d) => Math.round(d * 10) / 10;
+        return { n: u.length, above: u.filter(x => sign(x.tariff) > 0).length, below: u.filter(x => sign(x.tariff) < 0).length };
+    },
+
     computeTariffView() {
         const idx = this.productIndices();
         const view = {};
@@ -119,6 +197,17 @@ export const Data = {
         return view;
     },
 
+    // The year of an economy's latest schedule in tariffs.json (the profile's rates; an old schedule withheld by
+    // CONFIG.tariffMinYear counts too, as the profile shows it), or null when tariffs.json has none
+    latestTariffYear(iso) {
+        const t = STATE.tariffs[iso];
+        return (t?.MFN || t?.MFN_old)?.year ?? null;
+    },
+
+    // The Tariffs map, one number per economy and year: for the year of an economy's latest schedule (and the latest-available
+    // snapshot) the map shows the profile's rate from tariffs.json; the annual WITS file (tariffs-annual.json) supplies the
+    // earlier years only. It is never read for a year after the latest schedule, nor for an economy without a schedule in
+    // tariffs.json, except the named years of CONFIG.annualOnlyTariffs (Mayotte before it entered the EU customs territory).
     computeMapTariffView() {
         const annual = STATE.annualTariffs[STATE.year];
         STATE.mapTariffUsesSnapshot = !annual;
@@ -131,7 +220,14 @@ export const Data = {
         const changed = i => changedTariffCodes.has(code(i));
         const selected = idx.length > 1 ? idx.filter(i => !changed(i)) : idx;
         const view = {};
+        for (const iso of Object.keys(STATE.tariffs)) {                 // latest schedule this year: the profile's rate
+            const t = this.latestTariffYear(iso) === STATE.year && this.tariffFor(iso, STATE.tariffs[iso].MFN ? 'MFN' : 'MFN_old', idx);
+            if (t) view[iso] = { ...t, latest: true };
+        }
         for (const [iso, rows] of Object.entries(annual)) {
+            const latest = this.latestTariffYear(iso);
+            if (latest === STATE.year) continue;                         // drawn above (or no rate for these goods: no data)
+            if (latest == null ? !(STATE.year <= CONFIG.annualOnlyTariffs[iso]) : STATE.year > latest) continue;
             const rates = selected.flatMap(i => {
                 const [value, edition] = rows[i] ?? [];
                 const compatible = changed(i) ? edition === 'H6'
@@ -174,29 +270,82 @@ export const Data = {
     },
     peopleWithoutSum(isos) { return d3.sum(isos, iso => this.peopleWithout(iso) ?? 0); },
 
-    // Imports of the 16 goods from all partners in one year (trend.json); null until it has loaded
-    importsOf(iso, year = CONFIG.defaultYear) {
+    // Imports of the 16 goods (or of the HS indices `idx`) from all partners in one year (trend.json); null until it has loaded
+    importsOf(iso, year = CONFIG.defaultYear, idx = null) {
         const rec = STATE.trend?.[iso];
         if (!STATE.trend) return null;
         if (!rec) return 0;
         const n = STATE.products.hs.length, yi = CONFIG.years.indexOf(year);
         let v = 0;
-        for (let k = 0; k < n; k++) v += rec[0][yi * n + k];
+        if (idx) for (const k of idx) v += rec[0][yi * n + k];
+        else for (let k = 0; k < n; k++) v += rec[0][yi * n + k];
         return v;
     },
-    // Imports per person (latest year ÷ UN population 2024); null without both. An economy whose trade is recorded under a
-    // partner's (a territory, a customs union with a neighbour) reports no imports of its own and is left out.
-    perPerson(iso) {
-        const pop = STATE.countries[iso]?.pop, v = this.importsOf(iso);
+    // Exports of the goods to all partners in one year (trend.json, the second array; same layout as importsOf)
+    exportsOf(iso, year = CONFIG.defaultYear, idx = null) {
+        const rec = STATE.trend?.[iso];
+        if (!STATE.trend) return null;
+        if (!rec) return 0;
+        const n = STATE.products.hs.length, yi = CONFIG.years.indexOf(year);
+        let v = 0;
+        for (const k of idx || d3.range(n)) v += rec[1][yi * n + k];
+        return v;
+    },
+    // The yearly average of imports (or exports) over several years (default CONFIG.ppYears, 2022-2024; a year without trade counts
+    // as zero); null until trend.json has loaded
+    importsAvg(iso, idx = null, years = CONFIG.ppYears) {
+        if (!STATE.trend) return null;
+        return d3.sum(years, y => this.importsOf(iso, y, idx)) / years.length;
+    },
+    exportsAvg(iso, idx = null, years = CONFIG.ppYears) {
+        if (!STATE.trend) return null;
+        return d3.sum(years, y => this.exportsOf(iso, y, idx)) / years.length;
+    },
+    // The years of CONFIG.ppYears that count for an economy's imports per person: not those in which neither it nor a main supplier
+    // reported (countries.json `incomplete`); none for the open ship registries (CONFIG.shipRegistry). Must match the pipeline's pp_imp.
+    ppYearsOf(iso) {
+        if (CONFIG.shipRegistry.includes(iso)) return [];
+        const inc = STATE.countries[iso]?.incomplete || {};
+        return CONFIG.ppYears.filter(y => !inc[y]);
+    },
+    // An economy whose trade UN Comtrade records with another's (CONFIG.recordedWith), in a year: { with, since } or null
+    recordedWith(iso, year = STATE.year) {
+        const r = CONFIG.recordedWith[iso];
+        return r && !(r.since > year) ? r : null;
+    },
+    // Why an economy has no imports per person (or, `needimp`, no place on the need and imports map): its true reasons, in words,
+    // null when it has a figure. Said in the tooltips of both maps and in the profile.
+    ppNoData(iso, needimp = false) {
+        const c = STATE.countries[iso];
+        if (!c) return 'Not in the data';
+        const out = [], last = CONFIG.ppYears[CONFIG.ppYears.length - 1], rw = this.recordedWith(iso, last);
+        const years = (ys) => ys.length < 2 ? `${ys[0]}` : `${ys.slice(0, -1).join(', ')} and ${ys[ys.length - 1]}`;
+        if (CONFIG.shipRegistry.includes(iso)) out.push('An open ship registry: its recorded imports include equipment delivered to ships registered there, so imports per person are not shown');
+        else if (rw) out.push(`Its trade is recorded with that of ${this.nameIn(rw.with)}${rw.since ? ` since ${rw.since}` : ''}: no imports of its own`);
+        else if (!this.ppYearsOf(iso).length) out.push(`In ${years(CONFIG.ppYears)} neither it nor its main supplier reported their trade: its imports are incomplete`);
+        else if (!c.pop) out.push('No UN population figure (UN World Population Prospects 2024)');
+        else if (!(this.ppImports(iso) > 0)) out.push(`No imports of the selected goods on record in ${years(CONFIG.ppYears)}`);
+        if (needimp && this.needOf(iso) == null) out.push('No WHO/UNICEF estimate of safely managed drinking water');
+        return out.length ? out.join('; ') : null;
+    },
+    // The yearly average of imports over those years; null if none is left
+    ppImports(iso, idx = null) {
+        const yrs = this.ppYearsOf(iso);
+        return yrs.length ? this.importsAvg(iso, idx, yrs) : null;
+    },
+    // Imports per person (the 2022-2024 average ÷ UN population 2024); null without both. An economy whose trade is recorded under
+    // a partner's (a territory, a customs union with a neighbour) reports no imports of its own and is left out.
+    perPerson(iso, idx = null) {
+        const pop = STATE.countries[iso]?.pop, v = this.ppImports(iso, idx);
         return pop && v > 0 ? v / pop : null;
     },
     // The median economy's imports per person across a group, the EU's members in the group counted as one (their imports ÷
     // their population), as in every comparison across economies. Must match scripts/process_wwt.py (imports_per_person_2024).
-    perPersonMedian(isos) {
+    perPersonMedian(isos, idx = null) {
         const vals = [];
         let ev = 0, ep = 0;
         for (const iso of isos) {
-            const pop = STATE.countries[iso]?.pop, v = this.importsOf(iso);
+            const pop = STATE.countries[iso]?.pop, v = this.ppImports(iso, idx);
             if (!pop || !(v > 0)) continue;
             if (STATE.countries[iso].eu) { ev += v; ep += pop; } else vals.push(v / pop);
         }
@@ -206,7 +355,21 @@ export const Data = {
 
     dev(iso) { return STATE.countries[iso]?.dev || 'south'; },
     region(iso) { return STATE.countries[iso]?.region || 'Other'; },
-    name(iso) { return STATE.countries[iso]?.name || iso; },
+    name(iso) { return STATE.countries[iso]?.name || (iso === 'EU' ? 'the European Union' : iso); },
+
+    // The name in running text: the official UN name with the definite article where UN editorial practice gives it one
+    // ("neither Belarus nor the Russian Federation"). Headings, labels, tables and map labels keep the bare name (Data.name).
+    // `start` capitalises the article at the start of a sentence.
+    nameIn(iso, start = false) {
+        const n = this.name(iso);
+        if (!NAME_WITH_THE.has(iso) || n.startsWith('the ')) return start ? n.charAt(0).toUpperCase() + n.slice(1) : n;
+        return `${start ? 'The' : 'the'} ${n}`;
+    },
+    // A region's or a subregion's name in running text: "the Americas", "the Caribbean"; headings keep the bare name
+    regionIn(r, start = false) {
+        const n = REGION_WITH_THE.has(r) ? `the ${r}` : r;
+        return start ? n.charAt(0).toUpperCase() + n.slice(1) : n;
+    },
 
     category(exp, imp) {
         return `${this.dev(exp)}-${this.dev(imp)}`;
@@ -267,8 +430,23 @@ export const Data = {
         return STATE.region === 'Global' || this.region(iso) === STATE.region;
     },
 
+    // The share of imports (the selected year and goods) that comes from the importer's own region (one of the five regions of
+    // countries.json): for the world (each importer against its own region) or for one region's importers. Trade between EU
+    // members counts like any other (within Europe). = the pipeline's within_region_2024
+    withinRegion(region = 'Global', flows = STATE.allFlows) {
+        let all = 0, within = 0;
+        for (const d of flows) {
+            const r = STATE.countries[d.importer]?.region;
+            if (region !== 'Global' && r !== region) continue;
+            all += d.value;
+            if (r && r === STATE.countries[d.exporter]?.region) within += d.value;
+        }
+        return all ? within / all : null;
+    },
+
     filterFlows() {
         let flows = STATE.allFlows;
+        // a region: the trade inside it (exporter and importer both in the region)
         if (STATE.region !== 'Global') {
             flows = flows.filter(d => this.inScope(d.exporter) && this.inScope(d.importer));
         }
@@ -316,7 +494,14 @@ export const Data = {
                 .sort((a, b) => this.mv(b) - this.mv(a)).slice(0, VIEW3D.topArcs);
         }
         if (flowMap) shown = shown.filter(d => STATE.flowFilters.has(d.flowCategory));   // the legend's direction switches
-        if (flowMap) shown = shown.slice(0, VIEW3D.flowMapLimit);
+        if (flowMap) shown = shown.slice(0, STATE.routeCount);
+        STATE.routesLargest = shown.length;
+        // a route whose history is open stays drawn (and highlighted) even when it is not among the largest
+        const p = flowMap && STATE.pair;
+        if (p && !shown.some(d => d.exporter === p.exp && d.importer === p.imp)) {
+            const f = STATE.allFlows.find(d => d.exporter === p.exp && d.importer === p.imp);
+            if (f) shown = [...shown, f];
+        }
         shown.forEach(d => { d.m = this.mv(d); });   // arc width measure for map3d
         STATE.filteredFlows = shown;
         STATE.nodeStats = this.nodeStats(shown.filter(d => d.importer));
@@ -332,23 +517,6 @@ export const Data = {
             r.duty += d.duty; r.value += d.value;
         }
         return s;
-    },
-
-    // Product mix of one corridor: why its effective rate differs from other corridors into the same importer.
-    // Returns the largest HS lines (share of the corridor's value, importer's rate, whether the rate is imputed).
-    corridorMix(d, n = 3) {
-        if (!d.vals) return null;
-        const { hs } = STATE.products;
-        const raw = STATE.tariffs[d.importer]?.[STATE.duty]?.r;
-        const rates = this.rateVector(d.importer);
-        const free = STATE.countries[d.exporter]?.eu && STATE.countries[d.importer]?.eu;
-        const rows = this.productIndices().filter(i => d.vals[i] > 0).map(i => ({
-            hs: hs[i], share: d.vals[i] / d.value * 100,
-            rate: free ? 0 : rates ? rates[i] : null,
-            imputed: !free && !!rates && raw[i] == null,
-            duty: free || !rates ? 0 : d.vals[i] * rates[i] / 100,
-        })).sort((a, b) => b.share - a.share);
-        return { top: rows.slice(0, n), rest: rows.length - n, count: rows.length };
     },
 
     // Same arc-count-capped adaptive threshold as the SHC monitor (DataLoader.computeAutoThreshold).
@@ -387,7 +555,7 @@ export const Data = {
         const raw = STATE.flowsByYear[year];
         if (!raw) return null;
         let imp = 0, exp = 0, duty = 0, dutyKnown = !!this.rateVector(iso);
-        const suppliers = {}, markets = {}, supplierDuty = {};
+        const suppliers = {}, markets = {};     // trade value only: duties stay a total for the importer
         for (const [e, i, vals] of raw) {
             if (e !== iso && i !== iso) continue;
             let v = 0;
@@ -395,12 +563,11 @@ export const Data = {
             if (!v) continue;
             if (i === iso) {
                 imp += v; suppliers[e] = (suppliers[e] || 0) + v;
-                const d = this.dutyOn(e, i, vals, idx) ?? 0;
-                duty += d; supplierDuty[e] = (supplierDuty[e] || 0) + d;
+                duty += this.dutyOn(e, i, vals, idx) ?? 0;
             }
             if (e === iso) { exp += v; markets[i] = (markets[i] || 0) + v; }
         }
-        return { imp, exp, suppliers, markets, duty: dutyKnown ? duty : null, supplierDuty };
+        return { imp, exp, suppliers, markets, duty: dutyKnown ? duty : null };
     },
 
     // Upper-quartile cut-off of need across all economies with a JMP estimate (global, fixed)
@@ -440,66 +607,93 @@ export const Data = {
     },
 
     // Supplier concentration per importer in the active year and goods: the Herfindahl–Hirschman index of its suppliers' shares
-    // (0–1; 1 = a single supplier), 1/HHI the equivalent number of equal suppliers, and the largest supplier. Economies importing
-    // less than CONFIG.hhi.minImports are left out (a few shipments make the index jumpy). Must match scripts/process_wwt.py (hhi_2024).
+    // (0–1; 1 = a single supplier), 1/HHI the equivalent number of equal suppliers, and the largest suppliers. The EU is one
+    // entity: its 27 members are one supplier, and one importer whose suppliers are outside the EU (trade between members is not
+    // counted); each member carries the EU's figure (`unit: 'EU'`). Importers below CONFIG.hhi.minImports (enough trade to
+    // measure) are left out: a few shipments make the index jumpy. Must match scripts/process_wwt.py (hhi_2024).
     hhi() {
         if (this._hhiKey === STATE.allFlows) return this._hhi;
-        const by = {};
-        for (const f of STATE.allFlows) (by[f.importer] ||= []).push(f);
+        const by = {};       // importer (the EU once) -> { supplier (the EU once): value }
+        for (const f of STATE.allFlows) {
+            const i = this.euUnit(f.importer), e = this.euUnit(f.exporter);
+            if (i === 'EU' && e === 'EU') continue;
+            const s = (by[i] ||= {});
+            s[e] = (s[e] || 0) + f.value;
+        }
         const out = {};
-        for (const [iso, fs] of Object.entries(by)) {
-            const t = d3.sum(fs, f => f.value);
-            if (t < CONFIG.hhi.minImports) continue;
-            let h = 0, top = fs[0];
-            for (const f of fs) { h += (f.value / t) ** 2; if (f.value > top.value) top = f; }
-            out[iso] = { hhi: h, eq: 1 / h, n: fs.length, imp: t, top: top.exporter, topShare: top.value / t };
+        for (const [iso, s] of Object.entries(by)) {
+            const r = this._concentration(s);
+            if (!r) continue;
+            if (iso !== 'EU') out[iso] = r;
+            else for (const m of this.euMembers()) out[m] = { ...r, unit: 'EU' };
         }
         this._hhiKey = STATE.allFlows;
         return (this._hhi = out);
     },
+    // The HHI of one importer's suppliers ({ supplier: value }), null under CONFIG.hhi.minImports; `top3` = [[supplier, share]]
+    _concentration(s) {
+        const t = d3.sum(Object.values(s));
+        if (!(t >= CONFIG.hhi.minImports)) return null;
+        const ranked = Object.entries(s).sort((a, b) => b[1] - a[1]);
+        const h = d3.sum(ranked, ([, v]) => (v / t) ** 2);
+        return { hhi: h, eq: 1 / h, n: ranked.length, imp: t, top: ranked[0][0], topShare: ranked[0][1] / t,
+            top3: ranked.slice(0, 3).map(([e, v]) => [e, v / t]) };
+    },
+    // Supplier concentration with the EU counted once (its members' shared figure under 'EU'): medians and ranks across economies
+    hhiUnits(h = this.hhi()) {
+        const out = {};
+        for (const [iso, x] of Object.entries(h)) out[x.unit || iso] = x;
+        return out;
+    },
+    euUnit(iso) { return STATE.countries[iso]?.eu ? 'EU' : iso; },
+    euMembers() { return Object.keys(STATE.countries).filter(iso => STATE.countries[iso].eu); },
     hhiBand(h) { return d3.bisectRight(CONFIG.hhi.bands, h); },
     // Trade flows, in figures one can quote, for a set of importers (the active year and goods): who supplies them (developing
     // economies' share, the largest supplier), how many buy over half from one supplier, their median supplier concentration
-    // against all importers'. Must match scripts/process_wwt.py (flows_facts_2024, the highest-need economies, all goods).
+    // against all importers'. The EU is one supplier and one importer, as in Data.hhi (trade between its members is left out);
+    // the importers counted are those with enough trade to measure (CONFIG.hhi.minImports), the EU once.
+    // Must match scripts/process_wwt.py (flows_facts_2024, the highest-need economies, all goods).
     flowFacts(members) {
         let imp = 0, south = 0;
         const by = {};
         for (const f of STATE.allFlows) {
             if (!members.has(f.importer)) continue;
+            const e = this.euUnit(f.exporter);
+            if (e === 'EU' && this.euUnit(f.importer) === 'EU') continue;
             imp += f.value;
             if (this.dev(f.exporter) !== 'north') south += f.value;
-            by[f.exporter] = (by[f.exporter] || 0) + f.value;
+            by[e] = (by[e] || 0) + f.value;
         }
         if (!imp) return null;
         const [topIso, topV] = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
         const h = this.hhi();
-        const mine = [...members].map(iso => h[iso]).filter(Boolean);
-        if (!mine.length) return null;
+        const units = Object.entries(this.hhiUnits(Object.fromEntries([...members].filter(iso => h[iso]).map(iso => [iso, h[iso]]))))
+            .map(([id, x]) => ({ id, ...x }));
         return {
-            imp, southShare: south / imp, top: topIso, topShare: topV / imp, n: mine.length,
-            over50: mine.filter(x => x.topShare > 0.5).length,
-            medianHHI: d3.median(mine, x => x.hhi), medianAll: d3.median(Object.values(h), x => x.hhi),
+            imp, southShare: south / imp, top: topIso, topShare: topV / imp, n: units.length, units,
+            over50: units.filter(x => x.topShare > 0.5).length,
+            medianHHI: units.length ? d3.median(units, x => x.hhi) : null, medianAll: d3.median(Object.values(this.hhiUnits(h)), x => x.hhi),
         };
     },
-    // An importer's supplier concentration in every year loaded, for the selected goods: [{ y, hhi, top, topShare, imp }]
-    // (years with less than CONFIG.hhi.minImports of imports are left out, as on the map)
+    // An importer's supplier concentration in every year loaded, for the selected goods: [{ y, hhi, top, topShare, imp, … }]
+    // (years with less than CONFIG.hhi.minImports of imports are left out, as on the map). The EU is one supplier and, for a
+    // member, one importer buying from outside the EU, as in Data.hhi.
     hhiTrend(iso, idx = this.productIndices()) {
-        const out = [];
+        const out = [], unit = this.euUnit(iso);
         for (const y of CONFIG.years) {
             const raw = STATE.flowsByYear[y];
             if (!raw) continue;
             const by = {};
             for (const [e, i, vals] of raw) {
-                if (i !== iso) continue;
+                if (this.euUnit(i) !== unit) continue;
+                const s = this.euUnit(e);
+                if (s === 'EU' && unit === 'EU') continue;
                 let v = 0;
                 for (const k of idx) v += vals[k];
-                if (v > 0) by[e] = (by[e] || 0) + v;
+                if (v > 0) by[s] = (by[s] || 0) + v;
             }
-            const t = d3.sum(Object.values(by));
-            if (t < CONFIG.hhi.minImports) continue;
-            let h = 0, top = null;
-            for (const [e, v] of Object.entries(by)) { h += (v / t) ** 2; if (!top || v > by[top]) top = e; }
-            out.push({ y, hhi: h, top, topShare: by[top] / t, imp: t });
+            const r = this._concentration(by);
+            if (r) out.push({ y, ...r });
         }
         return out;
     },
@@ -561,17 +755,69 @@ export const Data = {
         return (this._faced = out);
     },
 
-    // What the Trade flows land shows: { iso: { v, … } } for STATE.flowMap
+    // ── Imports per person, need and imports (Trade flows map; validated data, not experimental) ──
+    // Imports per person of the selected goods, always the CONFIG.ppYears average (2022-2024) ÷ the population of 2024: the
+    // population is UN WPP 2024 only, so another year's imports would be divided by a later population. Every economy with a
+    // population and imports of its own (re-export hubs included); `imp` = its yearly average; `_median` = the median economy, the
+    // EU counted once (perPersonMedian: for all goods, the story's world figure).
+    // Needs trend.json. Must match scripts/process_wwt.py (imports_per_person_map_2024).
+    perPersonMap() {
+        if (this._ppKey === STATE.product && this._ppTrend === STATE.trend) return this._pp;
+        const idx = this.productIndices(), out = {};
+        for (const [iso, c] of Object.entries(STATE.countries)) {
+            const v = this.perPerson(iso, idx);
+            if (v != null) out[iso] = { v, imp: this.ppImports(iso, idx), pop: c.pop };
+        }
+        out._median = this.perPersonMedian(Object.keys(out), idx)?.median ?? null;
+        this._ppKey = STATE.product; this._ppTrend = STATE.trend;
+        return (this._pp = out);
+    },
+    // Need and imports: the share of people without safely managed drinking water against imports per person (above), each against
+    // its median across the economies with both, the EU counted once as in Data.units (share population-weighted; imports per person
+    // = its members' imports ÷ their population); its members take its class. Above = above the median. v = the class's index in
+    // CONFIG.flowMaps.needimp.classes: 0 share above, imports below; 1 above, above; 2 below, below; 3 below, above. `_split` = the
+    // two medians, the number of units and of units per class. Must match scripts/process_wwt.py (need_and_imports_2024).
+    needAndImports() {
+        const pp = this.perPersonMap();
+        if (this._niOf === pp) return this._ni;
+        const units = [], eu = { imp: 0, pop: 0, needPop: 0, members: [] };
+        for (const [iso, x] of Object.entries(pp)) {
+            const need = iso[0] === '_' ? null : this.needOf(iso);
+            if (need == null) continue;
+            if (STATE.countries[iso].eu) { eu.imp += x.imp; eu.pop += x.pop; eu.needPop += need * x.pop; eu.members.push(iso); }
+            else units.push({ iso, need, pp: x.v });
+        }
+        if (eu.pop) units.push({ iso: 'EU', need: eu.needPop / eu.pop, pp: eu.imp / eu.pop, members: eu.members });
+        const need = d3.median(units, u => u.need), per = d3.median(units, u => u.pp);
+        const counts = [0, 0, 0, 0], out = {};
+        for (const u of units) {
+            const v = (u.need > need ? 0 : 2) + (u.pp > per ? 1 : 0);
+            counts[v]++;
+            const unit = u.members ? { eu: true, need: u.need, pp: u.pp } : null;
+            for (const iso of u.members || [u.iso]) out[iso] = { v, need: this.needOf(iso), pp: pp[iso].v, unit };
+        }
+        out._split = { need, pp: per, n: units.length, counts };
+        this._niOf = pp;
+        return (this._ni = out);
+    },
+    // An economy that also exports the goods: its exports (the goods selected, the CONFIG.ppYears average, as imports per person) are
+    // more than CONFIG.exporterNoteShare of its imports, so its imports may understate what it uses (a sentence in the profile; the
+    // map is not changed). Per economy, EU members one by one. null without imports. Must match scripts/process_wwt.py (exporter_note).
+    exporterNote(iso, idx = this.productIndices()) {
+        const imp = this.importsAvg(iso, idx), exp = this.exportsAvg(iso, idx);
+        if (!(imp > 0)) return null;
+        return exp > CONFIG.exporterNoteShare * imp ? { exp, imp, share: exp / imp } : null;
+    },
+
+    // What the Trade flows land shows: { iso: { v, … } } for STATE.flowMap (perperson and needimp need trend.json)
     flowMapValues() {
         const m = STATE.flowMap;
         if (m === 'faced') return this.faced();
         if (m === 'intensity') return this.intensity();
         if (m === 'special') return this.specialisation();
+        if (m === 'perperson') return this.perPersonMap();
+        if (m === 'needimp') return this.needAndImports();
         return Object.fromEntries(Object.entries(this.hhi()).map(([iso, h]) => [iso, { ...h, v: h.hhi }]));
-    },
-    flowMapColor(v) {
-        const fm = STATE.flowMap === 'hhi' ? CONFIG.hhi : CONFIG.flowMaps[STATE.flowMap];
-        return fm.colors[d3.bisectRight(fm.bands, v)];
     },
 
     importerTotals() {

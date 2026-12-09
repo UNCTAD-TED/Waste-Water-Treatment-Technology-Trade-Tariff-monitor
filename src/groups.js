@@ -31,7 +31,7 @@ function build() {
     for (const [iso, c] of economies.sort((a, b) => a[1].name.localeCompare(b[1].name))) {
         if (!c.sub || !c.region) continue;
         const id = `sub:${c.sub}`;
-        if (!subs.has(id)) subs.set(id, { id, label: c.sub, head: c.sub, who: c.sub, kind: 'sub', region: c.region, members: new Set() });
+        if (!subs.has(id)) subs.set(id, { id, label: c.sub, head: c.sub, who: Data.regionIn(c.sub), kind: 'sub', region: c.region, members: new Set() });
         subs.get(id).members.add(iso);
     }
     for (const [id, g] of [...subs].sort((a, b) => a[1].label.localeCompare(b[1].label))) out.set(id, g);

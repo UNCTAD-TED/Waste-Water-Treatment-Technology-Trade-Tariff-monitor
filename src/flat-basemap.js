@@ -14,7 +14,7 @@ export class FlatBasemap {
             .attr('patternUnits', 'userSpaceOnUse').attr('viewBox', '0 0 6 6');
         this.hatch.append('rect').attr('width', 6).attr('height', 6).attr('fill', CONFIG.need.noData);
         this.hatch.append('path').attr('d', 'M-3 3L3-3M0 6L6 0M3 9L9 3')
-            .attr('stroke', '#b3a79e').attr('stroke-width', 0.65);
+            .attr('stroke', CONFIG.need.noDataLine).attr('stroke-width', 0.8);
         this.specialHatch = this.hatch.clone(true).attr('id', 'map-special-area');
         this.specialHatch.select('rect').remove();
         this.specialHatch.select('path').attr('stroke-opacity', 0.7);

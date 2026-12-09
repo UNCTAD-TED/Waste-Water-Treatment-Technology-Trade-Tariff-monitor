@@ -1,20 +1,25 @@
 # Trade economics in the Monitor (experimental)
 
-Added on 8 December 2026 for review. Everything here is labelled **Experimental** in the app and can be withdrawn by removing
-`public/data/economics.json` (the Trade flows map then offers supplier concentration only; the profile's Trade Access
-section says it is loading).
+Added on 8 December 2026 for review. Everything here is labelled **Experimental** in the app. **Hidden since 8 December 2026:**
+the two experimental measures (imports per $1,000 of GDP, share of all imports against the world) are behind one flag,
+`CONFIG.showExperimental` in `src/config.js` (default off). Off, they are not in the Trade flows menu, the profile's Trade Access
+or the economies CSV; an old link with `fm=intensity` or `fm=special` opens the default measure; Trade Access then holds only
+non-experimental content and drops "(experimental)" from its title. Their code, `public/data/economics.json` and its validation
+stay; `qa/interact.mjs` still checks their figures in the browser (`Data.intensity`, `Data.specialisation`) with the flag off.
 
 ## What a reader sees
 
 | Where | What | Question it answers |
 |---|---|---|
-| Trade flows map, menu "Map:" | **Supplier concentration (HHI)**, the default (not experimental) | How dependent is an economy on a few suppliers of this equipment? |
+| Trade flows map, menu "Map:" | **Supplier concentration (HHI)**, the default (not experimental) | How many suppliers does an economy buy this equipment from, and how much from the largest? (The EU counts as one supplier and one importer, buying from outside the EU; its members show its value.) |
 | same menu | **Duties its exports face** (per $100 exported; not experimental, an upper bound) | What do its customers' MFN tariffs cost its exports? |
-| same menu | **Imports per $1,000 of GDP** | How much equipment does it buy for the size of its economy? |
-| same menu | **Share of all imports, against the world** | Do these goods weigh more or less in its imports than in the world's? |
+| same menu | **Imports per person** (a year, 2022–2024 average ÷ population 2024; not experimental: the story's figure, `imports_per_person_map_2024` in `validation.json`) | How much of the equipment does it import for its population? |
+| same menu | **Need and imports** (imports 2022–2024 average; not experimental: the share without safely managed drinking water and imports per person, each above or below its median, the EU once; `need_and_imports_2024`) | Where does it stand against the median on both? Not how much it needs: these are imports, equipment made at home is not counted |
+| same menu, only with `CONFIG.showExperimental` | **Imports per $1,000 of GDP** | How much equipment does it buy for the size of its economy? |
+| same menu, only with `CONFIG.showExperimental` | **Share of all imports, against the world** | Do these goods weigh more or less in its imports than in the world's? |
 | World / group profile in Trade flows | **What the data say**: three quotable sentences (copy button) | Who supplies the highest-need economies (or a group), how concentrated? |
-| Profile › Trade Access | **Supplier concentration 2010–2024** (on request) | Did dependence on one supplier grow? |
-| Profile › Trade Access | The three measures, each against the median economy and the region | The economy's position in one place |
+| Profile › Trade Access | **Supplier concentration 2010–2024** (on request) | Did the largest supplier's share grow? (The EU as above) |
+| Profile › Trade Access | Supplier concentration against the median economy and the region (the EU once); with the flag, the two experimental measures too | The economy's position in one place |
 | Profile › Trade Access; group profile | **Without the MFN tariff**: the estimated MFN duties, which importers would no longer pay | What would removing the tariff save? (trade held as it is) |
 
 ## Data

@@ -33,7 +33,7 @@ runs lint and `npm test` on every push and pull request. Needs Node 20.19+.
 
 ```bash
 pip install -r requirements.txt
-npm run data      # python scripts/process_wwt.py -> public/data/*.json + scripts/validation.json
+npm run data      # python scripts/process_wwt.py -> public/data/*.json, flows/, pairs/ + scripts/validation.json
 ```
 
 Re-running on the committed inputs reproduces the committed outputs byte for byte. To refresh the trade data, export a new
@@ -46,8 +46,8 @@ The second page, "Where wastewater is treated" (`treatment.html`), has its own s
 npm run data:treatment   # python scripts/process_treatment.py -> public/data/treatment/ + scripts/validation_treatment.json
 ```
 
-The experimental trade economics (Trade flows map measures, a profile's Trade Access, Compare's "Imports × model") have their
-own step too, after `npm run data` (see [`docs/EXPERIMENTAL_ECONOMICS.md`](docs/EXPERIMENTAL_ECONOMICS.md)):
+The experimental trade economics (two Trade flows map measures and their rows in a profile's Trade Access; hidden unless
+`CONFIG.showExperimental` is on) have their own step too, after `npm run data` (see [`docs/EXPERIMENTAL_ECONOMICS.md`](docs/EXPERIMENTAL_ECONOMICS.md)):
 
 ```bash
 python scripts/fetch_wdi_gdp.py                         # World Bank GDP -> data/raw/wdi_gdp.csv (only to refresh it)
@@ -59,11 +59,12 @@ npm run data:economics   # python scripts/process_economics.py -> public/data/ec
 
 | Path | Purpose |
 |---|---|
-| `scripts/process_wwt.py` | Data pipeline: country codes, mirror trade, tariffs, water, wall geometry, validation |
+| `scripts/process_wwt.py` | Data pipeline: country codes, mirror trade, tariffs, water, wall geometry, validation; the data corrections are named rules at its top (`WITS_REPORTER_FIX`, `FORMER_SUDAN`, `EXCLUDED_TARIFF_RECORDS`, `TARIFF_MIN_YEAR`, `EXCLUDED_ROWS`, `NO_EXPORTS_FROM`, `SHIP_REGISTRY`, …; docs/METHODOLOGY.md section 2b) |
 | `scripts/extract_comtrade.py` | Reduces the full Comtrade export (~190 MB) to `data/raw/comtrade_wwt.csv.gz` |
 | `scripts/extract_wpp.py` | Reduces the UN WPP 2024 population file (~17 MB) to `data/raw/wpp2024_population.csv` |
 | `scripts/extract_m49.py` | Official UN names (UNSD M49 overview page) to `data/raw/un_m49_names.csv`, used for every name and map label |
-| `scripts/validation.json` | Figures checked after each run (coverage, spot checks, need-quartile medians, groups, supplier concentration) |
+| `scripts/fetch_wdi_mfn.py` | Each economy's MFN average on all goods (World Bank WDI, no key) to `data/raw/wdi_mfn_all_goods.csv`, set against the 16 goods' in the profile (only to refresh it) |
+| `scripts/validation.json` | Figures checked after each run (coverage, spot checks, need-quartile medians, groups, MFN against all goods, supplier concentration, imports per person, need and imports, `data_corrections`: what each correction touched) |
 | `scripts/process_economics.py` | Experimental: GDP and total imports per economy -> `public/data/economics.json`, `scripts/validation_economics.json` |
 | `scripts/fetch_wdi_gdp.py`, `scripts/fetch_comtrade_total.py` | Fetch the economics inputs (World Bank API; Comtrade API with `COMTRADE_KEY` from the environment, never stored) |
 | `data/raw/` | Raw pipeline inputs (trade, tariffs, water, country metadata) |
@@ -79,6 +80,7 @@ npm run data:economics   # python scripts/process_economics.py -> public/data/ec
 | `src/story.js` | The story (first screen): chapters, their figures and map scenes (`Map3D.frameLonLat`, `setEmphasis`, `setNodesVisible`) |
 | `src/styles/` | `controls.less` (tabs, fields, search), `header`, `kpi`, `map` (overlays, legend, tools, tooltip), `timeline`, `story`, `panels`/`panel` (profile), `wwt` (stage bar and views), `mobile`, `modals` |
 | `src/csv.js`, `src/deepLink.js`, `src/methodology.js`, `src/snapshot.js` | CSV export, shareable URL hash, methodology modal, PNG export (the explorer's map, or a story chapter's map with its headline) |
+| `public/data/pairs/IMP.json` | One importer's suppliers year by year, 2010-2024 (16 values a year, and the share of each year's value known only from the supplier's report): a route's history in one small fetch (click a route on Trade flows, `rt=EXP-IMP`); written by the pipeline, which checks that the suppliers add up to `trend.json` |
 | `public/data/download/wwt-dashboard-data.zip` | Data package (Export → Data package): every economy and MFN rate by HS code, with a data dictionary; written by the pipeline |
 | `public/og-image.png`, `qa/og-image.mjs` | Link-preview image (the story cover at 1200×630) and the script that makes it |
 | `treatment.html`, `src/treatment/` | Second page, "Where wastewater is treated": `main.js` (data, address, profile, tooltip), `scene.js` (Three.js: population columns, plants, city labels, camera), `strip.js` (every economy on one line); styles in `src/styles/treatment.less` |
@@ -130,7 +132,7 @@ Each chapter can be passed on: "Copy link to this chapter" (`#story=N` opens the
 
 **Explorer.** Header with the title, Story and Export, followed by Equipment and the shared region and economy selector.
 The desktop layout gives 70% to the stage and 30% to the profile. A selected economy’s overview shows trade for the selected year
-and its global MFN tariff rank. Shortcuts open the trade trend, tariffs by technology, HS-level trade, estimated duties by supplier,
+and its global MFN tariff rank. Shortcuts open the trade trend, tariffs by technology, HS-level trade, estimated import duties (a total for the economy; suppliers with their trade value only),
 or tariffs and water access.
 The timeline controls the trade year. The footer opens Source & Methodology.
 
@@ -138,13 +140,15 @@ The stage bar holds the **views** (right: Map · Over time · Compare) and, on t
 
 | Lens | Question | Encoding | Options |
 |---|---|---|---|
-| Tariffs (default) | Where are tariffs high? | Ground = MFN tariff | – |
-| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI), the duties an economy's exports face, or, experimental, imports per $1,000 of GDP, share of all imports against the world (`fm`); 15 / 25 largest routes, colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Highest-need importers / All importers; the legend switches directions off and on |
-| Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water | – |
+| Tariffs (default) | Where are tariffs high? | Ground = MFN tariff, or (Colour field) the MFN average on the goods against the economy's MFN average on all goods, in points (`CONFIG.tariffMaps`, diverging, neutral within half a point; EU members the EU's value) | Colour: MFN rate / Against its average for all goods (`tm=vsall`, written when not the default) |
+| Trade Flow | Where does the equipment come from, and how concentrated are the suppliers? | Ground = supplier concentration (HHI; the EU one supplier and one importer), the duties an economy's exports face, imports per person, need and imports (the share without safely managed drinking water and imports per person, each against its median; imports a year, 2022–2024 average), or, with `CONFIG.showExperimental` only, imports per $1,000 of GDP, share of all imports against the world (`fm`); the 20 / 50 / 100 largest routes (with a region selected, the largest routes within it: exporter and importer both in the region; a region with fewer routes shows them all), colour = direction of trade (developed/developing, as in the SHC monitor), width = √ trade | Routes 20 / 50 / 100 (`n=`, written when not 20); the legend switches directions off and on; the highest-need importers' routes = the highest-need group (old `fi=high` links open it) |
+| Safe Water | Where is safe water lacking? | darker brick = a larger share without safely managed drinking water; blue circles = the number of people without it (area-proportional, per economy, none under 1 million: `CONFIG.peopleCircles`, `VIEW3D.peopleMaxRadius`) | – |
 
 The Explorer draws a single world as SVG using the shared UNCTAD/SHC map layers and the Natural Earth projection, with small-economy markers.
 The Tariffs layer uses the selected year's reported MFN rates from WITS/TRAINS, with hatching for missing records. When there are no schedules for the entire year, it shows the labelled latest-available snapshot.
-`pwsh -File scripts/fetch_wits_mfn_annual.ps1` refreshes `public/data/tariffs-annual.json` from the WITS API (World partner 000, reported simple-average MFN rates).
+`pwsh -File scripts/fetch_wits_mfn_annual.ps1` refreshes `public/data/tariffs-annual.json` from the WITS API (World partner 000, reported simple-average MFN rates; PowerShell 7;
+`-Reporters 891` merges one WITS reporter, here Serbia, into the existing file). The map reads it only for the years before each
+economy's latest schedule in `tariffs.json`; for that year it shows the profile's rate (`Data.computeMapTariffView`).
 Multi-product map averages exclude four products with changes in HS2022 scope (841480, 841490, 842199, 902789); a single affected product uses HS2022 records only.
 Story, country profile benchmarks and estimated duties continue to use the latest-available tariff snapshot.
 Selecting an economy makes the Imports / Exports switch available on all three layers and animates the visible routes (dashes in a darker shade of each route's colour).

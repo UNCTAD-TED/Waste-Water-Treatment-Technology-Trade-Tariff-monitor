@@ -7,15 +7,13 @@
 #mapwrap { position: absolute; inset: 0; }
 #map-container { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
 
-// Bottom left: wall ruler (3D) above the legend
+// Bottom left, above the key: the wall ruler (3D)
 .map-bl {
-  position: absolute; left: 12px; bottom: 10px; z-index: 12;
+  position: absolute; left: 12px; bottom: calc(var(--key-h) + 10px); z-index: 12;
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
   pointer-events: none;
   > * { pointer-events: auto; }
 }
-// 3D: the ruler beside the legend, so the two stay low and leave the walls in sight
-body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-end; }
 
 .map-layer-dock { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 #lens-group {
@@ -34,35 +32,49 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   }
 }
 
-// Legend: one sheet like the controls above it; a title over each key, collapsible to its name
+// The key: a strip along the map's lower edge (the map is drawn above it, --key-h). No box over the land:
+// a hairline, the stage's own wash, one line per key: its title, then the key itself (wrapping only where room is short).
+#mapwrap { --key-h: 0px; }
+#map-container { bottom: var(--key-h); height: auto; }
 .legend {
-  position: relative;
-  background: #fff;
-  border: 1px solid @ungrey-border;
-  border-radius: @ctl-radius;
-  box-shadow: @ctl-lift;
-  padding: 9px 12px 10px;
-  font-size: 11.5px;
-  max-width: 360px;
-  color: @ungrey-text;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 12;
+  display: flex; align-items: flex-start;
+  padding: 7px 44px 8px 14px;
+  background: fade(#fff, 72%); border-top: 1px solid @rule-soft;
+  font-size: 11.5px; color: @ungrey-text;
 
-  // the fold button sits on the first line only
-  #legend-content > .legend-section:first-child > :first-child { padding-right: 26px; }
-  .legend-section + .legend-section { margin-top: 9px; padding-top: 8px; border-top: 1px solid @rule-soft; }
-  .lg-cap { display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
-    font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: @ungrey-text; }
-  .lg-h { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; font-size: 12px; font-weight: 600; color: @unblue-dark; line-height: 1.35; }
-  .lg-when { font-weight: 500; color: @ungrey-text; }
-  .lg-stat { margin-top: 6px; padding-top: 5px; border-top: 1px solid @rule-soft; }
-  // Trade flows: the land's key (the measure chosen above the map), then the routes'
-  .lg-hhi-section { width: min(318px, 100%); }
-  // two columns that never spill: a long band name wraps under itself, its swatch stays on the first line
-  .lg-hhi-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; margin-top: 6px; }
-  .lg-hhi { display: flex; align-items: flex-start; gap: 5px; min-width: 0; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere;
-    .lg-swatch { margin-top: 2px; }
-    .lg-nodata { margin-left: 0; } }
-  .lg-hhi:last-child { grid-column: 1 / -1; }
-  // an (i) beside a title: the key's words float above the legend, like the map's tooltip
+  #legend-content { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .legend-section { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+  .lg-h { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 18px;
+    font-size: 12px; font-weight: 600; color: @unblue-dark; line-height: 1.3; }
+  .lg-row { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 3px 6px; min-height: 14px; }
+  .lg-row > .lg-scale-lbl, .lg-row > .lg-grp, .lg-row > .lg-end { line-height: 10px; }
+  // an ordered measure: one stepped bar, the thresholds under the joins, words at its ends
+  .lg-bar { display: inline-grid; grid-template-columns: repeat(var(--n), 34px); column-gap: 1px; row-gap: 2px; }
+  .lg-step { grid-row: 1; height: 10px; }
+  .lg-tick { grid-row: 2; justify-self: end; transform: translateX(calc(50% + 0.5px)); font-size: 10px; line-height: 1.1; color: @ungrey-text; font-variant-numeric: tabular-nums; }
+  .lg-end { font-size: 11px; white-space: nowrap; }
+  .lg-grp { margin-left: 10px; }
+  // need and imports: a 2 × 2 key, imports per person across, the share without safe water down, the medians in the axis words
+  .lg-quad { display: inline-grid; grid-template-columns: auto auto 34px 34px; gap: 1px 1px; align-items: center;
+    font-size: 10.5px; line-height: 1.15; color: @ungrey-text; }
+  .lq-axis { color: @ungrey-dark; }
+  .lq-cols { justify-self: end; padding-right: 6px; white-space: nowrap; }
+  .lq-rows { max-width: 175px; padding-right: 8px; align-self: center; }
+  .lq-side { justify-self: center; padding: 0 2px; }
+  .lq-r { justify-self: end; padding-right: 4px; }
+  .lq-cell { height: 12px; box-shadow: inset 0 0 0 1px rgba(35,31,32,0.12); }
+  .lg-exp { padding: 1px 6px; border-radius: 8px; background: #fff3d6; color: #7a5200; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .lg-tariff-row { flex-wrap: nowrap; .lg-tariff-wrap { width: 110px; } }
+  // the line widths beside the routes' title; the chips take the line under it
+  .lg-routes .lg-flows { flex-basis: 100%; }
+  .lg-people .lg-row { align-items: center; gap: 4px 10px; }
+  .lg-pc { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: @ungrey-text; white-space: nowrap; svg { display: block; flex: none; } }
+  .lg-hint { flex-basis: 100%; font-size: 11px; line-height: 1.35; color: @ungrey-text; }
+  .lg-widths { display: inline-flex; flex-wrap: wrap; gap: 0 8px; margin-left: 8px; font-weight: 400;
+    span { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: @ungrey-text; white-space: nowrap; } }
+
+  // an (i) beside a title: the key's words float above the strip, like the map's tooltip
   .lg-i {
     display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: -2px; padding: 0;
     border: 0; border-radius: 50%; background: none; color: @ungrey; cursor: pointer;
@@ -71,64 +83,48 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
     &:focus-visible { outline: 2px solid @unblue; outline-offset: 0; }
   }
   .lg-note {
-    display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5;
+    display: none; position: absolute; left: 12px; bottom: calc(100% + 8px); z-index: 5; width: 340px;
     padding: 9px 11px; background: #fff; border-radius: @ctl-radius; box-shadow: @pop;
-    font: 400 11.5px/1.45 @font-family; color: @ungrey-dark; text-transform: none; letter-spacing: 0;
+    font: 400 11.5px/1.45 @font-family; color: @ungrey-dark;
   }
   .lg-i:hover + .lg-note, .lg-i:focus-visible + .lg-note, .lg-i[aria-expanded="true"] + .lg-note { display: block; }
-  .lg-exp { padding: 1px 6px; border-radius: 8px; background: #fff3d6; color: #7a5200; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
-  // Trade routes: one chip per direction of trade (filled = shown), then the line widths
-  .lg-flows { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+  // Trade routes: one chip per direction of trade (filled = shown)
+  .lg-flows { display: flex; flex-wrap: wrap; gap: 3px; }
   .lg-flow {
-    flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 26px; padding: 3px 8px;
+    display: inline-flex; align-items: center; gap: 5px; min-height: 21px; padding: 1px 7px;
     border: 1px solid @ungrey-border; border-radius: @ctl-radius-in; background: #fff;
-    font: 500 11px/1.25 @font-family; color: @ungrey-text; text-align: left; cursor: pointer;
+    font: 500 10.5px/1.2 @font-family; color: @ungrey-text; white-space: nowrap; cursor: pointer;
     transition: background-color 0.15s, border-color 0.15s, color 0.15s;
-    i { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c); }
-    span { min-width: 0; overflow-wrap: anywhere; }
+    i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c); }
     &[aria-pressed="true"] { background: @unblue-bg; border-color: #c3d5e3; color: @unblue-dark; i { background: var(--c); } }
     &:disabled { cursor: default; opacity: 0.45; }
     &:hover:not(:disabled) { border-color: @unblue; }
     &:focus-visible { outline: 2px solid @unblue; outline-offset: 1px; }
   }
-  .lg-widths { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 5px 0 2px;
-    span { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; } }
-  .lg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; margin-top: 5px; min-height: 14px; }
-  .lg-tariff-row {
-    flex-wrap: nowrap; gap: 5px;
-    .lg-tariff-wrap { width: 96px; }
-    .lg-grp { margin-left: 8px; }
-  }
+
+  // fold: the strip keeps one line (its name), the map takes the rest
   .lg-x {
-    position: absolute; right: 5px; top: 5px; width: 24px; height: 24px; padding: 0;
+    position: absolute; right: 10px; top: 6px; width: 24px; height: 24px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     border: 0; border-radius: @ctl-radius-in; background: none; color: @ungrey-text; cursor: pointer;
     svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(180deg); transition: transform 0.15s; }
     &:hover { color: @unblue-dark; background: @unblue-bg; }
     &:focus-visible { outline: 2px solid @unblue; outline-offset: -2px; }
   }
-  .lg-t { display: none; font-weight: 600; font-size: 12.5px; color: @unblue-dark; }
-  &.min { display: flex; align-items: center; min-height: @ctl-h; padding: 4px 36px 4px 12px; cursor: pointer;
+  .lg-t { display: none; font-weight: 600; font-size: 12px; color: @unblue-dark; }
+  &.min { padding-block: 4px; min-height: 30px; align-items: center; cursor: pointer;
     > *:not(.lg-x):not(.lg-t) { display: none !important; }
     .lg-t { display: inline; }
-    .lg-x { top: 50%; transform: translateY(-50%); svg { transform: none; } }
-    &:hover { border-color: @unblue; } }
-
-  #total-stats {
-    display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px;
-    margin-top: 6px; padding-top: 5px; border-top: 1px solid @rule-soft;
-    .stat-label { font-size: 11px; color: @ungrey-text; }
-    .stat-val { font-size: 11.5px; font-weight: 600; color: @ungrey-dark; }
-    .stat-secondary { font-size: 11.5px; color: @ungrey-text; }
-    #stat-coverage { font-size: 11px; color: @ungrey-text; &::before { content: '· '; } }
-  }
+    .lg-x { top: 3px; svg { transform: none; } }
+    &:hover .lg-t { color: @unblue-text; } }
 }
 
 .lg-scale-lbl { font-size: 11px; color: @ungrey-text; white-space: nowrap; }
 .lg-ramp { display: inline-flex; }
 .lg-swatch { display: inline-block; width: 16px; height: 10px; flex-shrink: 0; border-radius: 1px; }
-.lg-nodata { margin-left: 8px; box-shadow: inset 0 0 0 1px #c6bfba;
-  background: repeating-linear-gradient(135deg, #f0eeeb 0 2px, #a9a4a0 2px 3px); }
+.lg-nodata { margin-left: 8px; box-shadow: inset 0 0 0 1px #bdbab7;
+  background: repeating-linear-gradient(135deg, #e9e9e9 0 2px, #9e9994 2px 3px); }   // = CONFIG.need.noData / noDataLine
 .lg-tariff-wrap { display: inline-flex; gap: 2px; width: 64px; height: 10px; flex-shrink: 0; }
 .lg-tariff-zero { flex: 0 0 9px; }
 .lg-wall { display: block; flex: 1; height: 10px; }
@@ -154,7 +150,7 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
 
 // Map tools: one sheet like the controls, its buttons split by hairlines
 .zoomctl {
-  position: absolute; right: 12px; bottom: 10px; z-index: 12;
+  position: absolute; right: 12px; bottom: calc(var(--key-h) + 10px); z-index: 12;
   display: flex; flex-direction: column; overflow: hidden;
   background: #fff; border: 1px solid @ungrey-border; border-radius: @ctl-radius; box-shadow: @ctl-lift;
   button {
@@ -169,7 +165,7 @@ body:not(.view-2d) .map-bl { flex-direction: row-reverse; justify-content: flex-
   }
 }
 #view-hint {
-  position: absolute; right: 54px; bottom: 10px; z-index: 11;
+  position: absolute; right: 54px; bottom: calc(var(--key-h) + 10px); z-index: 11;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-height: 24px; min-width: 24px; border: 0; cursor: pointer;
   font-size: 11px; color: @ungrey-text; background: #fff; opacity: 0.75; padding: 3px 8px;
@@ -228,3 +224,4 @@ body.view-2d #wall-scale { display: none !important; }
 
 // the route tooltip's colour chip (direction of trade)
 .tt-route { display: inline-block; width: 14px; height: 4px; margin-right: 5px; border-radius: 2px; vertical-align: 2px; }
+.tt-cls { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 1px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(35,31,32,0.15); }

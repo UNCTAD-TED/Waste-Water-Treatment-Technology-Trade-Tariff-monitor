@@ -84,7 +84,7 @@
   font: 500 19px/1.15 @font-family;
   font-variant-numeric: tabular-nums;
 }
-.profile-figure-rank, .profile-trade-note {
+.profile-figure-rank, .profile-trade-note, .profile-figure-vsall {
   display: block;
   margin: 4px 0 0;
   color: @ungrey-text;
@@ -279,6 +279,10 @@
 .acc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 600; color: @ungrey-dark;
   strong { font-size: 16px; color: @unblue-dark; font-variant-numeric: tabular-nums; } }
 .acc-ref { font-size: 11px; color: @ungrey-text; }
+// Safe Water Access: need and imports (imports per person; where the economy stands against both medians, in words)
+.ni-row { margin-top: 12px;
+  .acc-head + .acc-ref { margin-bottom: 6px; }
+  .ni-cls strong { display: inline-flex; align-items: center; } }
 .acc-note { margin: 3px 0 0; font-size: 11.5px; line-height: 1.45; color: @ungrey-text; }
 .acc-load { margin: 0 0 8px; font-size: 12px; }
 .acc-trend { margin: -2px 0 8px;
@@ -286,14 +290,17 @@
   .acc-hhi { stroke: #414b80; background: #414b80; } .acc-top { stroke: #c27a2c; background: #c27a2c; stroke-dasharray: 4 3; }
   .acc-legend { display: flex; gap: 12px; font-size: 11px; color: @ungrey-text;
     span { display: inline-flex; align-items: center; gap: 4px; } i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } } }
-.profile-need-duty { margin-bottom: 12px; }
+// the duty line on its own (no comparison box above it): room under it; inside the box it keeps the box's own spacing
+#panel-body > .profile-need-duty { margin-bottom: 12px; }
+.profile-vsall strong { color: @unblue-dark; }
 // Trade flows: three sentences one can quote, with their figures
 .facts-box { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #205980; border-radius: 0 8px 8px 0; background: #f4f8fb;
   h3 { display: flex; align-items: baseline; gap: 4px; margin: 0 0 6px; font-size: 13px; color: @ungrey-dark;
     span { font-weight: 500; font-size: 11px; color: @ungrey-text; margin-left: 4px; }
     .facts-copy { margin-left: auto; padding: 1px 8px; font-size: 11px; } }
   ul { margin: 0; padding-left: 16px; }
-  li { margin: 3px 0; font-size: 12.5px; line-height: 1.45; color: @ungrey-dark; b { color: #205980; } } }
+  li { margin: 3px 0; font-size: 12.5px; line-height: 1.45; color: @ungrey-dark; b { color: #205980; } }
+  .facts-note { margin: 4px 0 0; font-size: 11px; line-height: 1.35; color: @ungrey-text; } }
 .profile-group-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: @ungrey-text; }
 .si-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid @ungrey-border; font-size: 12.5px; font-weight: 600; color: @ungrey-dark; }
 .si-loading { font-size: 12px; color: @ungrey-text; }
@@ -333,6 +340,34 @@
   text { fill: #51627a; font-size: 10.5px; }
   .trend-current-year { fill: #334e76; font-weight: 600; }
 }
+// A route's history (Trade flows, Panel.renderPair): bars a year, hatched where known only from the supplier's report
+.pair-back { margin: 2px 0 10px; font-size: 12px; }
+.pair-view { padding: 0 2px; }
+.pair-what { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: @ungrey-dark; }
+.pair-chart {
+  display: block; overflow: visible;
+  .trend-axis { stroke: #dde6f2; }
+  .pair-base { stroke: #9baec7; }
+  text { fill: #51627a; font-size: 10.5px; }
+  .pair-bar { fill: @unblue-dark; transform-box: fill-box; transform-origin: bottom; animation: pair-grow 0.35s ease-out both; animation-delay: calc(var(--i) * 18ms); }
+  .pair-mirror { fill: url(#pair-hatch); stroke: @unblue-dark; stroke-width: 1; }
+  .pair-hatch-line { stroke: @unblue-dark; stroke-width: 1.6; }
+  // years in which neither side reported (a data correction, B2): grey hatch, as the mirror years' but in grey
+  .pair-none { fill: url(#trend-none-hatch); stroke: @ungrey; stroke-width: 1; stroke-dasharray: 2 2; }
+}
+@keyframes pair-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .pair-chart .pair-bar { animation: none; } }
+.pair-key { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 6px; font-size: 11px; line-height: 1.35; color: @ungrey-text;
+  span { display: inline-flex; align-items: flex-start; gap: 5px; }
+  .pair-key-sw { flex: none; width: 10px; height: 10px; margin-top: 1px; background: @unblue-dark; }
+  .pair-key-sw.pair-mirror { background: repeating-linear-gradient(45deg, #fff 0 1.5px, @unblue-dark 1.5px 3px); box-shadow: inset 0 0 0 1px @unblue-dark; }
+  .pair-key-sw.trend-none { background: repeating-linear-gradient(45deg, #fff 0 1.5px, @ungrey 1.5px 3px); box-shadow: inset 0 0 0 1px @ungrey; } }
+.trend-none-line { stroke: @ungrey; stroke-width: 1.2; }
+.si-trend .trend-none { fill: url(#trend-none-hatch); opacity: 0.8; }
+.pair-share { margin: 10px 0 4px; font-size: 12.5px; line-height: 1.45; color: @ungrey-dark; b { color: @unblue-dark; } }
+.pair-small { margin: 4px 0; font-size: 12px; line-height: 1.45; color: @ungrey-dark; }
+.si-duty-suppliers .pair-open { font-size: 11px; padding: 1px 6px; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .si-foot { padding-top: 10px; margin-top: 8px; border-top: 1px solid @rule-soft; font-size: 11px; line-height: 1.45; color: @ungrey-text; }
 .si-note { margin-top: 4px; font-size: 11px; line-height: 1.4; color: @ungrey-text; }
 // A caveat in words (ochre text, never a coloured box): e.g. imports known only from the exporters' reports

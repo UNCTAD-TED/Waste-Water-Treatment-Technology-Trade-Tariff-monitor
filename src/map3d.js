@@ -12,7 +12,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, tariffMapColor, TARIFF_SCALE } from './config.js';
+import { CONFIG, STATE, VIEW3D, fmtPct, tariffColor, tariffMapColor, TARIFF_SCALE, flowMapColor, vsAllBand } from './config.js';
 import { FlatBasemap } from './flat-basemap.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -547,11 +547,12 @@ export const Map3D = {
             if (STATE.lens === 'flows' && iso) return iso === STATE.focusedIso ? '#83b8d7' : '#e5e1dc';
             return iso ? CONFIG.need.plain : null;
         }
-        if (this.groundMode === 'hhi') {           // Trade flows: the measure chosen (STATE.flowMap, Data.flowMapValues)
-            const v = iso ? STATE.flowMapValues?.[iso]?.v : null;
-            if (v == null) return null;
-            const fm = STATE.flowMap === 'hhi' ? CONFIG.hhi : CONFIG.flowMaps[STATE.flowMap];
-            return fm.colors[d3.bisectRight(fm.bands, v)];
+        if (this.groundMode === 'hhi') {           // Trade flows: the measure chosen (STATE.flowMap, Data.flowMapValues): a band or a class
+            return flowMapColor(iso ? STATE.flowMapValues?.[iso]?.v : null);
+        }
+        if (this.groundMode === 'vsall') {         // Tariffs, against all goods: the band of the difference (STATE.vsAllValues)
+            const b = iso ? vsAllBand(STATE.vsAllValues?.[iso]) : null;
+            return b == null ? null : CONFIG.tariffMaps.vsall.colors[b];
         }
         if (this.groundMode === 'tariff') {
             const t = (STATE.lens === 'tariffs' ? STATE.mapTariffView : STATE.tariffView)[iso]?.value;
@@ -1077,30 +1078,34 @@ export const Map3D = {
     },
 
     // nodes: [{ iso, size (≥ 0, area-proportional), color }]; sizes are scaled to the largest (radius maxR).
-    setFlows(flows, nodes = [], labelIsos = [], { maxR = VIEW3D.circleMaxRadius } = {}) {
+    // `minR` (default: the 2D floor) keeps small circles visible; 0 = strictly area-proportional. A node with `ring` is drawn as an
+    // outline in its colour over a faint fill (the land's colour stays readable under it).
+    setFlows(flows, nodes = [], labelIsos = [], { maxR = VIEW3D.circleMaxRadius, minR = null } = {}) {
         this.invalidate();
         this._clearArcs(this.arcObjects, this.arcGroup);
         this.arcObjects = this._drawArcs(flows, this.arcGroup);
+        this._tintArcs(null);
         disposeMeshes(this.nodeGroup, this.nodeGroup.children.slice());
 
-        const minR = STATE.view === '2d' ? VIEW3D.circleMinRadius2d : 0.7;
-        const rScale = d3.scaleSqrt().domain([0, d3.max(nodes, n => n.size) || 1]).range([minR, maxR]);
+        const r0 = minR ?? (STATE.view === '2d' ? VIEW3D.circleMinRadius2d : 0.7);
+        const rScale = d3.scaleSqrt().domain([0, d3.max(nodes, n => n.size) || 1]).range([r0, maxR]);
+        this.nodeRadius = rScale;           // scene units, for a size key (App._peopleKey)
         nodes.slice().sort((a, b) => b.size - a.size).forEach((n, i) => {          // big first, small on top
             const p = this.scenePos(n.iso, 0.25);
             if (!p) return;
             const r = rScale(n.size);
             const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2),
-                new THREE.MeshBasicMaterial({ color: hex(n.color), transparent: true, opacity: 0.92, depthWrite: false }));
+                new THREE.MeshBasicMaterial({ color: hex(n.color), transparent: true, opacity: n.ring ? 0.1 : 0.92, depthWrite: false }));
             disc.position.copy(p);
             disc.renderOrder = 5 + i * 0.001;
             disc.userData.iso = n.iso;
             // white halo + dark hairline so circles read over any ground
-            const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.45, 32).rotateX(-Math.PI / 2),
-                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+            const ring = new THREE.Mesh(new THREE.RingGeometry(n.ring ? r + 0.42 : r, r + (n.ring ? 0.7 : 0.45), 48).rotateX(-Math.PI / 2),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: n.ring ? 0.75 : 1, depthWrite: false }));
             ring.position.copy(p).setY(0.26);
             ring.renderOrder = 5.5 + i * 0.001;
-            const line = new THREE.Mesh(new THREE.RingGeometry(r + 0.45, r + 0.62, 32).rotateX(-Math.PI / 2),
-                new THREE.MeshBasicMaterial({ color: 0x4f4740, transparent: true, opacity: 0.8, depthWrite: false }));
+            const line = new THREE.Mesh(new THREE.RingGeometry(n.ring ? r : r + 0.45, r + (n.ring ? 0.42 : 0.62), 48).rotateX(-Math.PI / 2),
+                new THREE.MeshBasicMaterial({ color: n.ring ? hex(n.color) : 0x4f4740, transparent: true, opacity: n.ring ? 1 : 0.8, depthWrite: false }));
             line.position.copy(p).setY(0.27);
             line.renderOrder = 5.6 + i * 0.001;
             const k = this._nodeScale ?? 1;
@@ -1220,17 +1225,24 @@ export const Map3D = {
             this._moveRaf = null;
             const hit = this._hitTest(e);
             this.setHover(hit?.type === 'country' ? hit.iso : null);
-            const arcHit = hit?.type === 'arc';
-            this.invalidate();
-            for (const { flow, line: { material } } of this.arcObjects) {
-                const on = arcHit && flow === hit.flow;
-                const { base, restTint } = material.userData;
-                const tint = arcHit && on ? 0 : arcHit && !STATE.focusedIso ? 0.7 : restTint;
-                material.color.copy(base).lerp(WHITE, tint);
-            }
+            this._tintArcs(hit?.type === 'arc' ? hit.flow : null);
             this.labelRenderer.domElement.style.cursor = hit ? 'pointer' : '';
             this.handlers.onHover?.(hit, e);
         });
+    },
+
+    // Route tints: the route under the pointer, else the route whose history is open (STATE.pair), at full colour and the others
+    // faded; with neither, every route at rest
+    _tintArcs(hitFlow) {
+        this.invalidate();
+        const p = STATE.pair;
+        const isPair = (f) => p && f.exporter === p.exp && f.importer === p.imp;
+        const sel = hitFlow || this.arcObjects.find(a => isPair(a.flow))?.flow || null;
+        for (const { flow, line: { material } } of this.arcObjects) {
+            const { base, restTint } = material.userData;
+            const tint = !sel ? restTint : flow === sel ? 0 : hitFlow && STATE.focusedIso ? restTint : 0.7;
+            material.color.copy(base).lerp(WHITE, tint);
+        }
     },
 
     // ── Render loop ──────────────────────────────────────────────────
@@ -1242,6 +1254,8 @@ export const Map3D = {
             this._nodeScale = ns;
             for (const o of this.nodeGroup.children) o.scale.set(ns, 1, ns);
             this._dirty = true;
+            clearTimeout(this._nsTimer);
+            this._nsTimer = setTimeout(() => this.handlers.onNodeScale?.(), 150);
         }
         const arcMotionChanged = this._syncArcMotion();
         if (!this._dirty) {
@@ -1274,6 +1288,14 @@ export const Map3D = {
             if (hit) o.element.style.visibility = 'hidden';
             else placed.push(r);
         }
+    },
+
+    // A circle's radius on screen (px) for a value: the scene radius of the last setFlows, the zoom shrink and the camera's scale
+    nodeRadiusPx(v) {
+        if (!this.nodeRadius) return 0;
+        const { width } = this.container.getBoundingClientRect();
+        const px = width * this.camera.zoom / (this.camera.right - this.camera.left);
+        return this.nodeRadius(v) * (this._nodeScale ?? 1) * px;
     },
 
     // Screen position (px, relative to the container) of an economy's label point

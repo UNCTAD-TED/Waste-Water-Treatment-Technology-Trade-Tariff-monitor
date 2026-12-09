@@ -53,8 +53,9 @@
 }
 // each option row only where it applies
 #race-opts, #compare-opts { display: none; }
-body:not(.lens-flows) #into-group, body.has-focus #into-group, body:not(.lens-flows) #flow-map-fld { display: none; }
-// the lens's options in one row: which importers or direction, and what the land's colour shows
+body:not(.lens-flows) #count-group, body:not(.lens-flows) #flow-map-fld, body:not(.lens-tariffs) #tariff-map-fld { display: none; }
+#count-group .fm-cap { cursor: default; }
+// the lens's options in one row: how many routes, which direction, and what the land's colour shows
 .dock-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; }
 .stage-top .flow-measure {
   .fm-cap { margin: 0 4px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: @ungrey-text; cursor: pointer; }
@@ -68,8 +69,8 @@ body:not(.lens-flows) #into-group, body.has-focus #into-group, body:not(.lens-fl
     &:focus-visible { outline: 2px solid @unblue; outline-offset: 1px; }
   }
 }
-body:not(.has-focus):not(.has-group) #dir-group, body.has-group:not(.lens-flows) #dir-group { display: none; }
-body.has-group #into-group, body.has-group #race-of { display: none; }
+body:not(.has-focus):not(.has-group) #dir-group, body:not(.lens-flows) #dir-group { display: none; }   /* routes only on Trade flows */
+body.has-group #race-of { display: none; }
 body.tab-race #race-opts { display: flex; }
 body.tab-compare #compare-opts { display: flex; }
 .stage-top .stage-r { flex-shrink: 0; }
@@ -235,6 +236,6 @@ body.tab-race .view, body.tab-compare .view { padding-top: 84px; }
   .stage-top .map-layer-dock .flow-switch { width: auto; margin: 0; padding: 2px;
     .btn-toggle { padding-block: 5px; background-image: none; } }
   .view { padding: 90px 12px 12px; }
-  body.tab-race .view, body.tab-compare .view { padding-top: 90px; }
+  body.tab-race .view, body.tab-compare .view { padding-top: 122px; }     // room for the options, on two rows on a phone (mobile.less)
   .v-head h2 { font-size: 19px; }
 }

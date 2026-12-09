@@ -12,15 +12,20 @@
     .header-title { padding: 7px 0; min-height: 50px; }
   }
 
-  .map-bl { left: 8px; bottom: 8px; }
-  .legend { max-width: calc(100vw - 64px); font-size: 12px; &.min .lg-t { font-size: 13px; } .lg-x { width: 30px; height: 28px; } .lg-hhi-section { width: auto; }
-    // open, it stays under the lens's options: it scrolls inside, and an (i)'s words open in its flow
+  .map-bl { left: 8px; bottom: calc(var(--key-h) + 8px); }
+  .legend { padding: 6px 40px 7px 10px; font-size: 12px;
     &:not(.min) { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
-    .lg-note { position: static; margin-top: 4px; padding: 6px 8px; box-shadow: none; background: @unblue-bg; flex-basis: 100%; }
+    &.min .lg-t { font-size: 13px; }
+    .lg-x { width: 30px; height: 28px; top: 4px; }
+    #legend-content { gap: 8px; }
+    .legend-section { gap: 5px 10px; }
+    .legend-section + .legend-section { padding-top: 7px; border-top: 1px solid @rule-soft; }
+    // an (i)'s words open in the strip's flow
+    .lg-note { position: static; width: auto; margin-top: 4px; padding: 6px 8px; box-shadow: none; background: @unblue-bg; flex-basis: 100%; }
     .lg-i:hover + .lg-note { display: none; }
     .lg-i[aria-expanded="true"] + .lg-note { display: block; }
-    .lg-flow { flex-basis: 40%; font-size: 11.5px; } }
-  .zoomctl { right: 8px; bottom: 8px; button { width: 34px; height: 34px; } #view-zoom-in, #view-zoom-out { display: none; } }
+    .lg-flow { font-size: 11.5px; } }
+  .zoomctl { right: 8px; bottom: calc(var(--key-h) + 8px); button { width: 34px; height: 34px; } #view-zoom-in, #view-zoom-out { display: none; } }
   #view-hint { display: none; }
   #wall-scale { display: none !important; }
 
@@ -132,9 +137,17 @@
   #race-head h2 { white-space: normal; }
 }
 
-// Compare's toolbar on a phone: the switches without their captions (Colour, Size), so the chart switch and the colours fit
+// Compare's toolbar on a phone: the switches without their captions (Colour, Size), so the chart switch and the colours fit.
+// Trends' and Compare's option rows wrap onto a second line rather than run past the screen's edge (no hairline between groups
+// that may now sit on two lines)
 @media (max-width: 767px) {
   #compare-opts .tb-cap { display: none; }
+  #race-opts, #compare-opts { flex-wrap: wrap; row-gap: 3px;
+    .tb-seg { flex-wrap: wrap; }
+    #race-of, #bubble-group { margin-inline-start: 0; padding-inline-start: 0; border-inline-start: 0; } }
+  // Compare on a phone: the headline, then the chart (its axes clear of the time line), then the words, the key and the note
+  #view-compare { #cmp-head { display: contents; } #cmp-head h2 { order: 0; } .cmp-wrap { order: 1; } #cmp-head p { order: 2; margin-top: 8px; }
+    .cmp-colors { order: 3; } #cmp-note { order: 4; } }
 }
 // "What the data say" on a phone: the year and goods under the title, the Copy button beside it
 @media (max-width: 767px) {

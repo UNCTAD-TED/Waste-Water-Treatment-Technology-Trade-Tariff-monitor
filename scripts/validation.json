@@ -1,46 +1,121 @@
 {
-  "trade_rows": 1522367,
+  "trade_rows": 1522891,
   "share_importer_reported": 0.9741,
+  "pairs": {
+    "importers": 234,
+    "pairs": 26111,
+    "adds_up_to_trend": true,
+    "importers_not_adding_up": 0,
+    "largest_file": "USA",
+    "largest_kb": 208,
+    "total_kb": 14674,
+    "samples": [
+      {
+        "exporter": "MEX",
+        "importer": "USA",
+        "series": [
+          3859983482,
+          4407825605,
+          5382681720,
+          6210660253,
+          6697405526,
+          6859757349,
+          7077408470,
+          7318793815,
+          8109461123,
+          8700379399,
+          8041148097,
+          8917021379,
+          10570851959,
+          12247314541,
+          13124637417
+        ],
+        "mirror_years": [],
+        "first": [
+          2010,
+          0.216
+        ],
+        "latest": [
+          2024,
+          0.278
+        ]
+      },
+      {
+        "exporter": "CHN",
+        "importer": "RUS",
+        "series": [
+          364361932,
+          528795212,
+          559552572,
+          677918805,
+          752582620,
+          551696298,
+          858759193,
+          948509308,
+          752312783,
+          784603218,
+          898797887,
+          1103784482,
+          1616304946,
+          1956335655,
+          2149740912
+        ],
+        "mirror_years": [
+          2022,
+          2023,
+          2024
+        ],
+        "first": [
+          2010,
+          0.0806
+        ],
+        "latest": [
+          2024,
+          0.7652
+        ]
+      }
+    ]
+  },
   "flow_file_kb": {
-    "2010": 919,
-    "2011": 949,
+    "2010": 925,
+    "2011": 955,
     "2012": 983,
     "2013": 1005,
     "2014": 1015,
     "2015": 1033,
     "2016": 1053,
     "2017": 1082,
-    "2018": 1102,
-    "2019": 1120,
-    "2020": 1088,
-    "2021": 1127,
-    "2022": 1168,
-    "2023": 1185,
-    "2024": 1153
+    "2018": 1099,
+    "2019": 1117,
+    "2020": 1086,
+    "2021": 1126,
+    "2022": 1167,
+    "2023": 1184,
+    "2024": 1152
   },
   "world_total_by_year": {
-    "2010": 140234016587,
-    "2011": 166187705329,
+    "2010": 140350036197,
+    "2011": 166268093422,
     "2012": 172349901911,
-    "2013": 182185221955,
+    "2013": 181880715682,
     "2014": 189333707078,
     "2015": 175673574538,
     "2016": 176539923110,
     "2017": 191277716100,
-    "2018": 206749994547,
-    "2019": 208252354991,
-    "2020": 197822288583,
-    "2021": 228660507278,
-    "2022": 249624216011,
-    "2023": 268466194240,
-    "2024": 272108982518
+    "2018": 206748248722,
+    "2019": 208251297562,
+    "2020": 197821574135,
+    "2021": 228659642542,
+    "2022": 249623444465,
+    "2023": 268465445241,
+    "2024": 272106996420
   },
   "tariff_countries": 196,
   "water_countries": 158,
   "countries": 243,
   "groups": {
     "lldc": 32,
-    "sids": 42,
+    "sids": 46,
     "ldc": 44,
     "eu": 27,
     "subregions": 20,
@@ -142,180 +217,720 @@
     "KEN": 3.75,
     "NGA": 6.41
   },
+  "mfn_vs_all_goods": {
+    "source": "WDI TM.TAX.MRCH.SM.FN.ZS",
+    "max_year_gap": 2,
+    "pairing": {
+      "same_year": 37,
+      "nearest_year": 147,
+      "none": 9,
+      "none_list": [
+        "AIA",
+        "COK",
+        "DMA",
+        "KNA",
+        "LCA",
+        "MSR",
+        "SPM",
+        "TWN",
+        "WLF"
+      ]
+    },
+    "units": 158,
+    "above": 11,
+    "below": 142,
+    "same": 5,
+    "band_edges": [
+      -10,
+      -5,
+      -0.5,
+      0.5,
+      5
+    ],
+    "bands": [
+      8,
+      73,
+      53,
+      18,
+      4,
+      2
+    ],
+    "difference_pp": {
+      "min": -17.16,
+      "p25": -6.72,
+      "median": -5.12,
+      "p75": -1.67,
+      "max": 7.76
+    },
+    "eu": -4.01,
+    "largest_above": [
+      [
+        "MDV",
+        7.76
+      ],
+      [
+        "BHS",
+        6.74
+      ],
+      [
+        "COM",
+        3.9
+      ],
+      [
+        "ABW",
+        2.84
+      ],
+      [
+        "CYM",
+        1.11
+      ]
+    ],
+    "largest_below": [
+      [
+        "ZWE",
+        -17.16
+      ],
+      [
+        "EGY",
+        -14.51
+      ],
+      [
+        "SDN",
+        -12.71
+      ],
+      [
+        "UGA",
+        -11.97
+      ],
+      [
+        "TUR",
+        -11.76
+      ]
+    ],
+    "sample": {
+      "ETH": [
+        11.5,
+        2021,
+        17.2,
+        2021
+      ],
+      "KEN": [
+        3.75,
+        2023,
+        14.45,
+        2022
+      ],
+      "NGA": [
+        6.41,
+        2023,
+        12.12,
+        2022
+      ],
+      "IND": [
+        7.33,
+        2023,
+        15.02,
+        2022
+      ],
+      "BRA": [
+        12.41,
+        2023,
+        13.5,
+        2022
+      ],
+      "USA": [
+        0.57,
+        2023,
+        3.53,
+        2022
+      ],
+      "CHN": [
+        4.27,
+        2023,
+        7.42,
+        2022
+      ],
+      "DEU": [
+        1.23,
+        2023,
+        5.24,
+        2022
+      ]
+    }
+  },
   "need_quartile_median_tariff": [
-    2.68,
+    3.0,
     2.51,
     3.57,
     6.41
   ],
-  "need_tariff_spearman": 0.427,
-  "need_tariff_n": 109,
+  "need_tariff_spearman": 0.432,
+  "need_tariff_n": 108,
   "tariff_gap_sensitivity": {
     "eu_once": {
-      "n": 109,
+      "n": 108,
       "quartile_median_tariff": [
-        2.68,
+        3.0,
         2.51,
         3.57,
         6.41
       ],
-      "gap": 2.39,
-      "spearman": 0.427
+      "gap": 2.14,
+      "spearman": 0.432
     },
     "eu_members_separately": {
-      "n": 135,
+      "n": 134,
       "quartile_median_tariff": [
         1.23,
-        2.18,
-        3.11,
+        1.86,
+        3.17,
         6.4
       ],
       "gap": 5.2,
-      "spearman": 0.513
+      "spearman": 0.521
     },
     "tariff_year_2020_on": {
-      "n": 101,
+      "n": 102,
       "quartile_median_tariff": [
         2.68,
         2.36,
-        3.42,
+        3.57,
         6.41
       ],
       "gap": 2.39,
-      "spearman": 0.457
+      "spearman": 0.454
     },
     "without_monitoring_control": {
-      "n": 109,
+      "n": 108,
       "quartile_median_tariff": [
-        3.14,
+        3.28,
         2.9,
         4.21,
         7.25
       ],
-      "gap": 2.31,
-      "spearman": 0.37
+      "gap": 2.21,
+      "spearman": 0.377
     },
     "filtration_aeration_process": {
-      "n": 109,
+      "n": 108,
       "quartile_median_tariff": [
-        2.91,
+        3.0,
         3.45,
         4.49,
         7.86
       ],
-      "gap": 2.7,
-      "spearman": 0.422
+      "gap": 2.62,
+      "spearman": 0.431
     },
     "parts_only": {
-      "n": 109,
+      "n": 108,
       "quartile_median_tariff": [
-        2.66,
+        3.0,
         3.33,
         3.83,
         6.67
       ],
-      "gap": 2.51,
-      "spearman": 0.379
+      "gap": 2.22,
+      "spearman": 0.388
     },
     "machines_only": {
-      "n": 107,
+      "n": 106,
       "quartile_median_tariff": [
         4.0,
-        2.83,
+        3.29,
         4.34,
         7.4
       ],
       "gap": 1.85,
-      "spearman": 0.29
+      "spearman": 0.294
     }
   },
   "people_without_2024": {
     "economies": 158,
     "total": 1976099990,
     "high_need": 1160156201,
-    "with_tariff": 1946763377,
-    "above_median_tariff": 1355026110,
-    "median_tariff_eu_once": 4.03,
+    "with_tariff": 1948033229,
+    "above_median_tariff": 1352989443,
+    "median_tariff_eu_once": 4.06,
     "high_need_high_tariff": 928180567,
     "ldc": 600510125
   },
   "imports_per_person_2024": {
+    "years": [
+      2022,
+      2024
+    ],
+    "population_year": 2024,
     "best_access": {
-      "median": 133.411,
+      "median": 122.209,
       "n": 18
     },
     "world": {
-      "median": 21.65,
-      "n": 197
+      "median": 19.73,
+      "n": 194
     },
     "high_need": {
-      "median": 5.571,
+      "median": 4.687,
       "n": 40
     },
     "ldc": {
-      "median": 2.796,
-      "n": 44
+      "median": 2.412,
+      "n": 43
     },
     "growth_since_2010": {
-      "world": 1.94,
-      "high_need": 2.593,
-      "high_need_without_top2": 1.642,
-      "high_need_top2_share": 0.798
+      "years": [
+        [
+          2010,
+          2012
+        ],
+        [
+          2022,
+          2024
+        ]
+      ],
+      "world": 1.65,
+      "high_need": 2.102,
+      "high_need_without_top2": 1.724,
+      "high_need_top2_share": 0.787
+    }
+  },
+  "imports_per_person_map_2024": {
+    "years": [
+      2022,
+      2024
+    ],
+    "economies": 220,
+    "median_eu_once": 19.73,
+    "bands": [
+      48,
+      51,
+      35,
+      55,
+      31
+    ],
+    "sample": {
+      "ETH": 1.071,
+      "NGA": 2.086,
+      "IND": 3.89,
+      "BRA": 15.173,
+      "DEU": 271.108,
+      "USA": 129.225,
+      "SGP": 962.752
+    }
+  },
+  "need_and_imports_2024": {
+    "units": 121,
+    "median_without_safe_water": 32.0,
+    "median_imports_per_person": 18.169,
+    "classes": {
+      "water_above_imports_below": 45,
+      "water_above_imports_above": 15,
+      "water_below_imports_below": 16,
+      "water_below_imports_above": 45
+    },
+    "eu": "water_below_imports_above",
+    "water_above_imports_below": [
+      "AFG",
+      "BEN",
+      "BGD",
+      "CAF",
+      "CIV",
+      "COD",
+      "COG",
+      "DOM",
+      "ETH",
+      "GHA",
+      "GMB",
+      "GNB",
+      "GTM",
+      "HND",
+      "IDN",
+      "IRQ",
+      "KHM",
+      "LAO",
+      "LBN",
+      "LKA",
+      "LSO",
+      "MDG",
+      "MMR",
+      "MOZ",
+      "MWI",
+      "NGA",
+      "NPL",
+      "PAK",
+      "PER",
+      "PHL",
+      "PRK",
+      "PRY",
+      "SEN",
+      "SLE",
+      "STP",
+      "SWZ",
+      "TCD",
+      "TGO",
+      "TJK",
+      "TON",
+      "TZA",
+      "UGA",
+      "VUT",
+      "WSM",
+      "ZWE"
+    ],
+    "water_above_imports_below_people_without": 1301020244,
+    "sample": {
+      "ETH": "water_above_imports_below",
+      "NGA": "water_above_imports_below",
+      "IND": "water_below_imports_below",
+      "BRA": "water_below_imports_below",
+      "MEX": "water_above_imports_above",
+      "USA": "water_below_imports_above",
+      "DEU": "water_below_imports_above",
+      "ROU": "water_below_imports_above",
+      "KEN": null,
+      "CHN": null,
+      "PRI": null
+    },
+    "exporter_note": {
+      "share": 0.25,
+      "economies_with_both": 147,
+      "flagged": 63,
+      "flagged_in_first_class": [
+        "DOM",
+        "IDN",
+        "LBN",
+        "LKA",
+        "PHL",
+        "SWZ"
+      ],
+      "sample": {
+        "IND": true,
+        "BRA": true,
+        "MEX": true,
+        "DEU": true,
+        "ROU": true,
+        "ETH": false,
+        "NGA": false,
+        "ZAF": true,
+        "TUR": true
+      }
     }
   },
   "duty_2024_MFN": {
-    "total": 6660228306,
-    "high_need_importers": 870831777,
+    "total": 6678592459,
+    "high_need_importers": 870669606,
     "q3_need": 52.17
   },
   "duty_2024_AHS": {
-    "total": 4574418386,
-    "high_need_importers": 537645397,
+    "total": 4576135015,
+    "high_need_importers": 537483370,
     "q3_need": 52.17
   },
   "hhi_2024": {
-    "economies": 213,
-    "median": 0.1668,
+    "eu": "one supplier and one importer (extra-EU imports); members take its value",
+    "economies": 187,
+    "median": 0.2839,
     "bands": [
-      94,
-      54,
-      50,
-      15
+      6,
+      73,
+      83,
+      25
     ],
     "sample": {
-      "KEN": 0.1741,
-      "IND": 0.1411,
-      "BRA": 0.115,
-      "RUS": 0.5922,
-      "ETH": 0.2853,
-      "DEU": 0.0537
-    }
+      "KEN": 0.2261,
+      "IND": 0.2027,
+      "BRA": 0.2066,
+      "RUS": 0.5943,
+      "ETH": 0.324,
+      "DEU": 0.1395
+    },
+    "eu_value": 0.1395,
+    "eu_top_supplier": "CHN"
   },
   "flows_facts_2024": {
     "south_share": 0.4548,
     "top": "CHN",
     "top_share": 0.3183,
     "with_hhi": 40,
-    "over_half_one_supplier": 15,
-    "median_hhi": 0.2411,
-    "median_hhi_all": 0.1668
+    "over_half_one_supplier": 16,
+    "median_hhi": 0.2967,
+    "median_hhi_all": 0.2839
+  },
+  "within_region_2024": {
+    "world": 0.5125,
+    "regions": {
+      "Africa": 0.0668,
+      "Americas": 0.4039,
+      "Asia": 0.4912,
+      "Europe": 0.6755,
+      "Oceania": 0.0368
+    },
+    "routes": 15309,
+    "region_routes": {
+      "Africa": 693,
+      "Americas": 725,
+      "Asia": 1230,
+      "Europe": 1546,
+      "Oceania": 82
+    },
+    "top": {
+      "20": {
+        "share": 0.2499,
+        "by_development": {
+          "north-south": 4,
+          "south-north": 6,
+          "south-south": 3,
+          "north-north": 7
+        }
+      },
+      "50": {
+        "share": 0.3924,
+        "by_development": {
+          "north-south": 7,
+          "south-north": 8,
+          "south-south": 7,
+          "north-north": 28
+        }
+      },
+      "100": {
+        "share": 0.5219,
+        "by_development": {
+          "north-south": 20,
+          "south-north": 20,
+          "south-south": 14,
+          "north-north": 46
+        }
+      }
+    }
   },
   "faced_2024": {
-    "exporters": 136,
-    "median": 2.3971,
+    "exporters": 135,
+    "median": 2.3692,
     "sample": {
-      "CHN": 3.6156,
-      "DEU": 1.8038,
+      "CHN": 3.6115,
+      "DEU": 1.8156,
       "USA": 2.6409,
-      "IND": 3.5,
-      "KEN": 6.2315,
-      "ZAF": 5.4683
+      "IND": 3.4892,
+      "KEN": 6.0749,
+      "ZAF": 5.4426
     }
+  },
+  "data_corrections": {
+    "excluded_rows": [
+      {
+        "reporter": 364,
+        "partner": 626,
+        "hs": "841391",
+        "year": 2013,
+        "value": 304506273
+      },
+      {
+        "reporter": 140,
+        "partner": 796,
+        "hs": "842121",
+        "year": 2024,
+        "value": 1601444
+      }
+    ],
+    "former_sudan": {
+      "years": [
+        2010,
+        2011
+      ],
+      "reported_by_sudan": {
+        "2010": 96241153,
+        "2011": 66149791
+      },
+      "reported_by_partners": {
+        "2010": 160037905,
+        "2011": 142876004
+      }
+    },
+    "no_exports_from": {
+      "PRK": {
+        "from": 2018,
+        "rows": 491,
+        "value_by_year": {
+          "2018": 1745825,
+          "2019": 1057429,
+          "2020": 714448,
+          "2021": 864736,
+          "2022": 771546,
+          "2023": 748999,
+          "2024": 384654
+        }
+      }
+    },
+    "incomplete": {
+      "BLR": {
+        "2022": [
+          "RUS"
+        ],
+        "2023": [
+          "RUS"
+        ],
+        "2024": [
+          "RUS"
+        ]
+      },
+      "DMA": {
+        "2024": [
+          "ARE"
+        ]
+      },
+      "IRN": {
+        "2024": [
+          "ARE"
+        ]
+      }
+    },
+    "understated": {
+      "ALB": {
+        "2022": 0.234
+      },
+      "BEN": {
+        "2022": 0.491
+      },
+      "BMU": {
+        "2024": 0.336
+      },
+      "COM": {
+        "2022": 0.061,
+        "2023": 0.058
+      },
+      "CYP": {
+        "2022": 0.488
+      },
+      "DJI": {
+        "2023": 0.315
+      },
+      "DMA": {
+        "2022": 0.495
+      },
+      "GHA": {
+        "2024": 0.474
+      },
+      "GUY": {
+        "2022": 0.412
+      },
+      "IRQ": {
+        "2022": 0.24,
+        "2023": 0.106,
+        "2024": 0.275
+      },
+      "KGZ": {
+        "2022": 0.388,
+        "2023": 0.312,
+        "2024": 0.266
+      },
+      "LAO": {
+        "2023": 0.495
+      },
+      "LBR": {
+        "2022": 0.045,
+        "2023": 0.049
+      },
+      "MLT": {
+        "2022": 0.44,
+        "2023": 0.447
+      },
+      "MMR": {
+        "2022": 0.4,
+        "2023": 0.381,
+        "2024": 0.329
+      },
+      "PAN": {
+        "2022": 0.275,
+        "2023": 0.39,
+        "2024": 0.334
+      },
+      "PYF": {
+        "2023": 0.257,
+        "2024": 0.281
+      },
+      "TGO": {
+        "2023": 0.469,
+        "2024": 0.432
+      },
+      "TJK": {
+        "2023": 0.266
+      },
+      "TLS": {
+        "2022": 0.366
+      },
+      "WSM": {
+        "2022": 0.469
+      },
+      "YEM": {
+        "2023": 0.034,
+        "2024": 0.061
+      }
+    },
+    "tariffs": {
+      "reporter_fix": {
+        "891": "SRB"
+      },
+      "serbia_mfn": 2021,
+      "excluded_records": [
+        "MYT"
+      ],
+      "min_year": 2015,
+      "older": {
+        "DJI": 2014,
+        "ERI": 2006,
+        "TKM": 2002
+      }
+    },
+    "sids_extra": {
+      "added": [
+        "BHR",
+        "MHL",
+        "NRU",
+        "TUV"
+      ],
+      "sids_before": 42,
+      "sids_after": 46
+    },
+    "ship_registry": {
+      "MHL": {
+        "imports_per_person_without_rule": 1841.57,
+        "imports_2024": 54809986
+      },
+      "LBR": {
+        "imports_per_person_without_rule": 9.39,
+        "imports_2024": 104491252
+      }
+    },
+    "incomplete_ppyears": {
+      "BLR": [
+        2022,
+        2023,
+        2024
+      ],
+      "DMA": [
+        2024
+      ],
+      "IRN": [
+        2024
+      ]
+    },
+    "understated_years": [
+      2022,
+      2023,
+      2024
+    ],
+    "understated_min_usd": 1000000.0
   },
   "download": {
     "release": "1.0 (November 2026)",
     "economies": 243,
-    "tariff_rows": 3032,
-    "zip_kb": 23
+    "economy_columns": 26,
+    "flags": {
+      "imports_incomplete": 3,
+      "imports_understated": 22,
+      "ship_registry": 2,
+      "mfn_old_schedule": 3
+    },
+    "tariff_rows": 2987,
+    "zip_kb": 24
   }
 }

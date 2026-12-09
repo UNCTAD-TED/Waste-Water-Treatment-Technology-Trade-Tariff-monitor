@@ -154,13 +154,21 @@
                     </button>
                   </div>
                   <div class="dock-row">
-                  <div class="tb-seg flow-switch" id="into-group" role="group" aria-label="Importers shown">
-                      <button class="into-btn btn-toggle" data-into="high" title="Routes into economies with the largest shares of people without safely managed drinking water">Highest-need importers</button>
-                      <button class="into-btn btn-toggle" data-into="all" title="Routes into every economy in scope">All importers</button>
+                  <!-- Trade flows: how many of the largest routes are drawn (CONFIG.routeCounts) -->
+                  <div class="tb-seg flow-switch flow-measure" id="count-group" role="group" aria-label="How many of the largest routes are drawn">
+                      <span class="fm-cap" aria-hidden="true">Routes</span>
+                      <button class="count-btn btn-toggle" data-count="20" title="The 20 largest routes">20</button>
+                      <button class="count-btn btn-toggle" data-count="50" title="The 50 largest routes">50</button>
+                      <button class="count-btn btn-toggle" data-count="100" title="The 100 largest routes">100</button>
                   </div>
                   <div class="tb-seg flow-switch" id="dir-group" role="group" aria-label="Trade direction">
                       <button class="dir-btn btn-toggle" data-dir="imp" title="Where the selected economy's imports come from">Imports</button>
                       <button class="dir-btn btn-toggle" data-dir="exp" title="Where the selected economy's exports go">Exports</button>
+                  </div>
+                  <!-- Tariffs: what the land's colour shows (the same field as Trade flows' measure) -->
+                  <div class="flow-switch flow-measure" id="tariff-map-fld">
+                      <label class="fm-cap" for="tariff-map">Colour</label>
+                      <select id="tariff-map" title="What the colour of the land shows"></select>
                   </div>
                   <!-- Trade flows: what the land's colour shows (a field like the equipment picker, at the options' scale) -->
                   <div class="flow-switch flow-measure" id="flow-map-fld">
@@ -184,14 +192,15 @@
             <!-- The map and everything laid on it -->
             <div id="mapwrap">
                 <div id="map-container" role="img" aria-label="World map of tariffs, trade flows or the share of the population without safely managed drinking water"></div>
-                <!-- Bottom left: the 3D wall ruler above the legend -->
+                <!-- Bottom left: the 3D wall ruler, above the key -->
                 <div class="map-bl">
                     <div id="wall-scale" aria-hidden="true"></div>
-                    <div id="legend-panel" class="legend">
-                        <button id="legend-toggle" class="lg-x" type="button" aria-expanded="true" aria-controls="legend-content" title="Hide the legend"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button>
-                        <span class="lg-t">Legend</span>
-                        <div id="legend-content"></div>
-                    </div>
+                </div>
+                <!-- The key: a strip along the map's lower edge; the map is drawn above it, never under it -->
+                <div id="legend-panel" class="legend" role="region" aria-label="Legend">
+                    <button id="legend-toggle" class="lg-x" type="button" aria-expanded="true" aria-controls="legend-content" title="Hide the legend"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button>
+                    <span class="lg-t">Legend</span>
+                    <div id="legend-content"></div>
                 </div>
                 <!-- Map tools: one strip split by hairlines -->
                 <div id="view-controls" class="zoomctl" aria-label="Map view controls">

@@ -20,6 +20,11 @@ M49_DEVELOPED = set('AND FRO GIB IMN LIE MCO SMR VAT BMU SPM CCK CXR HMD NFK'.sp
 # The UN list has 44 (OHRLLS; Bangladesh, Lao PDR and Nepal are due to leave it on 24 November 2026 and are still counted).
 LDC_EXTRA = {'TUV'}
 
+# Small island developing States missing from Comtrade's SIDS flag (the only other source of the flag; it is set for reporters only, so
+# these four UN members on the UN-OHRLLS list of small island developing States are added by name). Group membership is otherwise
+# unchanged: territories that are not UN members are flagged as Comtrade flags them (see docs/METHODOLOGY.md, Data corrections).
+SIDS_EXTRA = {'BHR', 'MHL', 'NRU', 'TUV'}
+
 # Landlocked developing countries (LLDCs): the UN list of 32 (UN-OHRLLS), for the Monitor's economic groups.
 LLDC = set('''AFG ARM AZE BTN BOL BWA BFA BDI CAF TCD SWZ ETH KAZ KGZ LAO LSO MWI MLI MNG NPL NER MKD PRY MDA RWA SSD TJK
 TKM UGA UZB ZMB ZWE'''.split())

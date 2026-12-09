@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-    { ignores: ['dist/', 'node_modules/', 'qa/shots/', 'public/'] },
+    { ignores: ['dist/', 'node_modules/', 'qa/shots/', 'public/', '.github/modernize/'] },
     js.configs.recommended,
     {
         languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.browser },

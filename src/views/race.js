@@ -7,14 +7,17 @@ import { prefersReducedMotion } from '../motion.js';
 import { Groups } from '../groups.js';
 
 const $ = (id) => document.getElementById(id);
-const NAME = (iso) => Data.name(iso);          // official UN names, no short forms; long ones wrap on two lines (below)
-// a long name on two lines, cut at the space nearest its middle
-const twoLines = (t, max) => {
+const NAME = (iso) => Data.name(iso);          // official UN names, no short forms; long ones wrap (below)
+// a long name on up to three lines of about `max` characters (word by word); the label is then made smaller if a line is still
+// wider than the room beside the bar (Race._draw), so no name is cut
+const nameLines = (t, max) => {
     if (t.length <= max) return [t];
-    const sp = [...t.matchAll(/ /g)].map(m => m.index);
-    if (!sp.length) return [t];
-    const cut = sp.reduce((a, b) => (Math.abs(b - t.length / 2) < Math.abs(a - t.length / 2) ? b : a));
-    return [t.slice(0, cut), t.slice(cut + 1)];
+    const lines = [];
+    for (const w of t.split(' ')) {
+        if (lines.length && (lines[lines.length - 1] + ' ' + w).length <= max) lines[lines.length - 1] += ' ' + w;
+        else lines.push(w);
+    }
+    return lines.length > 3 ? nameLines(t, Math.ceil(max * 1.25)) : lines;
 };
 const BAR = '#74b9a9', LEAD = '#256550';
 
@@ -140,9 +143,11 @@ export const Race = {
         g.select('rect').attr('x', m.l).attr('height', bh).transition(t).attr('width', r => Math.max(1, x(r.v))).attr('fill', color);
         g.select('.rb-flag').attr('href', r => countryFlagUrl(r.iso)).attr('x', m.l - 25).attr('y', (bh - 13) / 2);
         g.select('.rb-n').attr('x', m.l - 31).attr('y', bh / 2 + 4.5).each(function (r) {
-            const lines = twoLines(NAME(r.iso), phone ? 16 : 26);
-            d3.select(this).selectAll('tspan').data(lines).join('tspan').attr('x', m.l - 31)
-                .attr('dy', (_, i) => (lines.length === 1 ? 0 : i ? '1.1em' : '-0.55em')).text(t => t);
+            const lines = nameLines(NAME(r.iso), phone ? 18 : 26), el = d3.select(this).style('font-size', null);
+            el.selectAll('tspan').data(lines).join('tspan').attr('x', m.l - 31)
+                .attr('dy', (_, i) => (i ? '1.1em' : `${-(lines.length - 1) * 0.55}em`)).text(t => t);
+            const room = m.l - 31 - 4, wide = d3.max(el.selectAll('tspan').nodes(), n => n.getComputedTextLength());
+            if (wide > room) el.style('font-size', `${Math.max(8, parseFloat(getComputedStyle(this).fontSize) * room / wide).toFixed(1)}px`);
         });
         g.select('.rb-v').attr('y', bh / 2 + 4.5).transition(t).attr('x', r => m.l + Math.max(1, x(r.v)) + 8)
             .tween('text', function (r) {

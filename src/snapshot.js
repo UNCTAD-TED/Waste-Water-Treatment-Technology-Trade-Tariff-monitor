@@ -1,7 +1,7 @@
 // PNG export of the map: WebGL canvas + labels, a title, the legend and the sources.
 // The explorer exports its whole map with the view's figures; a story chapter exports the part of the map beside its
 // text (cropLeft / cropBottom) with its headline and its "why it matters" line.
-import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffMapColor } from './config.js';
+import { CONFIG, STATE, VIEW3D, TARIFF_SCALE, tariffMapColor, flowMapSpec, fmtPct, fmtPeople, fmtPerPerson, ppSpan } from './config.js';
 import { Data } from './data.js';
 import { Map3D } from './map3d.js';
 import { MAP_SEA } from './flat-basemap.js';
@@ -26,6 +26,131 @@ function wrap(ctx, text, w) {
     }
     if (line) lines.push(line);
     return lines;
+}
+
+// The key says what is drawn: the ground (need, tariff or plain), the walls, the circles' colour, the arcs. It is laid out
+// before the canvas is made, so the image is as tall as the key: items (a word, a swatch, a circle) in chains that stay on
+// one line (a swatch and its first word; the steps of a scale), and sections (one measure's key) that start a new line when
+// they do not fit the rest of the line. Every item ends inside the image at any width (checked by qa/interact.mjs).
+function legendLayout(m, cw) {
+    const items = [];
+    let glueNext = false, sectionNext = false;
+    const push = (w, draw, text = '') => {
+        items.push({ w, adv: w, glue: glueNext, section: sectionNext, draw, text });
+        glueNext = false; sectionNext = false;
+    };
+    const gap = (n) => { if (items.length) items[items.length - 1].adv += n; };
+    // `keep`: a short text (a key's label) stays whole beside its swatch; a long one may wrap between its words
+    const words = (t, font, color, after, keep = false) => {
+        m.font = font;
+        const space = m.measureText(' ').width, whole = keep && m.measureText(t).width <= 200;
+        String(t).split(/\s+/).filter(Boolean).forEach((word, i) => {
+            if (i && whole) glueNext = true;
+            push(m.measureText(word).width, (ctx, x, y) => { ctx.font = font; ctx.fillStyle = color; ctx.fillText(word, x, y); }, word);
+            gap(space);
+        });
+        const last = items[items.length - 1];
+        last.adv = last.w + after;
+    };
+    const label = (t) => { sectionNext = true; words(t.toUpperCase(), `700 9px ${FONT}`, '#6e6259', 8); };
+    const txt = (t) => { glueNext = true; words(t, `400 10px ${FONT}`, '#6e6259', 6, true); };
+    // a swatch: a colour, or a function (ctx, x) => fill for a gradient or a pattern; `glue` keeps it beside the item before
+    const sw = (col, w = 16, glue = false) => {
+        glueNext = glue;
+        push(w, (ctx, x, y) => { ctx.fillStyle = typeof col === 'function' ? col(ctx, x) : col; ctx.fillRect(x, y - 8, w, 9); });
+        gap(1);
+    };
+    const noData = (words) => { sw((ctx) => Map3D.noDataPattern(ctx, 0.8), 12); gap(3); txt(words); gap(14); };
+    const tariffKey = (t) => {
+        label(t);
+        if (STATE.lens === 'tariffs') { sw(tariffMapColor(0), 9); gap(3); }
+        txt('0%');
+        sw((ctx, x) => {
+            const g = ctx.createLinearGradient(x, 0, x + 70, 0);
+            CONFIG.tariff.colors.forEach((col, i) => g.addColorStop(TARIFF_SCALE.domain[i] / CONFIG.tariff.cap, col));
+            return g;
+        }, 70, true); gap(4);
+        txt(STATE.lens === 'tariffs' ? `${CONFIG.tariff.cap}%+` : `${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`);
+        if (STATE.lens === 'tariffs') { gap(8); noData('No data'); } else gap(14);
+    };
+    // the arcs' key only when arcs are drawn, the per-person circles' key only when they are
+    const arcs = Map3D.arcObjects.length > 0;
+    const perPerson = STATE.lens === 'story' && Map3D.nodeGroup?.visible && STATE.storyNodes === 'perPerson';
+    if (Map3D.groundMode === 'need') {
+        label('Population without safely managed water'); txt('0%');
+        [10, 30, 50, 70, 90].forEach(v => sw(Map3D.needColor(v), 16, true)); gap(4); txt('100%');
+        noData('no data');
+        if (STATE.lens === 'water' && Map3D.nodeGroup?.children.length) {      // Safe Water: the circles' size key (as drawn on the map)
+            const P = CONFIG.peopleCircles;
+            label('Circles: people without it');
+            for (const v of P.keys) {
+                const r = Math.max(1, Map3D.nodeRadiusPx(v));
+                push(2 * r, (ctx, x, y) => {
+                    ctx.beginPath(); ctx.arc(x + r, y - 4, r, 0, 2 * Math.PI);
+                    ctx.fillStyle = 'rgba(0, 73, 144, 0.1)'; ctx.fill(); ctx.strokeStyle = P.color; ctx.lineWidth = 1.4; ctx.stroke();
+                }); gap(4);
+                txt(fmtPeople(v));
+            }
+            txt(`none under ${fmtPeople(P.min)}`); gap(8);
+        }
+    }
+    if (Map3D.groundMode === 'vsall') {         // Tariffs: against the economy's average for all goods, points (diverging bands)
+        const t = CONFIG.tariffMaps.vsall;
+        label('MFN tariff against its average for all goods, points');
+        t.colors.forEach((col, i) => { sw(col, 12); gap(2); txt(t.labels[i]); });
+        noData('no data');
+    }
+    if (Map3D.groundMode === 'hhi') {           // Trade flows: the land's measure, its bands or its classes
+        const k = STATE.flowMap, fm = flowMapSpec(k);
+        label(k === 'hhi' ? 'Supplier concentration (HHI)' : fm.exp ? `${fm.label} (experimental)`
+            : fm.fixedYear ? `${fm.label}, imports ${ppSpan()} average` : `${fm.label}, ${fm.short}`);
+        // need and imports: each class as "share without safe water / imports per person" against the two medians
+        const s = STATE.flowMapValues?._split;
+        if (fm.classes && s) txt(`Without safe water / imports per person, against the medians (${fmtPct(s.need)} / ${fmtPerPerson(s.pp)}):`);
+        const keys = fm.classes ? fm.classes.map(c => [c.color, `${c.water} / ${c.imports}`]) : fm.colors.map((col, i) => [col, fm.labels[i]]);
+        keys.forEach(([col, w]) => { sw(col, 12); gap(2); txt(w); });
+        noData(k === 'hhi' ? 'imports under $1M' : 'no data');
+    }
+    if (STATE.view === '3d') tariffKey('MFN tariff · wall height');
+    else if (Map3D.groundMode === 'tariff') tariffKey(STATE.lens === 'tariffs'
+        ? (STATE.mapTariffUsesSnapshot ? 'Latest available MFN tariff' : `MFN tariff · ${STATE.year}`)
+        : 'MFN tariff');
+    else if (perPerson) {
+        label('Circles: imports per person'); sw(CONFIG.arcRate.colors[2], 9); gap(4);
+        txt(`size, capped at $${VIEW3D.perPersonCap}; economies of ${VIEW3D.perPersonMinPop / 1e6} million people or more`);
+    } else if (STATE.lens === 'story' && Map3D.nodeGroup?.visible) tariffKey('Circles: size = duties, colour = MFN tariff');
+    if (arcs) {
+        label('Arcs: width = trade value');
+        // only the directions of trade drawn, in the screen legend's colours
+        const drawn = new Set(Map3D.arcObjects.map(a => a.flow.flowCategory));
+        for (const [cat, name] of Object.entries(CONFIG.flowLabels)) {
+            if (!drawn.has(cat)) continue;
+            push(14, (ctx, x, y) => { ctx.fillStyle = CONFIG.flowColors[cat]; ctx.fillRect(x, y - 5, 14, 3); }); gap(3);
+            txt(name);
+        }
+    }
+
+    // lay out: a chain (glued items) moves to a new line when it does not fit; a section does when it would fit a line of its own
+    const left = 20, right = cw - 20, width = (i, j) => {          // items i..j-1 on one line
+        let s = 0;
+        for (let k = i; k < j; k++) s += k < j - 1 ? items[k].adv : items[k].w;
+        return s;
+    };
+    let x = left, line = 0;
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (x > left && !it.glue) {
+            let e = i + 1;
+            while (e < items.length && items[e].glue) e++;
+            let s = i + 1;
+            while (s < items.length && !items[s].section) s++;
+            const sectionW = width(i, s);
+            if ((it.section && sectionW <= right - left && x + sectionW > right) || x + width(i, e) > right) { x = left; line++; }
+        }
+        it.x = x; it.line = line;
+        x += it.adv;
+    }
+    return { items, lines: items.length ? line + 1 : 1 };
 }
 
 async function svgImage(svg, width, height, pixelsWide, pixelsHigh) {
@@ -105,12 +230,8 @@ export async function downloadMapPNG(opts = {}) {
     m.font = `400 9.5px ${FONT}`;
     const foot = [...wrap(m, SOURCES, cw - 40), ...wrap(m, DISCLAIMER, cw - 40), `SMEP Programme · smepprogramme.org · version ${CONFIG.release}`];
     const HEAD = 32 + title.length * 27 + sub.length * 17;
-    // the arcs' key only when arcs are drawn, the per-person circles' key only when they are; either takes a second
-    // legend line when the first is full
-    const arcs = Map3D.arcObjects.length > 0;
-    const perPerson = STATE.lens === 'story' && Map3D.nodeGroup?.visible && STATE.storyNodes === 'perPerson';
-    const line2 = (arcs || perPerson) && (cw < 1180 || Map3D.groundMode === 'hhi');     // the Trade flows key is long
-    const FOOT = 40 + foot.length * 13 + (line2 ? 16 : 0);
+    const key = legendLayout(m, cw);
+    const FOOT = 40 + foot.length * 13 + (key.lines - 1) * 16;
 
     const c = document.createElement('canvas');
     c.width = Math.round(cw * k); c.height = Math.round((ch + HEAD + FOOT) * k);
@@ -160,56 +281,12 @@ export async function downloadMapPNG(opts = {}) {
         }
     }
 
-    // Legend + sources
+    // Legend (laid out above, to the width of the image) + sources
     y = HEAD + ch + 18;
-    let x = 20;
-    const label = (t) => { ctx.font = `700 9px ${FONT}`; ctx.fillStyle = '#6e6259'; ctx.fillText(t.toUpperCase(), x, y); x += ctx.measureText(t.toUpperCase()).width + 8; };
-    const sw = (col, w = 16) => { ctx.fillStyle = col; ctx.fillRect(x, y - 8, w, 9); x += w + 1; };
-    const txt = (t) => { ctx.font = `400 10px ${FONT}`; ctx.fillStyle = '#6e6259'; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 6; };
-    // The key says what is drawn: the ground (need, tariff or plain), the walls, the circles' colour
-    const tariffKey = (t) => {
-        label(t);
-        if (STATE.lens === 'tariffs') { sw(tariffMapColor(0), 9); x += 3; }
-        txt('0%');
-        const g = ctx.createLinearGradient(x, 0, x + 70, 0);
-        CONFIG.tariff.colors.forEach((col, i) => g.addColorStop(TARIFF_SCALE.domain[i] / CONFIG.tariff.cap, col));
-        sw(g, 70); x += 4;
-        txt(STATE.lens === 'tariffs' ? `${CONFIG.tariff.cap}%+` : `${CONFIG.tariff.cap}%+ (median ${TARIFF_SCALE.median.toFixed(1)}%)`);
-        if (STATE.lens === 'tariffs') {
-            x += 8; sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt('No data');
-        }
-        x += 14;
-    };
-    if (Map3D.groundMode === 'need') {
-        label('Population without safely managed water'); txt('0%');
-        [10, 30, 50, 70, 90].forEach(v => sw(Map3D.needColor(v))); x += 4; txt('100%'); sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt('no data'); x += 14;
-    }
-    if (Map3D.groundMode === 'hhi') {           // Trade flows: supplier concentration or an experimental measure, its bands
-        const m = STATE.flowMap, fm = m === 'hhi' ? { ...CONFIG.hhi, ...CONFIG.flowMaps.hhi } : CONFIG.flowMaps[m];
-        label(m === 'hhi' ? 'Supplier concentration (HHI)' : fm.exp ? `${fm.label} (experimental)` : `${fm.label}, per $100 exported`);
-        fm.colors.forEach((col, i) => { sw(col, 12); x += 2; txt(fm.labels[i]); });
-        sw(Map3D.noDataPattern(ctx, 0.8), 12); x += 3; txt(m === 'hhi' ? 'imports under $1M' : 'no data'); x += 14;
-    }
-    if (STATE.view === '3d') tariffKey('MFN tariff · wall height');
-    else if (Map3D.groundMode === 'tariff') tariffKey(STATE.lens === 'tariffs'
-        ? (STATE.mapTariffUsesSnapshot ? 'Latest available MFN tariff' : `MFN tariff · ${STATE.year}`)
-        : 'MFN tariff');
-    else if (perPerson) {
-        if (line2) { y += 16; x = 20; }
-        label('Circles: imports per person'); sw(CONFIG.arcRate.colors[2], 9); x += 4;
-        txt(`size, capped at $${VIEW3D.perPersonCap}; economies of ${VIEW3D.perPersonMinPop / 1e6} million people or more`);
-    } else if (STATE.lens === 'story' && Map3D.nodeGroup?.visible) tariffKey('Circles: size = duties, colour = MFN tariff');
-    if (arcs) {
-        if (line2) { y += 16; x = 20; }
-        label('Arcs: width = trade value');
-        // only the directions of trade drawn, in the screen legend's colours
-        const drawn = new Set(Map3D.arcObjects.map(a => a.flow.flowCategory));
-        for (const [cat, name] of Object.entries(CONFIG.flowLabels)) {
-            if (!drawn.has(cat)) continue;
-            ctx.fillStyle = CONFIG.flowColors[cat]; ctx.fillRect(x, y - 5, 14, 3); x += 17;
-            txt(name);
-        }
-    }
+    for (const it of key.items) it.draw(ctx, it.x, y + it.line * 16);
+    y += (key.lines - 1) * 16;
+    window.__pngLegend = { width: cw, height: ch + HEAD + FOOT, lines: key.lines, top: HEAD + ch, footTop: y + 20 - 13,
+        items: key.items.map(it => ({ text: it.text, x: it.x, w: it.w, y: HEAD + ch + 18 + it.line * 16 })) };     // read by qa/interact.mjs
     y += 20;
     ctx.font = `400 9.5px ${FONT}`; ctx.fillStyle = '#6e6259';
     for (const l of foot) { ctx.fillText(l, 20, y); y += 13; }
