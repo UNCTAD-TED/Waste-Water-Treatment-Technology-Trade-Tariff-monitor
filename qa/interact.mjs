@@ -1041,7 +1041,7 @@ const refFigures = await storyFigures();
     await page.waitForTimeout(2000);
     ok(await page.evaluate(() => !document.body.classList.contains('story') && location.hash.includes('c=KEN')) && await page.textContent('#panel-country-name') === 'Kenya',
         'story, last chapter: "Find an economy" opens the explorer on its profile');
-    ok(await page.getAttribute('#story-btn', 'href') === 'https://unctad-ted.vercel.app/'
+    ok(await page.getAttribute('#story-btn', 'href') === 'https://unctad-ted.github.io/water-reuse-story/'
         && await page.getAttribute('#story-btn', 'target') === '_blank', 'masthead Story links to the Vercel storyboard in a new tab');
     await page.evaluate(() => window.__Story.open());
     await page.waitForTimeout(1500);
