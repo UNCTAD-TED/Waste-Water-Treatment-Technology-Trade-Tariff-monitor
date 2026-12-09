@@ -1041,14 +1041,16 @@ const refFigures = await storyFigures();
     await page.waitForTimeout(2000);
     ok(await page.evaluate(() => !document.body.classList.contains('story') && location.hash.includes('c=KEN')) && await page.textContent('#panel-country-name') === 'Kenya',
         'story, last chapter: "Find an economy" opens the explorer on its profile');
-    await page.click('#story-btn');
+    ok(await page.getAttribute('#story-btn', 'href') === 'https://unctad-ted.vercel.app/'
+        && await page.getAttribute('#story-btn', 'target') === '_blank', 'masthead Story links to the Vercel storyboard in a new tab');
+    await page.evaluate(() => window.__Story.open());
     await page.waitForTimeout(1500);
     await page.click('.st-top [data-st-explore]');
     await page.waitForTimeout(1500);
     ok(await page.evaluate(() => !document.body.classList.contains('story') && window.__STATE.view === '2d' && location.hash.includes('y=2024')), 'Explore the data: the explorer in 2D, the view written to the link');
-    await page.click('#story-btn');
+    await page.evaluate(() => window.__Story.open());
     await page.waitForTimeout(800);
-    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'masthead Story opens the story again');
+    ok(await page.evaluate(() => document.body.classList.contains('story') && location.hash === ''), 'opening the embedded story again clears the explorer hash');
     // A chapter's own link (#story=N): the story opens on that chapter, and the address is bare again
     await page.goto('about:blank');
     await page.goto(BASE + '#story=4');
@@ -1070,11 +1072,11 @@ const refFigures = await storyFigures();
     await page.goto('about:blank');
     await page.goto(BASE + '#y=2012&p=filtration');
     await page.waitForFunction(() => window.__wwtReady === true, null, { timeout: 60000 });
-    await page.click('#story-btn');
+    await page.evaluate(() => window.__Story.open());
     await page.waitForFunction(() => document.body.classList.contains('story') && window.__Story.f?.pp, null, { timeout: 60000 });
     await page.waitForTimeout(1500);
     const viaExplorer = await storyFigures();
-    ok(viaExplorer === refFigures, `Story button from 2012 · filtration: the story keeps the reference figures${viaExplorer === refFigures ? '' : `: ${viaExplorer} vs ${refFigures}`}`);
+    ok(viaExplorer === refFigures, `Embedded story from 2012 · filtration: the story keeps the reference figures${viaExplorer === refFigures ? '' : `: ${viaExplorer} vs ${refFigures}`}`);
     await page.click('.st-top [data-st-explore]');
     await page.waitForTimeout(2000);
     ok(page.url().includes('y=2012') && page.url().includes('p=filtration'), 'leaving the story gives the explorer its year and goods back');
